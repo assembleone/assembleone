@@ -12224,7 +12224,12 @@ body.fiq-locked .app{display:none!important}
     const ready=!combined&&parts.length>0&&!unfinished&&typeof window.isCompleteSupplierPart==='function'&&parts.every(p=>window.isCompleteSupplierPart(p));
     if(!ready){box.innerHTML='';return}
     box.innerHTML='<div class="panel-check-return-strip" data-view-cutting-list-strip><span><i class="pcrs-check" aria-hidden="true"></i>All panels checked</span><button type="button" class="btn primary" data-view-cutting-list>View Cutting List</button></div>';
-    box.querySelector('[data-view-cutting-list]').onclick=()=>show('cutting');
+    box.querySelector('[data-view-cutting-list]').onclick=()=>{
+      show('cutting');
+      // Go straight to the Cutting List itself, past the sheet optimiser, materials and export blocks above it.
+      const go=()=>{const h=document.querySelector('#screen-cutting .supplier-section-title');if(h&&h.scrollIntoView)h.scrollIntoView({block:'start'})};
+      go();setTimeout(go,120);setTimeout(go,450);
+    };
   }
   const prevRenderParts=window.renderParts;
   window.renderParts=function(){const r=prevRenderParts?prevRenderParts.apply(this,arguments):undefined;render();return r};
