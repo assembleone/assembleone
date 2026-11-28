@@ -138,13 +138,13 @@
     '.fiqx-est-btn{margin-left:6px}.fiqx-cl{margin-bottom:14px}.fiqx-cl h4{margin:6px 0}.fiqx-cl .fiqx-clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px;margin:4px 0;background:#fff;color:#101418;cursor:pointer;width:100%;font:inherit;text-align:left}';
   // Easier to read (28 Nov 2026, Mads): black text, larger small print, a clear Price list button.
   var readableCss =
-    '.fiqx-win,.fiqx-modal,.fiqx-side{color:#000}' +
-    '.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-field small,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-internal{color:#000!important}' +
-    '.fiqx-sub{font-size:16px!important}.fiqx-erow,.fiqx-cuts{font-size:18px!important}.fiqx-field{font-size:16px!important;color:#000!important}.fiqx-field small{font-size:15px!important;font-weight:700!important}' +
+    '.fiqx-win,.fiqx-modal,.fiqx-side{color:#101418}' +
+    '.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-field small,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-internal{color:#101418!important}' +
+    '.fiqx-sub{font-size:16px!important}.fiqx-erow,.fiqx-cuts{font-size:18px!important}.fiqx-field{font-size:16px!important;color:#101418!important}.fiqx-field small{font-size:15px!important;font-weight:700!important}' +
     '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
-    '.fiqx-in::placeholder{color:#333!important}.fiqx-btn{font-size:16px;border-color:#000}.fiqx-internal{font-size:14px!important;border-color:#000!important}' +
-    '.fiqx-pricebtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800}' +
-    '.fiqx-pricehint{background:#fff7e0;border:2px solid #b07a00;color:#000;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#000;font-weight:800;text-decoration:underline}';
+    '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#101418}.fiqx-internal{font-size:14px!important;border-color:#101418!important}' +
+    '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
+    '.fiqx-pricehint{background:#e8f0ff;border:2px solid #2563eb;color:#101418;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#101418;font-weight:800;text-decoration:underline}';
   function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss() + readableCss; document.head.appendChild(s); }
 
   // ---------- Estimator ----------
