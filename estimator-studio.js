@@ -89,7 +89,7 @@
     '.fiqx-chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}.fiqx-warn,.fiqx-err{background:#fdecec;color:#8e0f1a}.fiqx-info{background:#e6eef8;color:#0f2f57}.fiqx-ok{background:#e3f3e8;color:#14532d}.fiqx-muted{background:#e8ebef;color:#061a33}' +
     '.fiqx-internal{font-size:13px;font-weight:700;color:#061a33;background:#fff;border:1px solid #8b95a3;padding:3px 9px;border-radius:6px}' +
     '.fiqx-btn{border:1.5px solid #7b8696;background:#fff;color:#061a33;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}.fiqx-btn:hover{background:#eef1f5}' +
-    '.fiqx-pri{background:#061a33;color:#fff;border-color:#061a33}.fiqx-pri:hover{background:#2b3541}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}' +
+    '.fiqx-pri{background:#2563eb;color:#fff;border-color:#2563eb}.fiqx-pri:hover{background:#1d4ed8}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}.fiqx-pri[disabled]{opacity:1!important;background:#2563eb!important;color:#fff!important}' +
     '.fiqx-body{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px}' +
     '.fiqx-body.single{grid-template-columns:minmax(0,1fr)}' +
     '.fiqx-card{background:#fff;border:1px solid #c9d1db;border-radius:12px;padding:16px;margin-bottom:14px}' +
@@ -112,7 +112,7 @@
     '.fiqx-modal{background:#fff;color:#061a33;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fiqx-modal h3{margin:0 0 6px;font-size:20px}.fiqx-modal ul{margin:4px 0 10px 18px;padding:0}.fiqx-modal li{margin:4px 0;font-size:15px}' +
     '.fiqx-nav{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #c9d1db;flex:0 0 auto}' +
     '.fiqx-nbtn{min-height:52px;font:inherit;font-size:16px;font-weight:800;color:#061a33;background:#fff;border:2px solid #061a33;border-radius:10px;cursor:pointer;padding:6px 10px}.fiqx-nbtn:hover{background:#eef1f5}' +
-    '.fiqx-nbtn.fiqx-npri{background:#061a33;color:#fff}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}' +
+    '.fiqx-nbtn.fiqx-npri{background:#2563eb;color:#fff;border-color:#2563eb}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}.fiqx-nbtn.fiqx-npri[disabled]{opacity:1!important;background:#2563eb!important;color:#fff!important}' +
     '.fiqx-title{font-size:30px;font-weight:800;line-height:1.2;color:#061a33}.fiqx-head{margin:2px 0 14px}.fiqx-head .fiqx-row{margin-top:8px}' +
     '.fiqx-h{font-size:15px;font-weight:800;letter-spacing:.05em;color:#1f2933;margin:0 0 6px}' +
     '.fiqx-lg{min-height:46px;font-size:15px;font-weight:800;padding:8px 16px}' +
@@ -144,7 +144,7 @@
     '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
     '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#061a33}.fiqx-internal{font-size:14px!important;border-color:#061a33!important}' +
     '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
-    '.fiqx-pricehint{background:#e8f0ff;border:2px solid #2563eb;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
+    '.fiqx-pricehint{background:#fff;border:2px solid #061a33;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
   function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss() + readableCss; document.head.appendChild(s); }
 
   // ---------- Estimator ----------
