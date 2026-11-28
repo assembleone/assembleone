@@ -992,6 +992,8 @@
     el.textContent = ''; el.insertAdjacentHTML('beforeend', calcIconSvg()); el.appendChild(document.createTextNode('Estimator'));
   }
   function addHeaderButton() {
+    var old = document.getElementById('fiqxHeaderEstimator'); if (old) old.remove();
+    return; // the Estimator now lives on the left toolbar (28 Nov 2026), so no header button
     if (headerFailed || document.getElementById('fiqxHeaderEstimator')) return;
     var right = document.querySelector('.header .header-right'); if (!right) return;
     var b = document.createElement('button'); b.className = 'btn'; b.id = 'fiqxHeaderEstimator'; b.type = 'button'; setEstimatorLabel(b); b.title = 'Internal costing: materials, markup, labour, tax and profit';
@@ -1002,11 +1004,32 @@
     } catch (e) { headerFailed = true; console.error('Estimator header button', e); }
   }
   var headerFailed = false;
+
+  // ---------- Estimator on the left toolbar (28 Nov 2026, Mads): the one door in. ----------
+  // On a job screen it opens that job's estimate; anywhere else it asks which job.
+  function addSidebarButton() {
+    var side = document.querySelector('aside.sidebar'), cut = side && side.querySelector('.nav-btn[data-screen="cutting"]');
+    if (!side || !cut) return;
+    var btn = side.querySelector('[data-fiqx-sidebar-est]');
+    if (!btn) {
+      ensureStyle();
+      btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-btn fiqx-sidebar-est'; btn.setAttribute('data-fiqx-sidebar-est', '1');
+      btn.title = 'Estimator: how many sheets and what it costs'; btn.setAttribute('aria-label', 'Estimator');
+      btn.innerHTML = '<span class="nav-colour-icon">' + calcIconSvg().replace('width="1.1em" height="1.25em"', 'width="30" height="34"').replace('margin-right:0.4em;', '') + '</span><span class="nav-word">Estimator</span>';
+    }
+    if (btn.previousElementSibling !== cut) cut.parentNode.insertBefore(btn, cut.nextSibling);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-fiqx-sidebar-est]'); if (!b) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var act = document.querySelector('.screen.active'), onJob = act && /^screen-(mark|parts|cutting|qr|phone)$/.test(act.id), id = currentJobId();
+    if (onJob && id && jobById(id)) openForJob(id); else openPicker();
+  }, true);
   // Any other button or link whose label is exactly "Estimator" opens the real Estimator,
   // never the old Cutting List route.
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest && ev.target.closest('button,a,[role="button"]'); if (!el) return;
-    if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est')) return; // these buttons have their own handlers
+    if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est') || el.hasAttribute('data-fiqx-sidebar-est')) return; // these buttons have their own handlers
     if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side') && /^\W*estimator\s*$/i.test(String(el.textContent || '').trim()))) {
       ev.preventDefault(); ev.stopImmediatePropagation(); openPicker();
     }
@@ -1019,6 +1042,8 @@
   var studioBtnQueued = false;
   function syncStudioButton() {
     studioBtnQueued = false;
+    var gone = document.getElementById('fiqxStudioEstimatorBtn'); if (gone) gone.remove();
+    return; // Drawing toolbar button removed (28 Nov 2026): the Estimator is on the left toolbar
     var site = document.getElementById('drawingViewSiteMeasurementBtn'); if (!site || !site.parentNode) return;
     var btn = document.getElementById('fiqxStudioEstimatorBtn');
     var show = jobHasPanels(jobById(currentJobId()));
@@ -1089,14 +1114,12 @@
       if (!pid || !jobById(pid)) { if (wrap) wrap.remove(); return; }
       if (!wrap) {
         wrap = document.createElement('span'); wrap.className = 'fiqx-tab-btns';
-        var est = document.createElement('button'); est.type = 'button'; est.className = 'fiqx-tab-btn'; est.setAttribute('data-fiqx-job-est', pid); setEstimatorLabel(est);
-        est.title = 'Open the Estimator for this job. Nothing in the design changes.';
         var des = document.createElement('button'); des.type = 'button'; des.className = 'fiqx-tab-btn'; des.setAttribute('data-fiqx-job-design', pid);
         des.title = 'Go straight to the drawing for this job.';
-        wrap.appendChild(est); wrap.appendChild(des); bar.appendChild(wrap);
+        wrap.appendChild(des); bar.appendChild(wrap);
       }
-      var e2 = wrap.querySelector('[data-fiqx-job-est]'), d2 = wrap.querySelector('[data-fiqx-job-design]');
-      if (e2.getAttribute('data-fiqx-job-est') !== pid) e2.setAttribute('data-fiqx-job-est', pid);
+      var oldEst = wrap.querySelector('[data-fiqx-job-est]'); if (oldEst) oldEst.remove();
+      var d2 = wrap.querySelector('[data-fiqx-job-design]');
       if (d2.getAttribute('data-fiqx-job-design') !== pid) d2.setAttribute('data-fiqx-job-design', pid);
       var label = '\u270F\uFE0F ' + (designState(pid).started ? 'Continue design' : 'Start design');
       if (d2.textContent !== label) d2.textContent = label;
@@ -1138,26 +1161,8 @@
     try { if (typeof window.toast === 'function') window.toast('Back in New Site Jobs: ' + (p.customer || p.name || 'job')); } catch (e) {}
   }, true);
   function decorateJobCards() {
-    document.querySelectorAll('.job-overview-row[data-open-job-card]').forEach(function (row) {
-      var box = row.querySelector('.jor-top-actions'); if (!box || box.querySelector('.fiqx-job-est-btn')) return;
-      box.insertBefore(jobEstBtn(row.getAttribute('data-open-job-card')), box.firstChild);
-    });
-    document.querySelectorAll('.customer-job-head').forEach(function (head) {
-      if (head.closest('.customer-tab-panel[data-tab-panel="site"]')) return;
-      var box = head.querySelector('.customer-job-sheet-btns'), src = head.querySelector('[data-job-sheet]'); if (!box || !src || box.querySelector('.fiqx-job-est-btn')) return;
-      box.insertBefore(jobEstBtn(src.getAttribute('data-job-sheet')), box.firstChild);
-    });
-    document.querySelectorAll('.customer-tab-panel[data-tab-panel="site"]').forEach(function (panel) {
-      return; // buttons now live on the tab row (see placeTabRowButtons)
-      var seen = {}; panel.querySelectorAll('.customer-job-head').forEach(function (h) { var b = h.querySelector('[data-fiqx-job-est],[data-fiqx-job-design]'); if (b) seen[b.getAttribute('data-fiqx-job-est')||b.getAttribute('data-fiqx-job-design')] = true; });
-      panel.querySelectorAll('[data-open-site-room-project]').forEach(function (rowBtn) {
-        var pid = rowBtn.getAttribute('data-open-site-room-project'); if (!pid || seen[pid]) return; seen[pid] = true;
-        var j = jobById(pid), head = document.createElement('div'); head.className = 'customer-job-head';
-        var nm = document.createElement('span'); nm.textContent = (j && (j.name || j.customer)) || 'Job'; head.appendChild(nm);
-        var wrap = document.createElement('span'); wrap.className = 'customer-job-sheet-btns'; wrap.appendChild(jobEstBtn(pid)); head.appendChild(wrap);
-        rowBtn.parentNode.insertBefore(head, rowBtn);
-      });
-    });
+    // The Estimator button no longer sits on job cards (28 Nov 2026): it is on the left toolbar. Remove any left over.
+    document.querySelectorAll('.fiqx-job-est-btn[data-fiqx-job-est]:not(.fiqx-job-design-btn)').forEach(function (x) { x.remove(); });
     placeTabRowButtons();
     addBackToNewButtons();
   }
@@ -1177,15 +1182,16 @@
   // 1. "Estimate" on each New Job card (New Project screen), beside Move to Library.
   function decorateCards(rootEl) {
     (rootEl || document).querySelectorAll('.incoming-project-select-row').forEach(function (row) {
-      if (row.querySelector('.fiqx-est-btn')) return;
+      var oldB = row.querySelector('.fiqx-est-btn'); if (oldB) oldB.remove();
+      return; // 'Estimate' on New Job cards removed (28 Nov 2026): the Estimator is on the left toolbar
       var open = row.querySelector('[data-open-incoming-project]'), move = row.querySelector('.incoming-move-library'); if (!open) return;
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn fiqx-est-btn'; btn.textContent = 'Estimate';
       btn.setAttribute('data-fiqx-estimate', open.getAttribute('data-open-incoming-project'));
       if (move) move.parentNode.insertBefore(btn, move); else row.appendChild(btn);
     });
   }
-  new MutationObserver(function (muts) { for (var i = 0; i < muts.length; i++) if (muts[i].addedNodes.length) { decorateCards(); decorateJobCards(); addHeaderButton(); queueStudioButton(); break; } }).observe(document.documentElement, { childList: true, subtree: true });
-  addHeaderButton();
+  new MutationObserver(function (muts) { for (var i = 0; i < muts.length; i++) if (muts[i].addedNodes.length) { decorateCards(); decorateJobCards(); addHeaderButton(); addSidebarButton(); queueStudioButton(); break; } }).observe(document.documentElement, { childList: true, subtree: true });
+  addHeaderButton(); addSidebarButton();
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-fiqx-estimate],[data-fiqx-open-est],[data-fiqx-new-est],[data-fiqx-pricelist]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
