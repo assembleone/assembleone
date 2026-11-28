@@ -83,68 +83,68 @@
   // ---------- styles ----------
   var css = '' +
     '.fiqx-ov{position:fixed;inset:0;z-index:99990;background:rgba(16,20,24,.5);display:flex;align-items:stretch;justify-content:center;padding:18px;font-family:inherit}' +
-    '.fiqx-win{background:#f4f6f8;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(1280px,100%);display:flex;flex-direction:column;overflow:hidden;color:#0b2545;font-size:16px;line-height:1.4}' +
+    '.fiqx-win{background:#f4f6f8;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(1280px,100%);display:flex;flex-direction:column;overflow:hidden;color:#061a33;font-size:16px;line-height:1.4}' +
     '.fiqx-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid #c9d1db}' +
-    '.fiqx-top h2{font-size:20px;margin:0 8px 0 0;color:#0b2545}.fiqx-sub{color:#2f3a47;font-size:14px}.fiqx-sp{flex:1}' +
-    '.fiqx-chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}.fiqx-warn,.fiqx-err{background:#fdecec;color:#8e0f1a}.fiqx-info{background:#e6eef8;color:#0f2f57}.fiqx-ok{background:#e3f3e8;color:#14532d}.fiqx-muted{background:#e8ebef;color:#0b2545}' +
-    '.fiqx-internal{font-size:13px;font-weight:700;color:#0b2545;background:#fff;border:1px solid #8b95a3;padding:3px 9px;border-radius:6px}' +
-    '.fiqx-btn{border:1.5px solid #7b8696;background:#fff;color:#0b2545;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}.fiqx-btn:hover{background:#eef1f5}' +
-    '.fiqx-pri{background:#0b2545;color:#fff;border-color:#0b2545}.fiqx-pri:hover{background:#2b3541}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}' +
+    '.fiqx-top h2{font-size:20px;margin:0 8px 0 0;color:#061a33}.fiqx-sub{color:#2f3a47;font-size:14px}.fiqx-sp{flex:1}' +
+    '.fiqx-chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}.fiqx-warn,.fiqx-err{background:#fdecec;color:#8e0f1a}.fiqx-info{background:#e6eef8;color:#0f2f57}.fiqx-ok{background:#e3f3e8;color:#14532d}.fiqx-muted{background:#e8ebef;color:#061a33}' +
+    '.fiqx-internal{font-size:13px;font-weight:700;color:#061a33;background:#fff;border:1px solid #8b95a3;padding:3px 9px;border-radius:6px}' +
+    '.fiqx-btn{border:1.5px solid #7b8696;background:#fff;color:#061a33;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}.fiqx-btn:hover{background:#eef1f5}' +
+    '.fiqx-pri{background:#061a33;color:#fff;border-color:#061a33}.fiqx-pri:hover{background:#2b3541}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}' +
     '.fiqx-body{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px}' +
     '.fiqx-body.single{grid-template-columns:minmax(0,1fr)}' +
     '.fiqx-card{background:#fff;border:1px solid #c9d1db;border-radius:12px;padding:16px;margin-bottom:14px}' +
-    '.fiqx-card h3{font-size:16px;margin:0 0 8px;color:#0b2545}.fiqx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
-    '.fiqx-in{border:1.5px solid #7b8696;border-radius:7px;padding:7px 9px;font:inherit;font-size:15px;background:#fff;color:#0b2545;min-width:0}' +
+    '.fiqx-card h3{font-size:16px;margin:0 0 8px;color:#061a33}.fiqx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+    '.fiqx-in{border:1.5px solid #7b8696;border-radius:7px;padding:7px 9px;font:inherit;font-size:15px;background:#fff;color:#061a33;min-width:0}' +
     '.fiqx-in::placeholder{color:#4a5563;opacity:1}.fiqx-in.num{width:84px;text-align:right}.fiqx-in.wide{width:100%}.fiqx-in:disabled{background:#eef1f5;color:#2f3a47}' +
     '.fiqx-t{width:100%;border-collapse:collapse;font-size:15px}.fiqx-t th{text-align:left;color:#1f2933;font-weight:800;font-size:13px;padding:6px 4px}.fiqx-t td{padding:5px 4px;border-top:1px solid #d5dbe3;vertical-align:middle}' +
     '.fiqx-x{border:0;background:none;color:#8e0f1a;font-size:20px;cursor:pointer}.fiqx-ovr{font-size:13px;color:#a4121c;font-weight:700}.fiqx-red{color:#a4121c;font-size:14px;font-weight:800}' +
-    '.fiqx-sum{position:sticky;top:0;align-self:start}.fiqx-sum .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:18px;color:#0b2545}' +
-    '.fiqx-sum .l span:first-child{color:#0b2545}.fiqx-sum .sep{border-top:2px solid #0b2545;margin:8px 0}.fiqx-sum .fiqx-in{font-size:17px}.fiqx-profit{font-size:21px!important;font-weight:800}' +
-    '.fiqx-q{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0 4px}.fiqx-q button{font-size:13px;padding:3px 9px;border:1.5px solid #7b8696;border-radius:6px;background:#fff;color:#0b2545;cursor:pointer}' +
-    '.fiqx-warnbox{background:#fff;border:1.5px solid #7b8696;color:#0b2545;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}' +
-    '.fiqx-list button.fiqx-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid #c9d1db;background:#fff;color:#0b2545;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:16px}' +
-    '.fiqx-side{position:fixed;right:18px;top:70px;bottom:18px;width:360px;background:#fff;color:#0b2545;border:1px solid #c9d1db;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:99995;overflow:auto;padding:14px}' +
+    '.fiqx-sum{position:sticky;top:0;align-self:start}.fiqx-sum .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:18px;color:#061a33}' +
+    '.fiqx-sum .l span:first-child{color:#061a33}.fiqx-sum .sep{border-top:2px solid #061a33;margin:8px 0}.fiqx-sum .fiqx-in{font-size:17px}.fiqx-profit{font-size:21px!important;font-weight:800}' +
+    '.fiqx-q{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0 4px}.fiqx-q button{font-size:13px;padding:3px 9px;border:1.5px solid #7b8696;border-radius:6px;background:#fff;color:#061a33;cursor:pointer}' +
+    '.fiqx-warnbox{background:#fff;border:1.5px solid #7b8696;color:#061a33;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}' +
+    '.fiqx-list button.fiqx-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid #c9d1db;background:#fff;color:#061a33;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:16px}' +
+    '.fiqx-side{position:fixed;right:18px;top:70px;bottom:18px;width:360px;background:#fff;color:#061a33;border:1px solid #c9d1db;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:99995;overflow:auto;padding:14px}' +
     '.fiqx-side img{width:100%;border-radius:8px;margin:4px 0}' +
-    '#fiqxStudioEstimatorBtn{flex-shrink:0;padding:6px 10px;font-size:11px;min-height:0;font-weight:800;background:#e8f0ff;border-color:#8fa8df;color:#0b2545}' +
+    '#fiqxStudioEstimatorBtn{flex-shrink:0;padding:6px 10px;font-size:11px;min-height:0;font-weight:800;background:#e8f0ff;border-color:#8fa8df;color:#061a33}' +
     '@media(max-width:1100px){#screen-mark #fiqxStudioEstimatorBtn{grid-column:1 / -1;width:100%}}' +
     '.fiqx-need{border:2px solid #c62828;background:#fff}.fiqx-studio{border-color:#7b8696}.fiqx-stale{border-color:#c62828}' +
     '.fiqx-modal-bg{position:fixed;inset:0;z-index:99999;background:rgba(16,20,24,.55);display:flex;align-items:center;justify-content:center;padding:18px}' +
-    '.fiqx-modal{background:#fff;color:#0b2545;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fiqx-modal h3{margin:0 0 6px;font-size:20px}.fiqx-modal ul{margin:4px 0 10px 18px;padding:0}.fiqx-modal li{margin:4px 0;font-size:15px}' +
+    '.fiqx-modal{background:#fff;color:#061a33;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fiqx-modal h3{margin:0 0 6px;font-size:20px}.fiqx-modal ul{margin:4px 0 10px 18px;padding:0}.fiqx-modal li{margin:4px 0;font-size:15px}' +
     '.fiqx-nav{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #c9d1db;flex:0 0 auto}' +
-    '.fiqx-nbtn{min-height:52px;font:inherit;font-size:16px;font-weight:800;color:#0b2545;background:#fff;border:2px solid #0b2545;border-radius:10px;cursor:pointer;padding:6px 10px}.fiqx-nbtn:hover{background:#eef1f5}' +
-    '.fiqx-nbtn.fiqx-npri{background:#0b2545;color:#fff}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}' +
-    '.fiqx-title{font-size:30px;font-weight:800;line-height:1.2;color:#0b2545}.fiqx-head{margin:2px 0 14px}.fiqx-head .fiqx-row{margin-top:8px}' +
+    '.fiqx-nbtn{min-height:52px;font:inherit;font-size:16px;font-weight:800;color:#061a33;background:#fff;border:2px solid #061a33;border-radius:10px;cursor:pointer;padding:6px 10px}.fiqx-nbtn:hover{background:#eef1f5}' +
+    '.fiqx-nbtn.fiqx-npri{background:#061a33;color:#fff}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}' +
+    '.fiqx-title{font-size:30px;font-weight:800;line-height:1.2;color:#061a33}.fiqx-head{margin:2px 0 14px}.fiqx-head .fiqx-row{margin-top:8px}' +
     '.fiqx-h{font-size:15px;font-weight:800;letter-spacing:.05em;color:#1f2933;margin:0 0 6px}' +
     '.fiqx-lg{min-height:46px;font-size:15px;font-weight:800;padding:8px 16px}' +
     '.fiqx-fold{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.fiqx-pbody{margin-top:12px;overflow-x:auto}' +
     '.fiqx-warnline{display:flex;flex-wrap:wrap;gap:6px 20px;background:#fff;border:2px solid #c62828;color:#7f0a14;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;margin-bottom:14px}.fiqx-warnline a{color:#7f0a14;text-decoration:underline;font-weight:800}' +
     '.fiqx-mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;padding:16px 0;border-top:1px solid #d5dbe3}.fiqx-mrow:first-child{border-top:0}' +
-    '.fiqx-mname{font-size:21px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;color:#0b2545}.fiqx-mbig{font-size:40px;line-height:1;font-weight:800;white-space:nowrap;text-transform:uppercase;color:#0b2545}.fiqx-mcost{min-width:90px;text-align:right;color:#0b2545;font-size:16px}' +
+    '.fiqx-mname{font-size:21px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;color:#061a33}.fiqx-mbig{font-size:40px;line-height:1;font-weight:800;white-space:nowrap;text-transform:uppercase;color:#061a33}.fiqx-mcost{min-width:90px;text-align:right;color:#061a33;font-size:16px}' +
     '.fiqx-edging{border-top:1px solid #d5dbe3;margin-top:4px;padding-top:8px}.fiqx-erow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 20px;font-size:15px;color:#2f3a47;padding:4px 0;align-items:center}.fiqx-erow span:nth-child(2),.fiqx-erow span:nth-child(3){text-align:right;min-width:90px}.fiqx-cuts{margin-top:4px;font-size:15px}' +
     '.fiqx-sg{border-top:1px solid #d5dbe3;padding:12px 0}.fiqx-sg:first-child{border-top:0}.fiqx-sgname{font-size:17px;margin-bottom:8px}' +
-    '.fiqx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;align-items:end}.fiqx-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#0b2545}.fiqx-field .fiqx-in.num{width:100%;text-align:left}.fiqx-field small{font-weight:600;color:#2f3a47;font-size:13px}.fiqx-chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;min-height:36px}' +
+    '.fiqx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;align-items:end}.fiqx-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#061a33}.fiqx-field .fiqx-in.num{width:100%;text-align:left}.fiqx-field small{font-weight:600;color:#2f3a47;font-size:13px}.fiqx-chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;min-height:36px}' +
     '.fiqx-note{font-size:14px;color:#8e0f1a;font-weight:700;margin-top:8px}' +
     '.fiqx-mprice{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.fiqx-mprice .fiqx-in{width:92px;text-align:right}.fiqx-pin{display:flex;gap:6px;align-items:center;white-space:nowrap}' +
     '.fiqx-total{display:flex;flex-direction:column;gap:2px;background:#e3f3e8;color:#0b4a24;border-radius:12px;padding:14px 16px;margin:12px 0;font-weight:800}.fiqx-total span{font-size:16px;letter-spacing:.02em}.fiqx-total b{font-size:40px;line-height:1.1}' +
     '.fiqx-inl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.fiqx-sm{padding:3px 10px;font-size:14px}' +
     '@media(max-width:900px){.fiqx-body{grid-template-columns:minmax(0,1fr)}.fiqx-sum{position:static}}' +
     '@media(max-width:600px){.fiqx-ov{padding:0}.fiqx-win{border-radius:0}.fiqx-nav{grid-template-columns:1fr 1fr}.fiqx-nav .fiqx-npri{grid-column:1 / -1}.fiqx-title{font-size:23px}.fiqx-mbig{font-size:30px}.fiqx-mrow{grid-template-columns:minmax(0,1fr) auto}.fiqx-mcost{grid-column:1 / -1;text-align:left}.fiqx-mprice{align-items:flex-start}.fiqx-body{padding:10px}.fiqx-total b{font-size:34px}}' +
-    '.fiqx-job-est-btn{height:36px;padding:0 14px;border:2px solid #0b2545;background:#fff;color:#0b2545;border-radius:9px;font:800 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}.fiqx-job-est-btn:hover{background:#eef1f5}' +
+    '.fiqx-job-est-btn{height:36px;padding:0 14px;border:2px solid #061a33;background:#fff;color:#061a33;border-radius:9px;font:800 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}.fiqx-job-est-btn:hover{background:#eef1f5}' +
     '.jor-top-actions .fiqx-job-est-btn{height:48px;border-radius:12px}' +
     // Job Overview: the card lays its controls out in a fixed grid (studio-patch.js), so the Estimator button used to land in the
     // 36px WhatsApp cell and show as a small box with the word outside it. It now has its own row under the controls, as a full pill.
     '.job-overview-row .jor-card-top .fiqx-job-est-btn{grid-column:1 / -1;grid-row:3;justify-self:start;width:auto;height:40px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center}' +
     '@container(max-width:510px){.job-overview-row .jor-card-top .fiqx-job-est-btn{grid-row:4}}' +
-    '.fiqx-est-btn{margin-left:6px}.fiqx-cl{margin-bottom:14px}.fiqx-cl h4{margin:6px 0}.fiqx-cl .fiqx-clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px;margin:4px 0;background:#fff;color:#0b2545;cursor:pointer;width:100%;font:inherit;text-align:left}';
+    '.fiqx-est-btn{margin-left:6px}.fiqx-cl{margin-bottom:14px}.fiqx-cl h4{margin:6px 0}.fiqx-cl .fiqx-clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px;margin:4px 0;background:#fff;color:#061a33;cursor:pointer;width:100%;font:inherit;text-align:left}';
   // Easier to read (28 Nov 2026, Mads): black text, larger small print, a clear Price list button.
   var readableCss =
-    '.fiqx-win,.fiqx-modal,.fiqx-side{color:#0b2545}' +
-    '.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-field small,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-internal{color:#0b2545!important}' +
-    '.fiqx-sub{font-size:16px!important}.fiqx-erow,.fiqx-cuts{font-size:18px!important}.fiqx-field{font-size:16px!important;color:#0b2545!important}.fiqx-field small{font-size:15px!important;font-weight:700!important}' +
+    '.fiqx-win,.fiqx-modal,.fiqx-side{color:#061a33}' +
+    '.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-field small,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-internal{color:#061a33!important}' +
+    '.fiqx-sub{font-size:16px!important}.fiqx-erow,.fiqx-cuts{font-size:18px!important}.fiqx-field{font-size:16px!important;color:#061a33!important}.fiqx-field small{font-size:15px!important;font-weight:700!important}' +
     '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
-    '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#0b2545}.fiqx-internal{font-size:14px!important;border-color:#0b2545!important}' +
+    '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#061a33}.fiqx-internal{font-size:14px!important;border-color:#061a33!important}' +
     '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
-    '.fiqx-pricehint{background:#e8f0ff;border:2px solid #2563eb;color:#0b2545;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#0b2545;font-weight:800;text-decoration:underline}';
+    '.fiqx-pricehint{background:#e8f0ff;border:2px solid #2563eb;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
   function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss() + readableCss; document.head.appendChild(s); }
 
   // ---------- Estimator ----------
