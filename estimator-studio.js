@@ -83,60 +83,69 @@
   // ---------- styles ----------
   var css = '' +
     '.fiqx-ov{position:fixed;inset:0;z-index:99990;background:rgba(16,20,24,.5);display:flex;align-items:stretch;justify-content:center;padding:18px;font-family:inherit}' +
-    '.fiqx-win{background:#f4f6f8;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(1280px,100%);display:flex;flex-direction:column;overflow:hidden;color:#101418;font-size:16px;line-height:1.4}' +
+    '.fiqx-win{background:#f4f6f8;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(1280px,100%);display:flex;flex-direction:column;overflow:hidden;color:#061a33;font-size:16px;line-height:1.4}' +
     '.fiqx-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid #c9d1db}' +
-    '.fiqx-top h2{font-size:20px;margin:0 8px 0 0;color:#101418}.fiqx-sub{color:#2f3a47;font-size:14px}.fiqx-sp{flex:1}' +
-    '.fiqx-chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}.fiqx-warn,.fiqx-err{background:#fdecec;color:#8e0f1a}.fiqx-info{background:#e6eef8;color:#0f2f57}.fiqx-ok{background:#e3f3e8;color:#14532d}.fiqx-muted{background:#e8ebef;color:#101418}' +
-    '.fiqx-internal{font-size:13px;font-weight:700;color:#101418;background:#fff;border:1px solid #8b95a3;padding:3px 9px;border-radius:6px}' +
-    '.fiqx-btn{border:1.5px solid #7b8696;background:#fff;color:#101418;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}.fiqx-btn:hover{background:#eef1f5}' +
-    '.fiqx-pri{background:#101418;color:#fff;border-color:#101418}.fiqx-pri:hover{background:#2b3541}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}' +
+    '.fiqx-top h2{font-size:20px;margin:0 8px 0 0;color:#061a33}.fiqx-sub{color:#2f3a47;font-size:14px}.fiqx-sp{flex:1}' +
+    '.fiqx-chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}.fiqx-warn,.fiqx-err{background:#fdecec;color:#8e0f1a}.fiqx-info{background:#e6eef8;color:#0f2f57}.fiqx-ok{background:#e3f3e8;color:#14532d}.fiqx-muted{background:#e8ebef;color:#061a33}' +
+    '.fiqx-internal{font-size:13px;font-weight:700;color:#061a33;background:#fff;border:1px solid #8b95a3;padding:3px 9px;border-radius:6px}' +
+    '.fiqx-btn{border:1.5px solid #7b8696;background:#fff;color:#061a33;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}.fiqx-btn:hover{background:#eef1f5}' +
+    '.fiqx-pri{background:#061a33;color:#fff;border-color:#061a33}.fiqx-pri:hover{background:#2b3541}.fiqx-btn[disabled]{opacity:.45;cursor:not-allowed}' +
     '.fiqx-body{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px}' +
     '.fiqx-body.single{grid-template-columns:minmax(0,1fr)}' +
     '.fiqx-card{background:#fff;border:1px solid #c9d1db;border-radius:12px;padding:16px;margin-bottom:14px}' +
-    '.fiqx-card h3{font-size:16px;margin:0 0 8px;color:#101418}.fiqx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
-    '.fiqx-in{border:1.5px solid #7b8696;border-radius:7px;padding:7px 9px;font:inherit;font-size:15px;background:#fff;color:#101418;min-width:0}' +
+    '.fiqx-card h3{font-size:16px;margin:0 0 8px;color:#061a33}.fiqx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+    '.fiqx-in{border:1.5px solid #7b8696;border-radius:7px;padding:7px 9px;font:inherit;font-size:15px;background:#fff;color:#061a33;min-width:0}' +
     '.fiqx-in::placeholder{color:#4a5563;opacity:1}.fiqx-in.num{width:84px;text-align:right}.fiqx-in.wide{width:100%}.fiqx-in:disabled{background:#eef1f5;color:#2f3a47}' +
     '.fiqx-t{width:100%;border-collapse:collapse;font-size:15px}.fiqx-t th{text-align:left;color:#1f2933;font-weight:800;font-size:13px;padding:6px 4px}.fiqx-t td{padding:5px 4px;border-top:1px solid #d5dbe3;vertical-align:middle}' +
     '.fiqx-x{border:0;background:none;color:#8e0f1a;font-size:20px;cursor:pointer}.fiqx-ovr{font-size:13px;color:#a4121c;font-weight:700}.fiqx-red{color:#a4121c;font-size:14px;font-weight:800}' +
-    '.fiqx-sum{position:sticky;top:0;align-self:start}.fiqx-sum .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:18px;color:#101418}' +
-    '.fiqx-sum .l span:first-child{color:#101418}.fiqx-sum .sep{border-top:2px solid #101418;margin:8px 0}.fiqx-sum .fiqx-in{font-size:17px}.fiqx-profit{font-size:21px!important;font-weight:800}' +
-    '.fiqx-q{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0 4px}.fiqx-q button{font-size:13px;padding:3px 9px;border:1.5px solid #7b8696;border-radius:6px;background:#fff;color:#101418;cursor:pointer}' +
-    '.fiqx-warnbox{background:#fff;border:1.5px solid #7b8696;color:#101418;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}' +
-    '.fiqx-list button.fiqx-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid #c9d1db;background:#fff;color:#101418;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:16px}' +
-    '.fiqx-side{position:fixed;right:18px;top:70px;bottom:18px;width:360px;background:#fff;color:#101418;border:1px solid #c9d1db;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:99995;overflow:auto;padding:14px}' +
+    '.fiqx-sum{position:sticky;top:0;align-self:start}.fiqx-sum .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:18px;color:#061a33}' +
+    '.fiqx-sum .l span:first-child{color:#061a33}.fiqx-sum .sep{border-top:2px solid #061a33;margin:8px 0}.fiqx-sum .fiqx-in{font-size:17px}.fiqx-profit{font-size:21px!important;font-weight:800}' +
+    '.fiqx-q{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0 4px}.fiqx-q button{font-size:13px;padding:3px 9px;border:1.5px solid #7b8696;border-radius:6px;background:#fff;color:#061a33;cursor:pointer}' +
+    '.fiqx-warnbox{background:#fff;border:1.5px solid #7b8696;color:#061a33;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}' +
+    '.fiqx-list button.fiqx-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid #c9d1db;background:#fff;color:#061a33;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:16px}' +
+    '.fiqx-side{position:fixed;right:18px;top:70px;bottom:18px;width:360px;background:#fff;color:#061a33;border:1px solid #c9d1db;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:99995;overflow:auto;padding:14px}' +
     '.fiqx-side img{width:100%;border-radius:8px;margin:4px 0}' +
-    '#fiqxStudioEstimatorBtn{flex-shrink:0;padding:6px 10px;font-size:11px;min-height:0;font-weight:800;background:#e8f0ff;border-color:#8fa8df;color:#0b2545}' +
+    '#fiqxStudioEstimatorBtn{flex-shrink:0;padding:6px 10px;font-size:11px;min-height:0;font-weight:800;background:#e8f0ff;border-color:#8fa8df;color:#061a33}' +
     '@media(max-width:1100px){#screen-mark #fiqxStudioEstimatorBtn{grid-column:1 / -1;width:100%}}' +
     '.fiqx-need{border:2px solid #c62828;background:#fff}.fiqx-studio{border-color:#7b8696}.fiqx-stale{border-color:#c62828}' +
     '.fiqx-modal-bg{position:fixed;inset:0;z-index:99999;background:rgba(16,20,24,.55);display:flex;align-items:center;justify-content:center;padding:18px}' +
-    '.fiqx-modal{background:#fff;color:#101418;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fiqx-modal h3{margin:0 0 6px;font-size:20px}.fiqx-modal ul{margin:4px 0 10px 18px;padding:0}.fiqx-modal li{margin:4px 0;font-size:15px}' +
+    '.fiqx-modal{background:#fff;color:#061a33;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fiqx-modal h3{margin:0 0 6px;font-size:20px}.fiqx-modal ul{margin:4px 0 10px 18px;padding:0}.fiqx-modal li{margin:4px 0;font-size:15px}' +
     '.fiqx-nav{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #c9d1db;flex:0 0 auto}' +
-    '.fiqx-nbtn{min-height:52px;font:inherit;font-size:16px;font-weight:800;color:#101418;background:#fff;border:2px solid #101418;border-radius:10px;cursor:pointer;padding:6px 10px}.fiqx-nbtn:hover{background:#eef1f5}' +
-    '.fiqx-nbtn.fiqx-npri{background:#101418;color:#fff}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}' +
-    '.fiqx-title{font-size:30px;font-weight:800;line-height:1.2;color:#101418}.fiqx-head{margin:2px 0 14px}.fiqx-head .fiqx-row{margin-top:8px}' +
+    '.fiqx-nbtn{min-height:52px;font:inherit;font-size:16px;font-weight:800;color:#061a33;background:#fff;border:2px solid #061a33;border-radius:10px;cursor:pointer;padding:6px 10px}.fiqx-nbtn:hover{background:#eef1f5}' +
+    '.fiqx-nbtn.fiqx-npri{background:#061a33;color:#fff}.fiqx-nbtn[disabled]{opacity:.4;cursor:not-allowed}' +
+    '.fiqx-title{font-size:30px;font-weight:800;line-height:1.2;color:#061a33}.fiqx-head{margin:2px 0 14px}.fiqx-head .fiqx-row{margin-top:8px}' +
     '.fiqx-h{font-size:15px;font-weight:800;letter-spacing:.05em;color:#1f2933;margin:0 0 6px}' +
     '.fiqx-lg{min-height:46px;font-size:15px;font-weight:800;padding:8px 16px}' +
     '.fiqx-fold{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.fiqx-pbody{margin-top:12px;overflow-x:auto}' +
     '.fiqx-warnline{display:flex;flex-wrap:wrap;gap:6px 20px;background:#fff;border:2px solid #c62828;color:#7f0a14;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;margin-bottom:14px}.fiqx-warnline a{color:#7f0a14;text-decoration:underline;font-weight:800}' +
     '.fiqx-mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;padding:16px 0;border-top:1px solid #d5dbe3}.fiqx-mrow:first-child{border-top:0}' +
-    '.fiqx-mname{font-size:21px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;color:#101418}.fiqx-mbig{font-size:40px;line-height:1;font-weight:800;white-space:nowrap;text-transform:uppercase;color:#101418}.fiqx-mcost{min-width:90px;text-align:right;color:#101418;font-size:16px}' +
+    '.fiqx-mname{font-size:21px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;color:#061a33}.fiqx-mbig{font-size:40px;line-height:1;font-weight:800;white-space:nowrap;text-transform:uppercase;color:#061a33}.fiqx-mcost{min-width:90px;text-align:right;color:#061a33;font-size:16px}' +
     '.fiqx-edging{border-top:1px solid #d5dbe3;margin-top:4px;padding-top:8px}.fiqx-erow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 20px;font-size:15px;color:#2f3a47;padding:4px 0;align-items:center}.fiqx-erow span:nth-child(2),.fiqx-erow span:nth-child(3){text-align:right;min-width:90px}.fiqx-cuts{margin-top:4px;font-size:15px}' +
     '.fiqx-sg{border-top:1px solid #d5dbe3;padding:12px 0}.fiqx-sg:first-child{border-top:0}.fiqx-sgname{font-size:17px;margin-bottom:8px}' +
-    '.fiqx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;align-items:end}.fiqx-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#101418}.fiqx-field .fiqx-in.num{width:100%;text-align:left}.fiqx-field small{font-weight:600;color:#2f3a47;font-size:13px}.fiqx-chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;min-height:36px}' +
+    '.fiqx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;align-items:end}.fiqx-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#061a33}.fiqx-field .fiqx-in.num{width:100%;text-align:left}.fiqx-field small{font-weight:600;color:#2f3a47;font-size:13px}.fiqx-chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;min-height:36px}' +
     '.fiqx-note{font-size:14px;color:#8e0f1a;font-weight:700;margin-top:8px}' +
     '.fiqx-mprice{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.fiqx-mprice .fiqx-in{width:92px;text-align:right}.fiqx-pin{display:flex;gap:6px;align-items:center;white-space:nowrap}' +
     '.fiqx-total{display:flex;flex-direction:column;gap:2px;background:#e3f3e8;color:#0b4a24;border-radius:12px;padding:14px 16px;margin:12px 0;font-weight:800}.fiqx-total span{font-size:16px;letter-spacing:.02em}.fiqx-total b{font-size:40px;line-height:1.1}' +
     '.fiqx-inl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.fiqx-sm{padding:3px 10px;font-size:14px}' +
     '@media(max-width:900px){.fiqx-body{grid-template-columns:minmax(0,1fr)}.fiqx-sum{position:static}}' +
     '@media(max-width:600px){.fiqx-ov{padding:0}.fiqx-win{border-radius:0}.fiqx-nav{grid-template-columns:1fr 1fr}.fiqx-nav .fiqx-npri{grid-column:1 / -1}.fiqx-title{font-size:23px}.fiqx-mbig{font-size:30px}.fiqx-mrow{grid-template-columns:minmax(0,1fr) auto}.fiqx-mcost{grid-column:1 / -1;text-align:left}.fiqx-mprice{align-items:flex-start}.fiqx-body{padding:10px}.fiqx-total b{font-size:34px}}' +
-    '.fiqx-job-est-btn{height:36px;padding:0 14px;border:2px solid #101418;background:#fff;color:#101418;border-radius:9px;font:800 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}.fiqx-job-est-btn:hover{background:#eef1f5}' +
+    '.fiqx-job-est-btn{height:36px;padding:0 14px;border:2px solid #061a33;background:#fff;color:#061a33;border-radius:9px;font:800 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}.fiqx-job-est-btn:hover{background:#eef1f5}' +
     '.jor-top-actions .fiqx-job-est-btn{height:48px;border-radius:12px}' +
     // Job Overview: the card lays its controls out in a fixed grid (studio-patch.js), so the Estimator button used to land in the
     // 36px WhatsApp cell and show as a small box with the word outside it. It now has its own row under the controls, as a full pill.
     '.job-overview-row .jor-card-top .fiqx-job-est-btn{grid-column:1 / -1;grid-row:3;justify-self:start;width:auto;height:40px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center}' +
     '@container(max-width:510px){.job-overview-row .jor-card-top .fiqx-job-est-btn{grid-row:4}}' +
-    '.fiqx-est-btn{margin-left:6px}.fiqx-cl{margin-bottom:14px}.fiqx-cl h4{margin:6px 0}.fiqx-cl .fiqx-clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px;margin:4px 0;background:#fff;color:#101418;cursor:pointer;width:100%;font:inherit;text-align:left}';
-  function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss(); document.head.appendChild(s); }
+    '.fiqx-est-btn{margin-left:6px}.fiqx-cl{margin-bottom:14px}.fiqx-cl h4{margin:6px 0}.fiqx-cl .fiqx-clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px;margin:4px 0;background:#fff;color:#061a33;cursor:pointer;width:100%;font:inherit;text-align:left}';
+  // Easier to read (28 Nov 2026, Mads): black text, larger small print, a clear Price list button.
+  var readableCss =
+    '.fiqx-win,.fiqx-modal,.fiqx-side{color:#061a33}' +
+    '.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-field small,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-internal{color:#061a33!important}' +
+    '.fiqx-sub{font-size:16px!important}.fiqx-erow,.fiqx-cuts{font-size:18px!important}.fiqx-field{font-size:16px!important;color:#061a33!important}.fiqx-field small{font-size:15px!important;font-weight:700!important}' +
+    '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
+    '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#061a33}.fiqx-internal{font-size:14px!important;border-color:#061a33!important}' +
+    '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
+    '.fiqx-pricehint{background:#e8f0ff;border:2px solid #2563eb;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
+  function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss() + readableCss; document.head.appendChild(s); }
 
   // ---------- Estimator ----------
   var view = null; // {projectId, mode:'choose'|'edit'|'version', estId, n}
@@ -276,7 +285,7 @@
   function topBar(p, e, extra) {
     return '<div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">' + esc(jobTitle(p)) + '</span>' + (e ? statusChip(e) : '') +
       '<span class="fiqx-internal">Internal estimate · not for production</span>' + '<span class="fiqx-sp"></span>' + (extra || '') +
-      '<button class="fiqx-btn" data-act="site">Site measurements</button><button class="fiqx-btn" data-act="pricelist">Price list</button>' +
+      '<button class="fiqx-btn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist" title="Your prices for sheets, edging and hardware. Fill them in once and every estimate uses them.">\uD83D\uDCB2 Price list: sheets, edging, hardware</button>' +
       '<button class="fiqx-btn" data-act="close">Close</button></div>';
   }
   function chooserHtml(p) {
@@ -358,7 +367,9 @@
       var inlineEdge = String(id).indexOf('mat:') === 0 && !viewReadOnly;
       edge.push('<div class="fiqx-erow"><span>Edging, ' + esc(matName(g.name).replace(/^Edging\s*/i, '')) + '</span><span>' + q + ' m</span><span>' + (inlineEdge ? esc(sym()) + ' <input class="fiqx-in num' + (g.unitCost === null || g.unitCost === undefined ? ' fiqx-need' : '') + '" style="width:76px" inputmode="decimal" placeholder="per m" value="' + esc(amt(g.unitCost)) + '" data-gb="edging|' + esc(id) + '|unitCost"> ' : '') + (g.unitCost === null || g.unitCost === undefined ? (inlineEdge ? '' : lineCost(g.unitCost, q)) : lineCost(g.unitCost, q)) + '</span></div>');
     });
-    return (rows.length ? rows.join('') : '<p class="fiqx-sub">No sheets yet. Copy the panels from Studio, or open Panel details and add panels.</p>') +
+    var missingPrice = Object.keys(d.sheets || {}).some(function (id) { var g = d.sheets[id]; return g.unitCost === null || g.unitCost === undefined; }) || Object.keys(d.edging || {}).some(function (id) { var g = d.edging[id]; return g.unitCost === null || g.unitCost === undefined; });
+    var priceHint = missingPrice && !viewReadOnly ? '<div class="fiqx-pricehint"><b>Prices are missing.</b> Type them in the red boxes, or add them once in the <a href="#" data-act="pricelist">Price list</a> and every estimate fills them in for you.</div>' : '';
+    return priceHint + (rows.length ? rows.join('') : '<p class="fiqx-sub">No sheets yet. Copy the panels from Studio, or open Panel details and add panels.</p>') +
       (edge.length ? '<div class="fiqx-edging">' + edge.join('') + '</div>' : '') + (notes.cuts ? '<div class="fiqx-sub fiqx-cuts">About ' + notes.cuts + ' cuts (estimate)</div>' : '');
   }
   // One thin line of short messages. Anything that makes the numbers incomplete is always listed here.
@@ -705,7 +716,7 @@
         '<td class="fiqx-sub">' + (i.updatedAt ? esc(new Date(i.updatedAt).toLocaleDateString()) : '') + '</td>' +
         '<td>' + (edit ? '<button class="fiqx-btn" data-plact="' + (i.archived ? 'unarchive' : 'archive') + '" data-id="' + esc(i.id) + '">' + (i.archived ? 'Restore' : 'Archive') + '</button>' : '') + '</td></tr>';
     }).join('');
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Material Price List</h2><span class="fiqx-sub">Company prices, excluding tax. New estimate lines copy these prices; saved estimates never change.</span><span class="fiqx-sp"></span>' +
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Material Price List</h2><span class="fiqx-sub">Your prices for sheets, edging and hardware, excluding tax. Fill them in once and every new estimate uses them. Saved estimates never change.</span><span class="fiqx-sp"></span>' +
       (edit ? '' : '<span class="fiqx-chip fiqx-muted">View only: the company owner or an administrator can edit</span>') + '<button class="fiqx-btn" data-plact="sheets">Custom sheets…</button><button class="fiqx-btn" data-plact="close">Close</button></div>' +
       '<div class="fiqx-body single"><div>' +
       (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' saved in the Shopping List on this computer can be copied into the company price list. The Shopping List keeps its own prices unchanged. <button class="fiqx-btn" data-plact="import">Review and import</button></div>' : '') +
@@ -964,7 +975,7 @@
       var n = jobEstimates(p.id).length;
       return '<button class="fiqx-item" data-act="pickjob" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.customer || p.name || 'Untitled job') + '</strong> <span class="fiqx-sub">' + esc(p.name && p.customer ? p.name : '') + (p.id === cur ? ' · open now' : '') + '</span></span><span class="fiqx-sub">' + (n ? n + ' estimate' + (n === 1 ? '' : 's') : 'no estimates') + ' ›</span></button>'; }).join('') || '<p class="fiqx-sub">No matching jobs.</p>'; };
     o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-internal">Internal costing · never changes the Cutting List</span><span class="fiqx-sp"></span>' +
-      '<button class="fiqx-btn" data-act="pricelist">Price list</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
+      '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist" title="Your prices for sheets, edging and hardware. Fill them in once and every estimate uses them.">\uD83D\uDCB2 Price list: sheets, edging, hardware</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
       '<input class="fiqx-in wide" id="fiqxJobSearch" placeholder="Search customer, job or address" style="margin-bottom:10px"><div class="fiqx-list" id="fiqxJobList">' + rows('') + '</div>' +
       (list.length ? '' : '<p class="fiqx-sub">Create a job first (New Job, or a site measurement from Mobile), then estimate it here.</p>') + '</div></div></div></div>';
     var srch = document.getElementById('fiqxJobSearch'); srch.addEventListener('input', function () { document.getElementById('fiqxJobList').innerHTML = rows(srch.value); }); srch.focus();
@@ -992,6 +1003,8 @@
     el.textContent = ''; el.insertAdjacentHTML('beforeend', calcIconSvg()); el.appendChild(document.createTextNode('Estimator'));
   }
   function addHeaderButton() {
+    var old = document.getElementById('fiqxHeaderEstimator'); if (old) old.remove();
+    return; // the Estimator now lives on the left toolbar (28 Nov 2026), so no header button
     if (headerFailed || document.getElementById('fiqxHeaderEstimator')) return;
     var right = document.querySelector('.header .header-right'); if (!right) return;
     var b = document.createElement('button'); b.className = 'btn'; b.id = 'fiqxHeaderEstimator'; b.type = 'button'; setEstimatorLabel(b); b.title = 'Internal costing: materials, markup, labour, tax and profit';
@@ -1002,11 +1015,32 @@
     } catch (e) { headerFailed = true; console.error('Estimator header button', e); }
   }
   var headerFailed = false;
+
+  // ---------- Estimator on the left toolbar (28 Nov 2026, Mads): the one door in. ----------
+  // On a job screen it opens that job's estimate; anywhere else it asks which job.
+  function addSidebarButton() {
+    var side = document.querySelector('aside.sidebar'), cut = side && side.querySelector('.nav-btn[data-screen="cutting"]');
+    if (!side || !cut) return;
+    var btn = side.querySelector('[data-fiqx-sidebar-est]');
+    if (!btn) {
+      ensureStyle();
+      btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-btn fiqx-sidebar-est'; btn.setAttribute('data-fiqx-sidebar-est', '1');
+      btn.title = 'Estimator: how many sheets and what it costs'; btn.setAttribute('aria-label', 'Estimator');
+      btn.innerHTML = '<span class="nav-colour-icon">' + calcIconSvg().replace('width="1.1em" height="1.25em"', 'width="30" height="34"').replace('margin-right:0.4em;', '') + '</span><span class="nav-word">Estimator</span>';
+    }
+    if (btn.previousElementSibling !== cut) cut.parentNode.insertBefore(btn, cut.nextSibling);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-fiqx-sidebar-est]'); if (!b) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var act = document.querySelector('.screen.active'), onJob = act && /^screen-(mark|parts|cutting|qr|phone)$/.test(act.id), id = currentJobId();
+    if (onJob && id && jobById(id)) openForJob(id); else openPicker();
+  }, true);
   // Any other button or link whose label is exactly "Estimator" opens the real Estimator,
   // never the old Cutting List route.
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest && ev.target.closest('button,a,[role="button"]'); if (!el) return;
-    if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est')) return; // these buttons have their own handlers
+    if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est') || el.hasAttribute('data-fiqx-sidebar-est')) return; // these buttons have their own handlers
     if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side') && /^\W*estimator\s*$/i.test(String(el.textContent || '').trim()))) {
       ev.preventDefault(); ev.stopImmediatePropagation(); openPicker();
     }
@@ -1019,6 +1053,8 @@
   var studioBtnQueued = false;
   function syncStudioButton() {
     studioBtnQueued = false;
+    var gone = document.getElementById('fiqxStudioEstimatorBtn'); if (gone) gone.remove();
+    return; // Drawing toolbar button removed (28 Nov 2026): the Estimator is on the left toolbar
     var site = document.getElementById('drawingViewSiteMeasurementBtn'); if (!site || !site.parentNode) return;
     var btn = document.getElementById('fiqxStudioEstimatorBtn');
     var show = jobHasPanels(jobById(currentJobId()));
@@ -1089,14 +1125,12 @@
       if (!pid || !jobById(pid)) { if (wrap) wrap.remove(); return; }
       if (!wrap) {
         wrap = document.createElement('span'); wrap.className = 'fiqx-tab-btns';
-        var est = document.createElement('button'); est.type = 'button'; est.className = 'fiqx-tab-btn'; est.setAttribute('data-fiqx-job-est', pid); setEstimatorLabel(est);
-        est.title = 'Open the Estimator for this job. Nothing in the design changes.';
         var des = document.createElement('button'); des.type = 'button'; des.className = 'fiqx-tab-btn'; des.setAttribute('data-fiqx-job-design', pid);
         des.title = 'Go straight to the drawing for this job.';
-        wrap.appendChild(est); wrap.appendChild(des); bar.appendChild(wrap);
+        wrap.appendChild(des); bar.appendChild(wrap);
       }
-      var e2 = wrap.querySelector('[data-fiqx-job-est]'), d2 = wrap.querySelector('[data-fiqx-job-design]');
-      if (e2.getAttribute('data-fiqx-job-est') !== pid) e2.setAttribute('data-fiqx-job-est', pid);
+      var oldEst = wrap.querySelector('[data-fiqx-job-est]'); if (oldEst) oldEst.remove();
+      var d2 = wrap.querySelector('[data-fiqx-job-design]');
       if (d2.getAttribute('data-fiqx-job-design') !== pid) d2.setAttribute('data-fiqx-job-design', pid);
       var label = '\u270F\uFE0F ' + (designState(pid).started ? 'Continue design' : 'Start design');
       if (d2.textContent !== label) d2.textContent = label;
@@ -1138,26 +1172,8 @@
     try { if (typeof window.toast === 'function') window.toast('Back in New Site Jobs: ' + (p.customer || p.name || 'job')); } catch (e) {}
   }, true);
   function decorateJobCards() {
-    document.querySelectorAll('.job-overview-row[data-open-job-card]').forEach(function (row) {
-      var box = row.querySelector('.jor-top-actions'); if (!box || box.querySelector('.fiqx-job-est-btn')) return;
-      box.insertBefore(jobEstBtn(row.getAttribute('data-open-job-card')), box.firstChild);
-    });
-    document.querySelectorAll('.customer-job-head').forEach(function (head) {
-      if (head.closest('.customer-tab-panel[data-tab-panel="site"]')) return;
-      var box = head.querySelector('.customer-job-sheet-btns'), src = head.querySelector('[data-job-sheet]'); if (!box || !src || box.querySelector('.fiqx-job-est-btn')) return;
-      box.insertBefore(jobEstBtn(src.getAttribute('data-job-sheet')), box.firstChild);
-    });
-    document.querySelectorAll('.customer-tab-panel[data-tab-panel="site"]').forEach(function (panel) {
-      return; // buttons now live on the tab row (see placeTabRowButtons)
-      var seen = {}; panel.querySelectorAll('.customer-job-head').forEach(function (h) { var b = h.querySelector('[data-fiqx-job-est],[data-fiqx-job-design]'); if (b) seen[b.getAttribute('data-fiqx-job-est')||b.getAttribute('data-fiqx-job-design')] = true; });
-      panel.querySelectorAll('[data-open-site-room-project]').forEach(function (rowBtn) {
-        var pid = rowBtn.getAttribute('data-open-site-room-project'); if (!pid || seen[pid]) return; seen[pid] = true;
-        var j = jobById(pid), head = document.createElement('div'); head.className = 'customer-job-head';
-        var nm = document.createElement('span'); nm.textContent = (j && (j.name || j.customer)) || 'Job'; head.appendChild(nm);
-        var wrap = document.createElement('span'); wrap.className = 'customer-job-sheet-btns'; wrap.appendChild(jobEstBtn(pid)); head.appendChild(wrap);
-        rowBtn.parentNode.insertBefore(head, rowBtn);
-      });
-    });
+    // The Estimator button no longer sits on job cards (28 Nov 2026): it is on the left toolbar. Remove any left over.
+    document.querySelectorAll('.fiqx-job-est-btn[data-fiqx-job-est]:not(.fiqx-job-design-btn)').forEach(function (x) { x.remove(); });
     placeTabRowButtons();
     addBackToNewButtons();
   }
@@ -1177,15 +1193,16 @@
   // 1. "Estimate" on each New Job card (New Project screen), beside Move to Library.
   function decorateCards(rootEl) {
     (rootEl || document).querySelectorAll('.incoming-project-select-row').forEach(function (row) {
-      if (row.querySelector('.fiqx-est-btn')) return;
+      var oldB = row.querySelector('.fiqx-est-btn'); if (oldB) oldB.remove();
+      return; // 'Estimate' on New Job cards removed (28 Nov 2026): the Estimator is on the left toolbar
       var open = row.querySelector('[data-open-incoming-project]'), move = row.querySelector('.incoming-move-library'); if (!open) return;
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn fiqx-est-btn'; btn.textContent = 'Estimate';
       btn.setAttribute('data-fiqx-estimate', open.getAttribute('data-open-incoming-project'));
       if (move) move.parentNode.insertBefore(btn, move); else row.appendChild(btn);
     });
   }
-  new MutationObserver(function (muts) { for (var i = 0; i < muts.length; i++) if (muts[i].addedNodes.length) { decorateCards(); decorateJobCards(); addHeaderButton(); queueStudioButton(); break; } }).observe(document.documentElement, { childList: true, subtree: true });
-  addHeaderButton();
+  new MutationObserver(function (muts) { for (var i = 0; i < muts.length; i++) if (muts[i].addedNodes.length) { decorateCards(); decorateJobCards(); addHeaderButton(); addSidebarButton(); queueStudioButton(); break; } }).observe(document.documentElement, { childList: true, subtree: true });
+  addHeaderButton(); addSidebarButton();
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-fiqx-estimate],[data-fiqx-open-est],[data-fiqx-new-est],[data-fiqx-pricelist]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
