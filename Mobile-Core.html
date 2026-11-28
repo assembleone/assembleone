@@ -8016,7 +8016,7 @@ window.fiqTrialBanner=function(c){
   for(var i=0;i<all.length;i++){
    var el=all[i],tg=el.tagName;
    if(tg==='SCRIPT'||tg==='STYLE'||tg==='svg'||tg==='path'||tg==='CANVAS'||tg==='IMG'||tg==='VIDEO')continue;
-   if(!el.dataset.fiqBlue&&tg!=='INPUT'&&tg!=='SELECT'&&tg!=='TEXTAREA'){
+   if(!el.dataset.fiqBlue&&tg!=='INPUT'&&tg!=='SELECT'&&tg!=='TEXTAREA'&&!(el.querySelector&&el.querySelector('button,select,input,textarea'))){
     var cs0=getComputedStyle(el),bg=rgb(cs0.backgroundColor);
     if(bg&&bg[3]>0.5){
      var pale=bg[0]>=205&&bg[0]<=236&&bg[2]>=245&&bg[2]-bg[0]>=14&&bg[1]>=215;
