@@ -22,6 +22,7 @@
     '.fiq-ec-chip b{padding:3px 10px;border-radius:999px;background:#FFF7E6;border:1px solid #F0C36D;color:#5a3d00}'+
     '.fiq-ec-chip b.final{background:#e6f7ec;border-color:#9be0af;color:#16a34a}'+
     '.fiq-ec-chip button{border:1px solid #d7dfea;background:#f6f9ff;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;font-weight:800;color:#0b2545;cursor:pointer}';
+  css.textContent+='.fiq-ec-pill{background:#fff;color:#061a33;border:2px solid #061a33;border-radius:10px;font-weight:800;white-space:nowrap;cursor:pointer}.fiq-ec-pill.fiq-ec-final-on{background:#2563eb;border-color:#2563eb;color:#fff}';
   document.head.appendChild(css);
 
   var asking=false;
@@ -48,20 +49,25 @@
     back.addEventListener('click',function(e){var b=e.target.closest('[data-ec]');if(!b)return;back.remove();asking=false;decide(c,b.dataset.ec==='final')});
   }
   // The small switch on the Drawing screen, for designs decided with the question above.
+  // 29 Nov 2026 (Mads): no longer a line of its own above the drawing; one small button in the Drawing toolbar, next to Paste drawing.
   function chip(){
     var scr=document.getElementById('screen-mark');if(!scr)return;
     var cur=current(),c=cur.c,el=document.getElementById('fiqEstimateChip');
     if(!c||!c.stageChosen){if(el)el.remove();return}
     var est=c.stage==='estimate';
-    if(!el){el=document.createElement('div');el.id='fiqEstimateChip';el.className='fiq-ec-chip';scr.insertBefore(el,scr.firstChild)}
-    var html='This design: <b class="'+(est?'':'final')+'">'+(est?'📝 Estimate':'✅ Final')+'</b><button type="button" id="fiqEcChange">'+(est?'Change to Final':'Change to Estimate')+'</button>';
-    if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;
-      el.querySelector('#fiqEcChange').onclick=function(){
-        var c2=current().c;if(!c2)return;var toFinal=c2.stage==='estimate';
-        if(!confirm(toFinal?'Make this design FINAL?\n\nSending to the phone, stickers and supplier files will work at once.':'Make this design an ESTIMATE?\n\nSending to the phone, stickers and supplier files will wait for Quote accepted.'))return;
-        decide(c2,toFinal);
-      };
-    }
+    var tb=scr.querySelector('.drawing-toolbar');
+    if(!el){el=document.createElement('button');el.type='button';el.id='fiqEstimateChip';el.className='btn fiq-ec-pill'}
+    if(tb&&el.parentNode!==tb){var anchor=tb.querySelector('#pasteScreenshotBtn');if(anchor)tb.insertBefore(el,anchor);else tb.appendChild(el)}
+    else if(!tb&&el.parentNode!==scr){scr.insertBefore(el,scr.firstChild)}
+    var html=est?'📝 Sizes not final — mark Final':'✅ Final';
+    el.title=est?'Supplier files, stickers and Send to Mobile are off until this is Final. Click to make it Final.':'Sizes are final. Click to go back to an estimate.';
+    el.className='btn fiq-ec-pill'+(est?'':' fiq-ec-final-on');
+    if(el.dataset.html!==html){el.textContent=html;el.dataset.html=html}
+    el.onclick=function(){
+      var c2=current().c;if(!c2)return;var toFinal=c2.stage==='estimate';
+      if(!confirm(toFinal?'Make this design FINAL?\n\nSending to the phone, stickers and supplier files will work at once.':'Make this design an ESTIMATE?\n\nSending to the phone, stickers and supplier files will wait for Quote accepted.'))return;
+      decide(c2,toFinal);
+    };
   }
   function check(){
     try{
