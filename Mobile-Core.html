@@ -8045,8 +8045,8 @@ window.fiqTrialBanner=function(c){
    }
   }
  }
- function sched(){if(t)return;t=setTimeout(run,350)}
- function start(){run();try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}setInterval(run,3000)}
+ function sched(){if(t||document.hidden)return;t=setTimeout(run,700)}
+ function start(){run();try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)sched()})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>

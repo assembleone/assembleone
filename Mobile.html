@@ -20,7 +20,13 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load',function()
 (async function(){
   try{
     var stamp=Date.now();
-    var html=await fetch('Mobile-Core.html?build=89-safe&ts='+stamp,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Could not load Mobile core');return r.text()});
+    // Weak signal: try up to 3 times before giving up (Mads, 30 Nov 2026).
+    var html='',lastErr=null;
+    for(var attempt=0;attempt<3&&!html;attempt++){
+      try{html=await fetch('Mobile-Core.html?build=89-safe&ts='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Server answered '+r.status);return r.text()})}
+      catch(e){lastErr=e;html='';if(attempt<2)await new Promise(function(r){setTimeout(r,1500*(attempt+1))})}
+    }
+    if(!html)throw (lastErr||new Error('Could not load Mobile core'));
     var lower=html.toLowerCase();
     if(html.length<100000||lower.indexOf('<body')===-1||lower.lastIndexOf('</body>')===-1||lower.lastIndexOf('</html>')===-1||html.indexOf('assembleone_mobile_v2')===-1){
       throw new Error('Mobile core failed safety validation');
@@ -42,7 +48,7 @@ try{ if('serviceWorker' in navigator){ window.addEventListener('load',function()
   }catch(e){
     console.error(e);
     var el=document.getElementById('loader');
-    if(el)el.innerHTML='FittersIQ Mobile could not load safely.<br>Please refresh the page.';
+    if(el)el.innerHTML='FittersIQ Mobile could not open.<br><small>'+(navigator.onLine===false?'No signal. Your jobs are still on this phone.':'Weak signal or a server problem. Your jobs are still on this phone.')+'</small><br><br><button onclick="location.reload()" style="font:700 18px Inter,Arial,sans-serif;padding:14px 28px;border-radius:12px;border:0;background:#2563eb;color:#fff">Try again</button>';
   }
 })();
 </script>
