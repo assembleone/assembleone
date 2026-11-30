@@ -144,7 +144,7 @@
     '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
     '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#061a33}.fiqx-internal{font-size:14px!important;border-color:#061a33!important}' +
     '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
-    '.fiqx-win{zoom:1.1;width:calc(min(1280px,100%) / 1.1);color:#020b16}#fiqxPL .fiqx-card{overflow-x:auto}#fiqxPL .fiqx-in,#fiqxPL select.fiqx-in{border:2px solid #061a33!important;color:#020b16!important;font-size:19px!important;font-weight:600!important;background:#fff}#fiqxPL .fiqx-in::placeholder{color:#3a4350!important;font-weight:500}#fiqxPL .fiqx-t td .fiqx-btn{border:2px solid #061a33}.fiqx-savedbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid #061a33;border-radius:12px;background:#fff;padding:10px 14px;margin:8px 0;font-size:18px;font-weight:700;color:#020b16}.fiqx-pin{border:2px solid #061a33;background:#fff;border-radius:50%;width:38px;height:38px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}.fiqx-addr{font-size:18px;font-weight:700;color:#020b16}.fiqx-maplink{font-weight:800;color:#2563eb;margin-left:6px}.fiqx-more{margin:6px 0 14px}.fiqx-more>summary{cursor:pointer;font-size:18px;font-weight:800;padding:12px 14px;border:2px solid #061a33;border-radius:12px;background:#fff;color:#020b16}.fiqx-more[open]>summary{margin-bottom:10px}.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-sum .l,.fiqx-sum .l span:first-child{color:#020b16!important}' +
+    '.fiqx-win{zoom:1.1;width:calc(min(1280px,100%) / 1.1);color:#020b16}#fiqxPL .fiqx-card{overflow-x:auto}#fiqxPL .fiqx-in,#fiqxPL select.fiqx-in{border:2px solid #061a33!important;color:#020b16!important;font-size:19px!important;font-weight:600!important;background:#fff}#fiqxPL .fiqx-in::placeholder{color:#3a4350!important;font-weight:500}#fiqxPL .fiqx-t td .fiqx-btn{border:2px solid #061a33}.fiqx-savedbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid #061a33;border-radius:12px;background:#fff;padding:10px 14px;margin:8px 0;font-size:18px;font-weight:700;color:#020b16}.fiqx-pin{border:2px solid #061a33;background:#fff;border-radius:50%;width:38px;height:38px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}.fiqx-addr{font-size:18px;font-weight:700;color:#020b16}.fiqx-maplink{font-weight:800;color:#2563eb;margin-left:6px}.fiqx-del{color:#8a0f0f!important;border-color:#8a0f0f!important;font-weight:800;width:40px;height:40px;padding:0!important;min-height:0!important;font-size:20px!important;line-height:1;display:inline-flex;align-items:center;justify-content:center}#fiqxPL .fiqx-t td:nth-child(1) select{min-width:150px}#fiqxPL .fiqx-t td:nth-child(3) select{min-width:96px}#fiqxPL .fiqx-t{width:auto}#fiqxPL .fiqx-t th{background:#2563eb!important;color:#fff!important;padding:10px 6px!important}.fiqx-more{margin:6px 0 14px}.fiqx-more>summary{cursor:pointer;font-size:18px;font-weight:800;padding:12px 14px;border:2px solid #061a33;border-radius:12px;background:#fff;color:#020b16}.fiqx-more[open]>summary{margin-bottom:10px}.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-sum .l,.fiqx-sum .l span:first-child{color:#020b16!important}' +
     '.fiqx-card{border:2px solid #061a33!important}.fiqx-list button.fiqx-item{border:2px solid #061a33!important}' +
     '.fiqx-openpill{background:#2563eb;color:#fff;font-weight:800;border-radius:8px;padding:8px 16px;font-size:17px}.fiqx-cursym{font-size:22px;font-weight:800;color:#020b16}.fiqx-mksel{font-size:18px;min-width:96px}' +
     '.fiqx-pricehint{background:#fff;border:2px solid #061a33;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
@@ -716,6 +716,7 @@
     loadAdmins(true).then(function () { if (document.getElementById('fiqxPL')) renderPriceList(); });
   }
   function browserPricesRaw() { try { return localStorage.getItem('fiq_supplier_prices_v1'); } catch (e) { return null; } }
+  function fixUrl(v) { v = String(v || '').trim(); if (!v) return ''; if (/^https?:\/\/\S+$/i.test(v)) return v; if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)) return 'https://' + v; return ''; }
   var plMoreOpen = false;
   document.addEventListener('toggle', function (ev) { var t = ev.target; if (t && t.id === 'fiqxPLmore') plMoreOpen = t.open; }, true);
   function renderPriceList() {
@@ -728,15 +729,15 @@
         '<td><input class="fiqx-in wide" value="' + esc(i.name) + '"' + b('name') + dis + '></td>' +
         '<td><select class="fiqx-in"' + b('unit') + dis + '>' + C.UNITS.map(function (u) { return '<option' + (u === i.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></td>' +
         '<td><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.cost)) + '"' + b('cost') + dis + '></td>' +
-        '<td>' + (i.category === 'sheet' ? '<input class="fiqx-in num" style="width:50px" title="Thickness mm" value="' + esc(amt(i.sheet && i.sheet.thickness)) + '"' + b('sheet.thickness') + dis + '> mm <input class="fiqx-in num" style="width:60px" title="Sheet length mm" value="' + esc(amt(i.sheet && i.sheet.w)) + '"' + b('sheet.w') + dis + '>×<input class="fiqx-in num" style="width:60px" title="Sheet width mm" value="' + esc(amt(i.sheet && i.sheet.h)) + '"' + b('sheet.h') + dis + '>' : '') + '</td>' +
         '<td><input class="fiqx-in" style="width:110px" value="' + esc(i.supplier) + '" placeholder="Supplier"' + b('supplier') + dis + '></td>' +
-        '<td>' + (edit ? '<button class="fiqx-btn" data-plact="' + (i.archived ? 'unarchive' : 'archive') + '" data-id="' + esc(i.id) + '">' + (i.archived ? 'Restore' : 'Archive') + '</button>' : '') + '</td></tr>';
+        '<td style="white-space:nowrap"><input class="fiqx-in" style="width:150px" value="' + esc(i.link || '') + '" placeholder="Paste link"' + b('link') + dis + '> <a class="fiqx-btn fiqx-pri fiqx-pricebtn fiqx-openlink" target="_blank" rel="noopener noreferrer" style="' + (fixUrl(i.link) ? '' : 'display:none;') + 'text-decoration:none" href="' + esc(fixUrl(i.link) || '#') + '">Order</a></td>' +
+        '<td style="white-space:nowrap">' + (edit ? (i.archived ? '<button class="fiqx-btn" data-plact="unarchive" data-id="' + esc(i.id) + '">Restore</button> ' : '') + '<button class="fiqx-btn fiqx-del" data-plact="delete" data-id="' + esc(i.id) + '" title="Delete this item" aria-label="Delete this item">\u2715</button>' : '') + '</td></tr>';
     }).join('');
     o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Material Price List</h2><span class="fiqx-sub">Prices without tax</span><span class="fiqx-sp"></span>' +
       (edit ? '' : '<span class="fiqx-chip fiqx-muted">View only: the company owner or an administrator can edit</span>') + '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(sym()) + '</span><select class="fiqx-in" data-plcur="1" aria-label="Price list currency"' + dis + '>' + C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === pageCur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' + '<button class="fiqx-btn" data-plact="sheets">Custom sheets…</button><button class="fiqx-btn" data-plact="close">Close</button></div>' +
       '<div class="fiqx-body single"><div>' +
       (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' in your Shopping List. <button class="fiqx-btn" data-plact="import">Copy them in</button></div>' : '') +
-      '<div class="fiqx-card"><table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th><th>Sheet size</th><th>Supplier</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
+      '<div class="fiqx-card"><table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th>' + '<th>Supplier</th><th>Link to order</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="' + 7 + '" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
       (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-top:8px">+ Add item</button>' : '') + '</div>' +
       '<details class="fiqx-more" id="fiqxPLmore"' + (plMoreOpen ? ' open' : '') + '><summary>Settings: new-estimate markup and tax, who can edit</summary>' +
       (isOwner() && fsFns() ? '<div class="fiqx-card"><h3>Who can edit prices</h3><p class="fiqx-sub">Tick who else can change prices.</p>' +
@@ -757,10 +758,12 @@
         var f = parts[1], v = t.value;
         if (f === 'cost') it.cost = C.parseAmount(v);
         else if (f.indexOf('sheet.') === 0) { it.sheet = it.sheet || {}; it.sheet[f.slice(6)] = C.parseAmount(v); }
+        else if (f === 'link') it.link = v.trim();
         else it[f] = v;
         it.updatedAt = new Date().toISOString(); it.updatedBy = who();
       });
       if (t.tagName === 'SELECT') renderPriceList();
+      if (parts[1] === 'link') { var ao = t.parentElement && t.parentElement.querySelector('.fiqx-openlink'), uu = fixUrl(t.value); if (ao) { ao.href = uu || '#'; ao.style.display = uu ? '' : 'none'; } }
     } else if (d) writePriceList(function (pl) { pl.defaults[d] = d === 'taxLabel' ? t.value : (t.value.trim() === '' ? (d === 'taxRate' ? null : 0) : C.parseAmount(t.value)); });
   }, true);
   document.addEventListener('change', function (ev) {
@@ -776,6 +779,12 @@
     if (act === 'sheets') return openSheetManager();
     if (!canEditPrices()) return;
     if (act === 'add') { writePriceList(function (pl) { pl.items.push(C.makeItem({ category: 'hardware', name: 'New item', unit: 'each' }, who())); }); return renderPriceList(); }
+    if (act === 'delete') {
+      var did = b.getAttribute('data-id'), dit = priceList().items.find(function (i) { return i.id === did; });
+      if (!dit || !confirm('Delete "' + (dit.name || 'this item') + '" from your price list?\n\nSaved estimates are not changed. This cannot be undone.')) return;
+      writePriceList(function (pl) { pl.items = pl.items.filter(function (i) { return i.id !== did; }); });
+      return renderPriceList();
+    }
     if (act === 'archive' || act === 'unarchive') { writePriceList(function (pl) { var it = pl.items.find(function (i) { return i.id === b.getAttribute('data-id'); }); if (it) it.archived = act === 'archive'; }); return renderPriceList(); }
     if (act === 'import') {
       var res = C.importBrowserPrices(browserPricesRaw(), priceList().items, who());
