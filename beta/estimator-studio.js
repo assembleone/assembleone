@@ -298,7 +298,7 @@
       '<div class="fiqx-list">' + (list.length ? list.map(function (e) {
         var last = e.versions[e.versions.length - 1];
         return '<button class="fiqx-item" data-act="open" data-id="' + esc(e.id) + '"><span><strong>' + esc(e.name) + '</strong> ' + statusChip(e) + staleChip(e) +
-          '<span class="fiqx-sub"> ' + (last ? 'V' + last.n + ' · ' + money(C.suggestedOf(e), C.currencyOf(e, last)) : 'not saved yet') + (e.draft && last ? ' · draft of V' + (last.n + 1) : '') + (function () { var d = (last && last.savedAt) || e.updatedAt || e.createdAt; try { return d ? ' · ' + new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; } catch (x) { return ''; } })() + '</span></span><span class="fiqx-openpill">Open</span></button>';
+          '<span class="fiqx-sub"> ' + (last ? 'V' + last.n + ' · ' + money(C.suggestedOf(e), C.currencyOf(e, last)) : 'not saved yet') + (function () { var d = (last && last.savedAt) || e.updatedAt || e.createdAt; try { return d ? ' · ' + new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; } catch (x) { return ''; } })() + '</span></span><span class="fiqx-openpill">Open</span></button>';
       }).join('') : '<p class="fiqx-sub">No estimates yet.</p>') + '</div>' +
       '<button class="fiqx-btn fiqx-pri" data-act="new"' + (canWrite() ? '' : ' disabled') + '>New estimate</button></div></div></div></div>';
   }
@@ -474,13 +474,12 @@
     var title = p ? ((p.customer || p.name || 'Untitled job') + (p.customer && p.name && p.name !== p.customer ? ' · ' + p.name : '')) : 'Job', last = e.versions[e.versions.length - 1];
     var nameEl = ro ? '<strong>' + esc(e.name) + '</strong>' : '<input class="fiqx-in" style="font-weight:800;width:190px" value="' + esc(e.name) + '" data-eb="name">';
     var verText = ro ? 'V' + v.n + ' · saved ' + esc(new Date(v.savedAt).toLocaleString()) + ' · read-only' : (last ? 'Changes since V' + last.n : 'Not saved yet');
-    var tabs = ro ? e.versions.map(function (x) { return '<button class="fiqx-btn' + (x.n === v.n ? ' fiqx-pri' : '') + '" data-act="showv" data-n="' + x.n + '">Saved V' + x.n + '</button>'; }).join(' ') : '';
-    var acts = ro && canWrite() ? '<button class="fiqx-btn" data-act="won">Customer said yes</button> <button class="fiqx-btn" data-act="lost">Customer said no</button> <button class="fiqx-btn" data-act="dup">Copy</button> <button class="fiqx-btn" data-act="archive">Hide</button>' : '';
+    var tabs = ro && e.versions.length > 1 ? e.versions.map(function (x) { return '<button class="fiqx-btn' + (x.n === v.n ? ' fiqx-pri' : '') + '" data-act="showv" data-n="' + x.n + '">Saved V' + x.n + '</button>'; }).join(' ') : '';
+    var acts = '<button class="fiqx-btn" data-act="download">Download copy</button>';
     return '<div class="fiqx-head"><div class="fiqx-title">' + esc(title) + '</div>' +
       '<div class="fiqx-row">' + nameEl + statusChip(e) + staleChip(e) + '<span class="fiqx-sub">' + verText + '</span>' + currencyControlHtml(e, v, ro) + '<span class="fiqx-sub" id="fiqxAutosave"></span></div>' +
       (ro && (e.wonAt || e.lostAt) ? '<div class="fiqx-sub">' + (e.wonAt ? 'Won on ' + esc(new Date(e.wonAt).toLocaleDateString()) : '') + (e.lostAt ? 'Lost on ' + esc(new Date(e.lostAt).toLocaleDateString()) + (e.lostReason ? ': ' + esc(e.lostReason) : '') : '') + '</div>' : '') +
-      (ro ? '<div class="fiqx-savedbar"><span>This is a saved copy. You can\'t change it here.</span>' + (canWrite() ? '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="editnew">Edit estimate</button>' : '') + '</div>' : '') +
-      '<div class="fiqx-row">' + tabs + (!ro && e.versions.length ? '<button class="fiqx-btn" data-act="versions">Saved versions</button>' : '') + acts + '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="togglecust">' + (view.open.cust ? 'Hide customer details' : 'Customer details') + '</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button></div>' +
+      '<div class="fiqx-row">' + tabs + (!ro && e.versions.length > 1 ? '<button class="fiqx-btn" data-act="versions">Saved versions</button>' : '') + acts + '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="togglecust">' + (view.open.cust ? 'Hide customer details' : 'Customer details') + '</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button></div>' +
       (view.open.cust && p ? '<div class="fiqx-card" style="margin:10px 0 0"><div><strong>' + esc(p.customer || '') + '</strong></div>' + (p.address ? '<div>' + esc(p.address) + '</div>' : '') + (p.phone ? '<div>' + esc(p.phone) + '</div>' : '') + (!p.address && !p.phone ? '<div class="fiqx-sub">No address or phone saved.</div>' : '') + '</div>' : '') + '</div>';
   }
   function pageHtml(p, e, v, ro) {
@@ -619,7 +618,7 @@
       case 'site': return openSide();
       case 'sideclose': return closeSide();
       case 'new': { var n = newEstimateFor(view.projectId); if (n) { view = { projectId: view.projectId, mode: 'edit', estId: n.id }; render(); } return; }
-      case 'open': { var x = estById(b.getAttribute('data-id')); if (!x) return; view = { projectId: view.projectId, mode: x.draft ? 'edit' : 'version', estId: x.id, n: x.versions.length ? x.versions[x.versions.length - 1].n : null }; return render(); }
+      case 'open': { var x = estById(b.getAttribute('data-id')); if (!x) return; if (!x.draft && x.versions.length && canWrite()) { try { C.editAsNewVersion(x); persist(); } catch (er) {} } view = { projectId: view.projectId, mode: x.draft ? 'edit' : 'version', estId: x.id, n: x.versions.length ? x.versions[x.versions.length - 1].n : null }; return render(); }
       case 'versions': view.mode = 'version'; view.n = e.versions[e.versions.length - 1].n; return render();
       case 'showv': view.n = Number(b.getAttribute('data-n')); return render();
       case 'add': return mutate(function () {
@@ -669,6 +668,18 @@
         var res = C.saveVersion(e, who(), packFn(), priceList());
         if (!res.ok) { alert(res.problems.join('\n')); return; }
         persist(true); view.mode = 'version'; view.n = res.version.n; return render();
+      }
+      case 'download': {
+        var win = document.querySelector('#fiqxEst .fiqx-win'); if (!win) return;
+        var cl = win.cloneNode(true);
+        cl.querySelectorAll('button,.fiqx-nav,details,.fiqx-more,[type=checkbox]').forEach(function (n) { n.remove(); });
+        cl.querySelectorAll('input,textarea').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.value; sp.style.fontWeight = '700'; n.replaceWith(sp); });
+        cl.querySelectorAll('select').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.options[n.selectedIndex] ? n.options[n.selectedIndex].text : ''; sp.style.fontWeight = '700'; n.replaceWith(sp); });
+        var pj = jobById(e.projectId) || {}, nm = String((pj.customer || pj.name || 'Estimate') + ' ' + (e.name || '')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+        var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(nm) + '</title><style>' + ((document.getElementById('fiqx-style') || {}).textContent || '') + 'body{margin:0;padding:18px;background:#fff}.fiqx-win{zoom:1!important;width:auto!important;box-shadow:none!important;border-radius:0!important}.fiqx-body{display:block!important}.fiqx-sum{position:static!important;margin-top:14px}</style></head><body>' + cl.outerHTML + '</body></html>';
+        var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })), lnk = document.createElement('a');
+        lnk.href = url; lnk.download = nm + '-' + new Date().toISOString().slice(0, 10) + '.html'; document.body.appendChild(lnk); lnk.click(); lnk.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        return;
       }
       case 'editnew': return mutate(function () { C.editAsNewVersion(e); view.mode = 'edit'; });
       case 'won': return mutate(function () { e.status = 'won'; e.wonAt = new Date().toISOString(); e.lostAt = null; });
