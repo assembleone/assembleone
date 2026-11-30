@@ -144,6 +144,9 @@
     '.fiqx-h{font-size:18px!important;letter-spacing:.03em!important}.fiqx-t th{font-size:15px!important}.fiqx-t,.fiqx-t td{font-size:16px!important}' +
     '.fiqx-in::placeholder{color:#2b323a!important}.fiqx-btn{font-size:16px;border-color:#061a33}.fiqx-internal{font-size:14px!important;border-color:#061a33!important}' +
     '.fiqx-pricebtn,.fiqx-pricebtn:hover{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-weight:800;background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}' +
+    '.fiqx-win{zoom:1.1;width:calc(min(1280px,100%) / 1.1);color:#020b16}#fiqxPL .fiqx-card{overflow-x:auto}.fiqx-savedbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid #061a33;border-radius:12px;background:#fff;padding:10px 14px;margin:8px 0;font-size:18px;font-weight:700;color:#020b16}.fiqx-pin{border:2px solid #061a33;background:#fff;border-radius:50%;width:38px;height:38px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}.fiqx-addr{font-size:18px;font-weight:700;color:#020b16}.fiqx-maplink{font-weight:800;color:#2563eb;margin-left:6px}.fiqx-more{margin:6px 0 14px}.fiqx-more>summary{cursor:pointer;font-size:18px;font-weight:800;padding:12px 14px;border:2px solid #061a33;border-radius:12px;background:#fff;color:#020b16}.fiqx-more[open]>summary{margin-bottom:10px}.fiqx-sub,.fiqx-erow,.fiqx-cuts,.fiqx-h,.fiqx-t th,.fiqx-t td,.fiqx-mcost,.fiqx-sum .l,.fiqx-sum .l span:first-child{color:#020b16!important}' +
+    '.fiqx-card{border:2px solid #061a33!important}.fiqx-list button.fiqx-item{border:2px solid #061a33!important}' +
+    '.fiqx-openpill{background:#2563eb;color:#fff;font-weight:800;border-radius:8px;padding:8px 16px;font-size:17px}.fiqx-cursym{font-size:22px;font-weight:800;color:#020b16}.fiqx-mksel{font-size:18px;min-width:96px}' +
     '.fiqx-pricehint{background:#fff;border:2px solid #061a33;color:#061a33;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 10px}.fiqx-pricehint a{color:#061a33;font-weight:800;text-decoration:underline}';
   function ensureStyle() { if (document.getElementById('fiqx-style')) return; var s = document.createElement('style'); s.id = 'fiqx-style'; s.textContent = css + sheetsCss() + readableCss; document.head.appendChild(s); }
 
@@ -284,18 +287,18 @@
   }
   function topBar(p, e, extra) {
     return '<div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">' + esc(jobTitle(p)) + '</span>' + (e ? statusChip(e) : '') +
-      '<span class="fiqx-internal">Internal estimate · not for production</span>' + '<span class="fiqx-sp"></span>' + (extra || '') +
-      '<button class="fiqx-btn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist" title="Your prices for sheets, edging and hardware. Fill them in once and every estimate uses them.">\uD83D\uDCB2 Price list: sheets, edging, hardware</button>' +
+      '' + '<span class="fiqx-sp"></span>' + (extra || '') +
+      '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button>' +
       '<button class="fiqx-btn" data-act="close">Close</button></div>';
   }
   function chooserHtml(p) {
     var list = jobEstimates(p.id);
     return '<div class="fiqx-win">' + topBar(p, null) + '<div class="fiqx-body single"><div><div class="fiqx-card"><h3>Estimates for this job</h3>' +
-      '<p class="fiqx-sub">Internal costing only. Nothing here changes the job, its Cutting List, Panel Check, supplier files or Mobile.</p>' +
+      '<p class="fiqx-sub">Costing only. Your job is not changed.</p>' +
       '<div class="fiqx-list">' + (list.length ? list.map(function (e) {
         var last = e.versions[e.versions.length - 1];
         return '<button class="fiqx-item" data-act="open" data-id="' + esc(e.id) + '"><span><strong>' + esc(e.name) + '</strong> ' + statusChip(e) + staleChip(e) +
-          '<span class="fiqx-sub"> ' + (last ? 'V' + last.n + ' · ' + money(C.suggestedOf(e), C.currencyOf(e, last)) : 'not saved yet') + (e.draft && last ? ' · draft of V' + (last.n + 1) : '') + '</span></span><span>›</span></button>';
+          '<span class="fiqx-sub"> ' + (last ? 'V' + last.n + ' · ' + money(C.suggestedOf(e), C.currencyOf(e, last)) : 'not saved yet') + (function () { var d = (last && last.savedAt) || e.updatedAt || e.createdAt; try { return d ? ' · ' + new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; } catch (x) { return ''; } })() + '</span></span><span class="fiqx-openpill">Open</span></button>';
       }).join('') : '<p class="fiqx-sub">No estimates yet.</p>') + '</div>' +
       '<button class="fiqx-btn fiqx-pri" data-act="new"' + (canWrite() ? '' : ' disabled') + '>New estimate</button></div></div></div></div>';
   }
@@ -369,7 +372,7 @@
     });
     var missingPrice = Object.keys(d.sheets || {}).some(function (id) { var g = d.sheets[id]; return g.unitCost === null || g.unitCost === undefined; }) || Object.keys(d.edging || {}).some(function (id) { var g = d.edging[id]; return g.unitCost === null || g.unitCost === undefined; });
     var priceHint = missingPrice && !viewReadOnly ? '<div class="fiqx-pricehint"><b>Prices are missing.</b> Type them in the red boxes, or add them once in the <a href="#" data-act="pricelist">Price list</a> and every estimate fills them in for you.</div>' : '';
-    return priceHint + (rows.length ? rows.join('') : '<p class="fiqx-sub">No sheets yet. Copy the panels from Studio, or open Panel details and add panels.</p>') +
+    return priceHint + (rows.length ? rows.join('') : '<p class="fiqx-sub">No panels yet.</p>') +
       (edge.length ? '<div class="fiqx-edging">' + edge.join('') + '</div>' : '') + (notes.cuts ? '<div class="fiqx-sub fiqx-cuts">About ' + notes.cuts + ' cuts (estimate)</div>' : '');
   }
   // One thin line of short messages. Anything that makes the numbers incomplete is always listed here.
@@ -394,7 +397,7 @@
     var canCopy = !src && !ro && p && C.studioPanels(p).length > 0;
     var head = '<div class="fiqx-fold"><div><h3 class="fiqx-h">' + (src ? 'PANELS IMPORTED FROM STUDIO' : 'PANELS') + '</h3><div class="fiqx-sub">' + esc(summary) + ' ' + status + '</div></div><div class="fiqx-row">' +
       (canCopy ? '<button class="fiqx-btn fiqx-lg fiqx-pri" data-act="studioimport"' + (canWrite() ? '' : ' disabled') + '>COPY PANELS FROM STUDIO</button>' : '') +
-      '<button class="fiqx-btn fiqx-lg" data-act="togglepanels">' + (open ? 'HIDE PANEL DETAILS' : 'VIEW PANEL DETAILS') + '</button></div></div>';
+      (lines.length ? '<button class="fiqx-btn fiqx-lg" data-act="togglepanels">' + (open ? 'HIDE PANEL DETAILS' : 'VIEW PANEL DETAILS') + '</button>' : '') + '</div></div>';
     if (!open) return '<div class="fiqx-card" id="fiqxPanels">' + head + '</div>';
     var when = src ? (src.updatedAt || src.importedAt) : null;
     var body = (src ? '<div class="fiqx-sub">Copied from Studio ' + esc(new Date(when).toLocaleString()) + '. A separate copy: changing it here never changes the Studio design.</div>' : '') +
@@ -463,21 +466,21 @@
     var cur = ro ? C.currencyOf(e, v) : C.currencyOf(e);
     if (ro) return '<span class="fiqx-chip" title="The currency this version was saved in">' + esc(cur) + '</span>';
     var plc = C.currencyCode(priceList().currency);
-    return '<label class="fiqx-cur"><span class="fiqx-sub">Currency</span><select class="fiqx-in" data-eb="currency" aria-label="Estimate currency"' + (canWrite() ? '' : ' disabled') + '>' +
+    return '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(C.currencySymbol(cur)) + '</span><select class="fiqx-in" data-eb="currency" aria-label="Estimate currency"' + (canWrite() ? '' : ' disabled') + '>' +
       C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === cur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' +
       (cur !== plc ? '<span class="fiqx-sub" title="The company price list is kept in ' + plc + '. Its prices are used as typed; nothing is converted.">Price list is in ' + plc + ': prices are used as typed, not converted.</span>' : '');
   }
   function headHtml(p, e, v, ro) {
     var title = p ? ((p.customer || p.name || 'Untitled job') + (p.customer && p.name && p.name !== p.customer ? ' · ' + p.name : '')) : 'Job', last = e.versions[e.versions.length - 1];
     var nameEl = ro ? '<strong>' + esc(e.name) + '</strong>' : '<input class="fiqx-in" style="font-weight:800;width:190px" value="' + esc(e.name) + '" data-eb="name">';
-    var verText = ro ? 'V' + v.n + ' · saved ' + esc(new Date(v.savedAt).toLocaleString()) + ' · read-only' : (last ? 'Draft of V' + (last.n + 1) : 'Draft · not saved yet');
-    var tabs = ro ? e.versions.map(function (x) { return '<button class="fiqx-btn' + (x.n === v.n ? ' fiqx-pri' : '') + '" data-act="showv" data-n="' + x.n + '">V' + x.n + '</button>'; }).join(' ') : '';
-    var acts = ro && canWrite() ? '<button class="fiqx-btn" data-act="won">Mark Won</button> <button class="fiqx-btn" data-act="lost">Mark Lost</button> <button class="fiqx-btn" data-act="dup">Duplicate</button> <button class="fiqx-btn" data-act="archive">Archive</button>' : '';
+    var verText = ro ? 'V' + v.n + ' · saved ' + esc(new Date(v.savedAt).toLocaleString()) + ' · read-only' : (last ? 'Changes since V' + last.n : 'Not saved yet');
+    var tabs = ro && e.versions.length > 1 ? e.versions.map(function (x) { return '<button class="fiqx-btn' + (x.n === v.n ? ' fiqx-pri' : '') + '" data-act="showv" data-n="' + x.n + '">Saved V' + x.n + '</button>'; }).join(' ') : '';
+    var acts = '<button class="fiqx-btn" data-act="download">Download copy</button>';
     return '<div class="fiqx-head"><div class="fiqx-title">' + esc(title) + '</div>' +
-      '<div class="fiqx-row">' + nameEl + statusChip(e) + staleChip(e) + '<span class="fiqx-sub">' + verText + '</span><span class="fiqx-internal">Internal estimate · not for production</span>' + currencyControlHtml(e, v, ro) + '<span class="fiqx-sub" id="fiqxAutosave"></span></div>' +
+      '<div class="fiqx-row">' + nameEl + statusChip(e) + staleChip(e) + '<span class="fiqx-sub">' + verText + '</span>' + currencyControlHtml(e, v, ro) + '<span class="fiqx-sub" id="fiqxAutosave"></span></div>' +
       (ro && (e.wonAt || e.lostAt) ? '<div class="fiqx-sub">' + (e.wonAt ? 'Won on ' + esc(new Date(e.wonAt).toLocaleDateString()) : '') + (e.lostAt ? 'Lost on ' + esc(new Date(e.lostAt).toLocaleDateString()) + (e.lostReason ? ': ' + esc(e.lostReason) : '') : '') + '</div>' : '') +
-      '<div class="fiqx-row">' + tabs + (!ro && e.versions.length ? '<button class="fiqx-btn" data-act="versions">Saved versions</button>' : '') + acts + '<button class="fiqx-btn" data-act="togglecust">' + (view.open.cust ? 'Hide customer details' : 'Customer details') + '</button><button class="fiqx-btn" data-act="site">Site measurements</button><button class="fiqx-btn" data-act="pricelist">Price list</button></div>' +
-      (view.open.cust && p ? '<div class="fiqx-card" style="margin:10px 0 0"><div><strong>' + esc(p.customer || '') + '</strong></div>' + (p.address ? '<div>' + esc(p.address) + '</div>' : '') + (p.phone ? '<div>' + esc(p.phone) + '</div>' : '') + (!p.address && !p.phone ? '<div class="fiqx-sub">No address or phone saved.</div>' : '') + '</div>' : '') + '</div>';
+      '<div class="fiqx-row">' + tabs + (!ro && e.versions.length > 1 ? '<button class="fiqx-btn" data-act="versions">Saved versions</button>' : '') + acts + '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="togglecust">' + (view.open.cust ? 'Hide customer details' : 'Customer details') + '</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button></div>' +
+      (view.open.cust && p ? '<div class="fiqx-card" style="margin:10px 0 0"><div><strong>' + esc(p.customer || '') + '</strong></div>' + (p.address ? '<div><button type="button" class="fiqx-pin" data-act="pin" aria-label="Show address" title="Address"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#2563eb" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button>' + (view.open.addr ? ' <span class="fiqx-addr">' + esc(p.address) + '</span> <a class="fiqx-maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.address) + '">Map</a>' : '') + '</div>' : '') + (p.phone ? '<div>' + esc(p.phone) + '</div>' : '') + (!p.address && !p.phone ? '<div class="fiqx-sub">No address or phone saved.</div>' : '') + '</div>' : '') + '</div>';
   }
   function pageHtml(p, e, v, ro) {
     pageCur = ro ? C.currencyOf(e, v) : C.currencyOf(e);
@@ -512,19 +515,18 @@
   function summaryHtml(v, r, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', notes = (v.derived && v.derived.notes) || {};
     var incomplete = (r.missingPrices && r.missingPrices.length) || (notes.noSheet && notes.noSheet.length);
-    var markup = ro ? '<span>' + esc(i.markupPct) + '%</span>' : '<span class="fiqx-inl"><button class="fiqx-btn fiqx-sm" data-act="mk" data-d="-5" aria-label="Decrease markup">−</button><input class="fiqx-in num" style="width:68px" inputmode="decimal" value="' + esc(amt(i.markupPct)) + '" data-ib="markupPct" id="fiqxMarkup">%<button class="fiqx-btn fiqx-sm" data-act="mk" data-d="5" aria-label="Increase markup">+</button></span>';
+    var mkv = Number(i.markupPct) || 0, mkOpts = []; for (var mq = 0; mq <= 100; mq += 5) mkOpts.push(mq); if (mkOpts.indexOf(mkv) < 0) { mkOpts.push(mkv); mkOpts.sort(function (x, y) { return x - y; }); }
+    var markup = ro ? '<span>' + esc(i.markupPct) + '%</span>' : '<select class="fiqx-in fiqx-mksel" data-ib="markupPct" id="fiqxMarkup" aria-label="Material markup percent">' + mkOpts.map(function (q) { return '<option value="' + q + '"' + (q === mkv ? ' selected' : '') + '>' + q + '%</option>'; }).join('') + '</select>';
     var taxUnset = !r.taxSet && !ro, taxName = esc(i.taxLabel || 'Tax');
     return '<h3 class="fiqx-h">PRICE SUMMARY</h3>' +
       '<div class="l"><span>Material cost</span><span>' + money(r.materialCost) + '</span></div>' +
       '<div class="l"><span>Material markup</span>' + markup + '</div>' +
-      (ro ? '' : '<div class="fiqx-q">' + [0, 10, 20, 30, 40, 50].map(function (q) { return '<button data-act="mkset" data-v="' + q + '">' + q + '%</button>'; }).join('') + '</div>') +
-      '<div class="l"><span>Markup amount</span><span>' + money(r.markupAmount) + '</span></div>' +
+            '<div class="l"><span>Markup amount</span><span>' + money(r.markupAmount) + '</span></div>' +
       '<div class="l"><span>Labour</span><span>' + money(r.labourCharged) + '</span></div>' +
       '<div class="l"><span>Other costs</span><span>' + money(r.otherCosts) + '</span></div><div class="sep"></div>' +
       '<div class="l"><span><strong>Subtotal</strong></span><span><strong>' + money(r.subtotal) + '</strong></span></div>' +
-      '<div class="l"><span>Tax rate</span><span class="fiqx-inl"><input class="fiqx-in num' + (taxUnset ? ' fiqx-need' : '') + '" style="width:76px" inputmode="decimal" aria-label="Tax rate percent" placeholder="0" value="' + esc(amt(i.taxRate)) + '" data-ib="taxRate"' + dis + '> %</span></div>' +
-      '<div class="l"><span>Tax name</span><span class="fiqx-inl"><input class="fiqx-in" style="width:110px" aria-label="Tax name" placeholder="e.g. VAT" value="' + esc(i.taxLabel || '') + '" data-ib="taxLabel"' + dis + '></span></div>' +
-      (taxUnset ? '<div class="fiqx-red" style="text-align:right">Enter a tax rate (0 is fine)</div>' : '') +
+      '<div class="l"><span>Tax</span><span class="fiqx-inl"><input class="fiqx-in" style="width:84px" aria-label="Tax name" placeholder="VAT" value="' + esc(i.taxLabel || '') + '" data-ib="taxLabel"' + dis + '><input class="fiqx-in num' + (taxUnset ? ' fiqx-need' : '') + '" style="width:76px" inputmode="decimal" aria-label="Tax rate percent" placeholder="0" value="' + esc(amt(i.taxRate)) + '" data-ib="taxRate"' + dis + '> %</span></div>' +
+      (taxUnset ? '<div class="fiqx-red" style="text-align:right">Type a tax rate. 0 is fine.</div>' : '') +
       '<div class="l"><span>' + taxName + '</span><span>' + (r.taxSet ? money(r.taxAmount) : '—') + '</span></div>' +
       '<div class="fiqx-total"><span>SUGGESTED CUSTOMER TOTAL</span><b>' + (r.taxSet ? money(r.suggestedTotal) : '—') + '</b></div>' + (incomplete ? '<div class="fiqx-red" style="margin:-4px 0 8px">Incomplete: some prices or sheet materials are missing.</div>' : '') +
       '<div class="l fiqx-profit"><span>ESTIMATED PROFIT</span><span style="color:#0b4a24">' + money(r.profit) + ' <span class="fiqx-sub">(' + r.marginPct.toFixed(1) + '%)</span></span></div>';
@@ -604,6 +606,7 @@
       case 'custjob': return toCustomerJob();
       case 'togglepanels': view.open.panels = !view.open.panels; return render();
       case 'togglesheets': view.open.sheets = !view.open.sheets; return render();
+      case 'pin': view.open.addr = !view.open.addr; return render();
       case 'togglecust': view.open.cust = !view.open.cust; return render();
       case 'togglenotes': view.open.notes = !view.open.notes; return render();
       case 'opensheets': view.open.sheets = true; render(); { var sg = document.getElementById('fiqxSheets'); if (sg) sg.scrollIntoView({ block: 'start' }); } return;
@@ -616,7 +619,7 @@
       case 'site': return openSide();
       case 'sideclose': return closeSide();
       case 'new': { var n = newEstimateFor(view.projectId); if (n) { view = { projectId: view.projectId, mode: 'edit', estId: n.id }; render(); } return; }
-      case 'open': { var x = estById(b.getAttribute('data-id')); if (!x) return; view = { projectId: view.projectId, mode: x.draft ? 'edit' : 'version', estId: x.id, n: x.versions.length ? x.versions[x.versions.length - 1].n : null }; return render(); }
+      case 'open': { var x = estById(b.getAttribute('data-id')); if (!x) return; if (!x.draft && x.versions.length && canWrite()) { try { C.editAsNewVersion(x); persist(); } catch (er) {} } view = { projectId: view.projectId, mode: x.draft ? 'edit' : 'version', estId: x.id, n: x.versions.length ? x.versions[x.versions.length - 1].n : null }; return render(); }
       case 'versions': view.mode = 'version'; view.n = e.versions[e.versions.length - 1].n; return render();
       case 'showv': view.n = Number(b.getAttribute('data-n')); return render();
       case 'add': return mutate(function () {
@@ -667,6 +670,18 @@
         if (!res.ok) { alert(res.problems.join('\n')); return; }
         persist(true); view.mode = 'version'; view.n = res.version.n; return render();
       }
+      case 'download': {
+        var win = document.querySelector('#fiqxEst .fiqx-win'); if (!win) return;
+        var cl = win.cloneNode(true);
+        cl.querySelectorAll('button,.fiqx-nav,details,.fiqx-more,[type=checkbox]').forEach(function (n) { n.remove(); });
+        cl.querySelectorAll('input,textarea').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.value; sp.style.fontWeight = '700'; n.replaceWith(sp); });
+        cl.querySelectorAll('select').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.options[n.selectedIndex] ? n.options[n.selectedIndex].text : ''; sp.style.fontWeight = '700'; n.replaceWith(sp); });
+        var pj = jobById(e.projectId) || {}, nm = String((pj.customer || pj.name || 'Estimate') + ' ' + (e.name || '')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+        var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(nm) + '</title><style>' + ((document.getElementById('fiqx-style') || {}).textContent || '') + 'body{margin:0;padding:18px;background:#fff}.fiqx-win{zoom:1!important;width:auto!important;box-shadow:none!important;border-radius:0!important}.fiqx-body{display:block!important}.fiqx-sum{position:static!important;margin-top:14px}</style></head><body>' + cl.outerHTML + '</body></html>';
+        var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })), lnk = document.createElement('a');
+        lnk.href = url; lnk.download = nm + '-' + new Date().toISOString().slice(0, 10) + '.html'; document.body.appendChild(lnk); lnk.click(); lnk.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        return;
+      }
       case 'editnew': return mutate(function () { C.editAsNewVersion(e); view.mode = 'edit'; });
       case 'won': return mutate(function () { e.status = 'won'; e.wonAt = new Date().toISOString(); e.lostAt = null; });
       case 'lost': return mutate(function () { var r = prompt('Lost: optional reason', e.lostReason || ''); if (r === null) return; e.status = 'lost'; e.lostAt = new Date().toISOString(); e.lostReason = r; e.wonAt = null; });
@@ -701,6 +716,8 @@
     loadAdmins(true).then(function () { if (document.getElementById('fiqxPL')) renderPriceList(); });
   }
   function browserPricesRaw() { try { return localStorage.getItem('fiq_supplier_prices_v1'); } catch (e) { return null; } }
+  var plMoreOpen = false;
+  document.addEventListener('toggle', function (ev) { var t = ev.target; if (t && t.id === 'fiqxPLmore') plMoreOpen = t.open; }, true);
   function renderPriceList() {
     var o = document.getElementById('fiqxPL'); if (!o) return;
     var pl = priceList(), edit = canEditPrices(), dis = edit ? '' : ' disabled'; pageCur = C.currencyCode(pl.currency);
@@ -713,25 +730,22 @@
         '<td><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.cost)) + '"' + b('cost') + dis + '></td>' +
         '<td>' + (i.category === 'sheet' ? '<input class="fiqx-in num" style="width:50px" title="Thickness mm" value="' + esc(amt(i.sheet && i.sheet.thickness)) + '"' + b('sheet.thickness') + dis + '> mm <input class="fiqx-in num" style="width:60px" title="Sheet length mm" value="' + esc(amt(i.sheet && i.sheet.w)) + '"' + b('sheet.w') + dis + '>×<input class="fiqx-in num" style="width:60px" title="Sheet width mm" value="' + esc(amt(i.sheet && i.sheet.h)) + '"' + b('sheet.h') + dis + '>' : '') + '</td>' +
         '<td><input class="fiqx-in" style="width:110px" value="' + esc(i.supplier) + '" placeholder="Supplier"' + b('supplier') + dis + '></td>' +
-        '<td class="fiqx-sub">' + (i.updatedAt ? esc(new Date(i.updatedAt).toLocaleDateString()) : '') + '</td>' +
         '<td>' + (edit ? '<button class="fiqx-btn" data-plact="' + (i.archived ? 'unarchive' : 'archive') + '" data-id="' + esc(i.id) + '">' + (i.archived ? 'Restore' : 'Archive') + '</button>' : '') + '</td></tr>';
     }).join('');
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Material Price List</h2><span class="fiqx-sub">Your prices for sheets, edging and hardware, excluding tax. Fill them in once and every new estimate uses them. Saved estimates never change.</span><span class="fiqx-sp"></span>' +
-      (edit ? '' : '<span class="fiqx-chip fiqx-muted">View only: the company owner or an administrator can edit</span>') + '<button class="fiqx-btn" data-plact="sheets">Custom sheets…</button><button class="fiqx-btn" data-plact="close">Close</button></div>' +
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Material Price List</h2><span class="fiqx-sub">Prices without tax</span><span class="fiqx-sp"></span>' +
+      (edit ? '' : '<span class="fiqx-chip fiqx-muted">View only: the company owner or an administrator can edit</span>') + '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(sym()) + '</span><select class="fiqx-in" data-plcur="1" aria-label="Price list currency"' + dis + '>' + C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === pageCur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' + '<button class="fiqx-btn" data-plact="sheets">Custom sheets…</button><button class="fiqx-btn" data-plact="close">Close</button></div>' +
       '<div class="fiqx-body single"><div>' +
-      (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' saved in the Shopping List on this computer can be copied into the company price list. The Shopping List keeps its own prices unchanged. <button class="fiqx-btn" data-plact="import">Review and import</button></div>' : '') +
-      (isOwner() && fsFns() ? '<div class="fiqx-card"><h3>Who can edit prices</h3><p class="fiqx-sub">You (the owner) always can. Tick anyone else in the company who should manage prices. Everyone signed in can use the prices in estimates.</p>' +
+      (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' in your Shopping List. <button class="fiqx-btn" data-plact="import">Copy them in</button></div>' : '') +
+      '<div class="fiqx-card"><table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th><th>Sheet size</th><th>Supplier</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
+      (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-top:8px">+ Add item</button>' : '') + '</div>' +
+      '<details class="fiqx-more" id="fiqxPLmore"' + (plMoreOpen ? ' open' : '') + '><summary>Settings: new-estimate markup and tax, who can edit</summary>' +
+      (isOwner() && fsFns() ? '<div class="fiqx-card"><h3>Who can edit prices</h3><p class="fiqx-sub">Tick who else can change prices.</p>' +
         (!admins.loaded ? '<p class="fiqx-sub">Loading…</p>' : admins.error ? '<div class="fiqx-warnbox">Could not load the company members: ' + esc(admins.error) + '</div>' : admins.members.length ?
           admins.members.map(function (m) { return '<label class="fiqx-row" style="padding:3px 0"><input type="checkbox" data-pladmin="' + esc(m.uid) + '"' + (admins.list.indexOf(m.uid) >= 0 ? ' checked' : '') + '> ' + esc(m.label) + ' <span class="fiqx-sub">(' + esc(m.role || 'member') + ')</span></label>'; }).join('') :
           '<p class="fiqx-sub">No other active members yet.</p>') + '</div>' : '') +
-      '<div class="fiqx-card"><h3>Currency</h3><div class="fiqx-row"><select class="fiqx-in" data-plcur="1" aria-label="Price list currency"' + dis + '>' +
-        C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === pageCur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select>' +
-        '<span class="fiqx-sub">The currency the prices below are in, and the starting currency of new estimates. Changing it only changes the label: nothing is converted.</span></div></div>' +
-      '<div class="fiqx-card"><h3>Estimate defaults for new estimates</h3><div class="fiqx-row"><span class="fiqx-sub">Markup %</span><input class="fiqx-in num" value="' + esc(amt(pl.defaults.markupPct)) + '" data-pld="markupPct"' + dis + '>' +
+      '<div class="fiqx-card"><h3>Start new estimates with</h3><div class="fiqx-row"><span class="fiqx-sub">Markup %</span><input class="fiqx-in num" value="' + esc(amt(pl.defaults.markupPct)) + '" data-pld="markupPct"' + dis + '>' +
       '<span class="fiqx-sub">Tax rate %</span><input class="fiqx-in num" placeholder="blank" value="' + esc(amt(pl.defaults.taxRate)) + '" data-pld="taxRate"' + dis + '>' +
-      '<span class="fiqx-sub">Tax label</span><input class="fiqx-in" style="width:90px" placeholder="e.g. VAT" value="' + esc(pl.defaults.taxLabel) + '" data-pld="taxLabel"' + dis + '></div></div>' +
-      '<div class="fiqx-card"><table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th><th>Sheet size</th><th>Supplier</th><th>Updated</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
-      (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-top:8px">+ Add item</button>' : '') + '</div></div></div></div>';
+      '<span class="fiqx-sub">Tax label</span><input class="fiqx-in" style="width:90px" placeholder="e.g. VAT" value="' + esc(pl.defaults.taxLabel) + '" data-pld="taxLabel"' + dis + '></div></div>' + '</details></div></div></div>';
   }
   document.addEventListener('input', function (ev) {
     var t = ev.target; if (!t.closest || !t.closest('#fiqxPL') || !canEditPrices()) return;
@@ -974,8 +988,8 @@
     var rows = function (q) { q = String(q || '').toLowerCase(); return list.filter(function (p) { return !q || (String(p.customer || '') + ' ' + String(p.name || '') + ' ' + String(p.address || '')).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
       var n = jobEstimates(p.id).length;
       return '<button class="fiqx-item" data-act="pickjob" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.customer || p.name || 'Untitled job') + '</strong> <span class="fiqx-sub">' + esc(p.name && p.customer ? p.name : '') + (p.id === cur ? ' · open now' : '') + '</span></span><span class="fiqx-sub">' + (n ? n + ' estimate' + (n === 1 ? '' : 's') : 'no estimates') + ' ›</span></button>'; }).join('') || '<p class="fiqx-sub">No matching jobs.</p>'; };
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-internal">Internal costing · never changes the Cutting List</span><span class="fiqx-sp"></span>' +
-      '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist" title="Your prices for sheets, edging and hardware. Fill them in once and every estimate uses them.">\uD83D\uDCB2 Price list: sheets, edging, hardware</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-sp"></span>' +
+      '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
       '<input class="fiqx-in wide" id="fiqxJobSearch" placeholder="Search customer, job or address" style="margin-bottom:10px"><div class="fiqx-list" id="fiqxJobList">' + rows('') + '</div>' +
       (list.length ? '' : '<p class="fiqx-sub">Create a job first (New Job, or a site measurement from Mobile), then estimate it here.</p>') + '</div></div></div></div>';
     var srch = document.getElementById('fiqxJobSearch'); srch.addEventListener('input', function () { document.getElementById('fiqxJobList').innerHTML = rows(srch.value); }); srch.focus();
