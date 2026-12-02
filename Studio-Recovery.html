@@ -5178,11 +5178,23 @@ const deleteDrawingBtn=$("#deleteDrawingBtn");
 // The panels of one unit are the panels placed on its drawing. Removing them is scoped to
 // this unit only; their ids are kept in deletedPartIds so a later Mobile update cannot bring
 // them back, and numbering starts again at P-001 on the next drawing.
+// Reference numbers (KB1, KB2 ...) of this job start again after a drawing is deleted or
+// replaced: the next one is one more than the highest number still used by any panel left in
+// the job (1 when none are left). The count only carries on to a new unit when the fitter
+// chooses "Next build / design", which keeps the earlier drawing and its panels.
+function freeScanRefsAfterDrawingRemoval(c){
+ const pr=(state.projects||[]).find(p=>(p.cabinets||[]).includes(c));
+ if(!pr)return;
+ let max=0;
+ (pr.cabinets||[]).forEach(u=>(u.parts||[]).forEach(pt=>{const m=String(pt.code||'').match(/^([A-Z]{1,4})(\d{1,5})$/);if(pt.scanRefFixed&&m)max=Math.max(max,Number(m[2]))}));
+ pr.scanRefNext=max+1;
+}
 function removeDrawingPanels(c){
  const ids=(c.parts||[]).map(p=>p.id);
  c.deletedPartIds=[...new Set([...(c.deletedPartIds||[]),...ids])];
  c.parts=[];
  delete c.panelNumbersNotice;
+ freeScanRefsAfterDrawingRemoval(c);
  if(ids.includes(state.currentPart))state.currentPart=null;
  state.selectedCopy=-1;
 }
@@ -5213,6 +5225,7 @@ async function deleteCurrentDrawing(){
  const attached=(c.parts||[]).length;
  if(attached){const ans=await confirmDrawingPanelsRemoval('delete',attached);if(ans==='next'){window.fiqNextWardrobe();return}if(!ans)return;removeDrawingPanels(c)}
  else if(!confirm("Delete this drawing?"))return;
+ freeScanRefsAfterDrawingRemoval(c);
  c.drawing=null;
  c.drawingType=null;
  c.drawingName="";
