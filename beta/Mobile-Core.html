@@ -1233,9 +1233,12 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
    it while open), and above the flash overlay is fine since that's pointer-events:none
    and translucent. #scan .scan-tool reserves matching bottom padding so normal-flow
    content can still scroll clear of both fixed bars. */
-.scan-mode-switch{position:fixed;left:10px;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:1300;display:flex;border-radius:16px;overflow:hidden;border:2px solid #174E98;box-shadow:0 6px 20px rgba(15,12,35,.25);touch-action:pan-y;user-select:none}
-.scan-mode-opt{flex:1;min-height:58px;border:0;background:#fff;color:#174E98;font-weight:900;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;justify-content:center;gap:6px}
-.scan-mode-opt.active{background:#174E98;color:#fff}
+.scan-mode-switch{position:fixed;left:10px;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:1300;display:flex;border-radius:20px;padding:5px;background:#0a121f;box-shadow:0 6px 20px rgba(15,12,35,.35);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
+/* The coloured slider: it slides under the chosen side. Green = Panel Check, blue = Find It, so the mode is clear at a glance. */
+.scan-mode-switch:before{content:"";position:absolute;z-index:-1;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:15px;background:#2f8a1a;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.3,.9,.3,1),background-color .22s}
+.scan-mode-switch[data-pos="find"]:before{transform:translateX(100%);background:#2563EB}
+.scan-mode-opt{flex:1;min-height:54px;border:0;background:transparent;color:#c9d3e2;font-weight:900;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:15px;transition:color .2s}
+.scan-mode-opt.active{background:transparent;color:#fff}
 .scan-mode-opt .scan-mode-lock{font-size:14px}
 #scan .scan-tool{padding-bottom:calc(80px + 92px + env(safe-area-inset-bottom))}
 .scan-tool.scanning .scan55-current,.scan-tool.scanning .scan55-recent-head,.scan-tool.scanning #recentScans,.scan-tool.scanning .scan-tools-more,.scan-tool.scanning .quick-help-pill{display:none}
@@ -1263,9 +1266,12 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
 .fp-actions .btn{min-height:54px}
 /* Scan method (QR Code / Panel Number), shown on the live camera. In Panel Number mode the
    guide box turns into a wide strip; only what is inside it is read. */
-.scan-method-switch{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:50%;transform:translateX(-50%);z-index:3;display:flex;border-radius:14px;overflow:hidden;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.scan-method-opt{min-height:46px;min-width:128px;white-space:nowrap;border:0;background:rgba(255,255,255,.92);color:#174E98;font-weight:900;font-size:15px;padding:0 14px}
-.scan-method-opt.active{background:#174E98;color:#fff}
+.scan-method-switch{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:50%;transform:translateX(-50%);z-index:3;display:flex;border-radius:18px;padding:4px;background:rgba(10,18,31,.78);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.4);isolation:isolate;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+/* A white slider slides under the chosen side; the other side stays clearly readable. */
+.scan-method-switch:before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.3,.9,.3,1)}
+.scan-method-switch[data-pos="number"]:before{transform:translateX(100%)}
+.scan-method-opt{flex:1;min-height:44px;min-width:124px;white-space:nowrap;border:0;background:transparent;color:#e6edf7;font-weight:900;font-size:15px;padding:0 14px;border-radius:13px;transition:color .2s}
+.scan-method-opt.active{background:transparent;color:#0a121f}
 .scan-frame.number-mode:after{inset:40% 8%}
 .number-scan-hint,.number-scan-status{display:none;position:absolute;left:8%;right:8%;z-index:2;text-align:center;color:#fff;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
 .scan-frame.number-mode .number-scan-hint{display:block;bottom:calc(60% + 10px);font-size:15px}
@@ -4754,6 +4760,7 @@ function applyScanModeUI(){
  if(tool)tool.classList.toggle('find-mode',state.scanMode==='find');
  const title=$('#scanHeaderTitle');if(title)title.textContent=state.scanMode==='find'?'Find Panel':'Panel Check';
  document.querySelectorAll('#scanModeSwitch .scan-mode-opt').forEach(function(b){b.classList.toggle('active',b.dataset.mode===state.scanMode)});
+ const modeSw=document.getElementById('scanModeSwitch');if(modeSw)modeSw.dataset.pos=state.scanMode==='find'?'find':'check';
  if(typeof positionScanModeSwitch==='function')positionScanModeSwitch();
 }
 // The big Panel Check / Find It switch is one control, not two buttons that happen to sit
@@ -4874,11 +4881,26 @@ let mediaStream=null,scanRunning=false,detector=null,jsqrCanvas=null,jsqrCtx=nul
 // permanently falls back to jsQR for the rest of this session, and is logged once instead
 // of disappearing.
 let detectorFailed=false;
+// The looks the jsQR scanner takes at the live picture, one per round (x,y,w,h = the part of
+// the picture, max = longest side in pixels, up = may be enlarged, inv = also try light-on-dark).
+const FIQ_QR_PASSES=[
+ {x:0,y:0,w:1,h:1,max:1000,inv:'dontInvert'},
+ {x:.2,y:.2,w:.6,h:.6,max:1000,inv:'dontInvert'},
+ {x:0,y:0,w:1,h:1,max:520,inv:'dontInvert'},
+ {x:0,y:0,w:1,h:1,max:800,inv:'attemptBoth'},
+ {x:.32,y:.32,w:.36,h:.36,max:900,inv:'dontInvert',up:true}
+];
+let fiqQrTick=0,fiqQrSlow=0;
 async function startCamera(){
  if(scanRunning)return;
  scanRunning=true;
  try{
-  mediaStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
+  // A sharper picture (a small label far away needs the pixels) with the camera kept in
+  // continuous focus; any phone that refuses these settings gets the plain back camera.
+  try{mediaStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:"continuous"}]}})}
+  catch(e0){mediaStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}})}
+  try{const tr0=mediaStream.getVideoTracks()[0];const caps=tr0&&tr0.getCapabilities?tr0.getCapabilities():null;
+   if(caps&&caps.focusMode&&caps.focusMode.indexOf('continuous')>=0)tr0.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e1){}
   const v=$("#camera");v.srcObject=null;v.srcObject=mediaStream;await v.play();
   await new Promise(resolve=>{if(v.readyState>=2)resolve();else v.addEventListener("loadeddata",resolve,{once:true})});
   $("#cameraWrap").classList.remove("hidden");$("#stopScanner").classList.remove("hidden");$("#startScanner").classList.add("hidden");document.querySelector('#scan .scan-tool')?.classList.add('scanning');
@@ -4910,18 +4932,25 @@ async function scanLoop(){
   }else if(typeof jsQR!=="undefined"){
    const v=$("#camera");
    if(v.videoWidth){
-    const maxDim=960,scale=Math.min(1,maxDim/Math.max(v.videoWidth,v.videoHeight));
-    const w=Math.max(1,Math.round(v.videoWidth*scale)),h=Math.max(1,Math.round(v.videoHeight*scale));
+    // Each pass looks at the same live picture in a different way, so a code is found
+    // whether it is big, small and far away, soft/out of focus, dim, or light on dark.
+    // A pass that takes long (a grainy, dim picture) must not freeze the phone: the next few rounds are light ones.
+    const pass=FIQ_QR_PASSES[fiqQrSlow>0?(fiqQrSlow--,2):(fiqQrTick++)%FIQ_QR_PASSES.length];
+    const passT0=performance.now();
+    const sw=v.videoWidth,sh=v.videoHeight,cx0=Math.round(sw*pass.x),cy0=Math.round(sh*pass.y),cw=Math.round(sw*pass.w),ch=Math.round(sh*pass.h);
+    const scale=Math.min(pass.up?3:1,pass.max/Math.max(cw,ch));
+    const w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
     if(!jsqrCanvas){jsqrCanvas=document.createElement("canvas");jsqrCtx=jsqrCanvas.getContext("2d",{willReadFrequently:true})}
     if(jsqrCanvas.width!==w||jsqrCanvas.height!==h){jsqrCanvas.width=w;jsqrCanvas.height=h}
-    jsqrCtx.drawImage(v,0,0,w,h);
+    jsqrCtx.drawImage(v,cx0,cy0,cw,ch,0,0,w,h);
     const imageData=jsqrCtx.getImageData(0,0,w,h);
-    const code=jsQR(imageData.data,imageData.width,imageData.height,{inversionAttempts:"dontInvert"});
+    const code=jsQR(imageData.data,imageData.width,imageData.height,{inversionAttempts:pass.inv});
+    if(performance.now()-passT0>250)fiqQrSlow=6;
     if(code&&code.data){handleDetectedQrText(code.data)}
    }
   }
  }catch(e){}
- scanLoopTimer=setTimeout(scanLoop,detector?80:150);
+ scanLoopTimer=setTimeout(scanLoop,detector?60:24);
 }
 // The loop above re-reads the same physical QR code many times a second while it's still
 // in view -- without this, holding a panel in frame for even half a second would count it
@@ -4958,6 +4987,7 @@ function setScanMethod(m){try{localStorage.setItem(SCAN_METHOD_KEY,m==='number'?
 function applyScanMethodUI(){
  const m=getScanMethod();
  document.querySelectorAll('#scanMethodSwitch .scan-method-opt').forEach(b=>{const on=b.dataset.method===m;b.classList.toggle('active',on);b.setAttribute('aria-checked',on?'true':'false')});
+ const methodSw=document.getElementById('scanMethodSwitch');if(methodSw)methodSw.dataset.pos=m==='number'?'number':'qr';
  const wrap=$('#cameraWrap');if(wrap)wrap.classList.toggle('number-mode',m==='number');
  if(m==='number'&&scanRunning){
   ensureNumberReader().catch(()=>{});
