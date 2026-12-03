@@ -233,12 +233,42 @@
     if (f === 'grain') cur.grain = !!t.checked; else { var n = C.parseAmount(t.value); cur[f] = n === null ? 0 : n; }
     d.sheetCfg[id] = cur;
   }
+  // ---- Follow Panel Check (new estimates) ------------------------------------------------------------------
+  // The sheets to buy come from Panel Check itself (same engine, same per-job sheet sizes, grain turning and
+  // automatic size choice). The estimate keeps only a copy of those numbers (version.pcSheets); a saved version
+  // never changes afterwards. Estimates made before this change have no followPC flag and are counted as before.
+  function pcSheetsFor(job) {
+    if (typeof window.a181ComputeGroups !== 'function') return null;
+    var parts = [];
+    C.studioPanels(job).forEach(function (x) {
+      // Same completeness rule as Panel Check: a name, size, thickness, quantity and a material.
+      if (!String(x.name || '').trim() || !(x.thickness > 0) || !String(x.material || '').trim()) return;
+      parts.push({ id: x.srcId, code: x.code, name: x.name, length: x.lengthMm, width: x.widthMm, qty: x.qty, thickness: x.thickness, material: x.material });
+    });
+    var out = {};
+    if (!parts.length) return out;
+    var groups; try { groups = window.a181ComputeGroups(parts, job) || []; } catch (x) { console.error('Estimator: Panel Check sheets', x); return null; }
+    groups.forEach(function (g) {
+      var key = 'mat:' + String(g.materialLabel || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/\|/g, '/') + '~' + (Number(g.thickness) || 0);
+      var c = g.cfg || {};
+      out[key] = { count: g.sheets.length, tooBig: g.unplaced ? g.unplaced.length : 0, w: c.w, h: c.h, kerf: c.kerf, trim: c.trim, grain: !!c.grain,
+        cuts: g.sheets.reduce(function (n, sh) { return n + (Number(sh.cuts) || 0); }, 0) };
+    });
+    return out;
+  }
+  // Called before every recalculation of a draft that follows Panel Check.
+  function refreshFromPC(e) {
+    var d = e && e.draft; if (!d || !d.followPC) return;
+    var job = jobById(e.projectId); if (!job) return;
+    if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList()); } } catch (x) { console.error('Estimator: Studio sync', x); } }
+    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs;
+  }
   function importInto(e) {
     var p = jobById(e.projectId); if (!p || !canWrite() || !e.draft) return;
     var imp = C.importFromJob(p, priceList()); if (!imp.count) { alert('This job has no panels with a length and width in Studio yet.'); return; }
     var d = e.draft, hasLines = d.sections.some(function (s) { return s.lines.length; });
     d.sections = hasLines ? d.sections.concat(imp.sections) : imp.sections;
-    d.source = imp.source; d.source.skipped = imp.skipped; d.sheetCfg = d.sheetCfg || {}; initCfgs(d, p);
+    d.source = imp.source; d.source.skipped = imp.skipped; d.sheetCfg = d.sheetCfg || {}; initCfgs(d, p); d.followPC = true; refreshFromPC(e);
   }
   function sourceVersion(e) { var v = e.draft || e.versions[e.versions.length - 1]; return v && v.source ? v : null; }
   function staleChip(e) {
@@ -270,7 +300,7 @@
     var est = C.newEstimate({ projectId: projectId, customerId: p && p.customerId, customer: p && p.customer, name: 'Estimate ' + n }, priceList());
     var rooms = (p && p.rooms) || [];
     if (rooms.length) { est.draft.sections = rooms.map(function (r) { return { id: C.newId('sec'), name: r.name || 'Room', roomId: r.id, lines: [] }; }); }
-    if (withImport) { var imp = C.importFromJob(p, priceList()); if (imp.count) { est.draft.sections = imp.sections; est.draft.source = imp.source; est.draft.source.skipped = imp.skipped; est.draft.sheetCfg = {}; initCfgs(est.draft, p); } }
+    if (withImport) { var imp = C.importFromJob(p, priceList()); if (imp.count) { est.draft.sections = imp.sections; est.draft.source = imp.source; est.draft.source.skipped = imp.skipped; est.draft.sheetCfg = {}; initCfgs(est.draft, p); est.draft.followPC = true; est.draft.pcSheets = pcSheetsFor(p) || {}; } }
     writeEstimates(function (list) { list.push(est); });
     return est;
   }
@@ -367,7 +397,7 @@
     var d = v.derived || { sheets: {}, edging: {} }, notes = d.notes || {}, rows = [], edge = [];
     Object.keys(d.sheets || {}).forEach(function (id) {
       var g = d.sheets[id], set = g.override !== null && g.override !== undefined, q = set ? Number(g.override) : g.count;
-      rows.push(matRow(matName(g.name), plural(q, 'sheet'), lineCost(g.unitCost, q), set ? 'set by you' : '', String(id).indexOf('mat:') === 0 ? 'sheets|' + id + '|unitCost' : null, g.unitCost, q));
+      rows.push(matRow(matName(g.name), plural(q, 'sheet'), lineCost(g.unitCost, q), set ? 'set by you' : (g.cfg && g.cfg.from === 'panelcheck' ? g.cfg.w + ' × ' + g.cfg.h + ' mm sheet, set in Panel Check' : ''), String(id).indexOf('mat:') === 0 ? 'sheets|' + id + '|unitCost' : null, g.unitCost, q));
     });
     ((v && v.sections) || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'sheets' && Number(l.qty) > 0) rows.push(matRow(matName(l.name) || 'Sheets', plural(Number(l.qty), 'sheet'), lineCost(l.unitCost, Number(l.qty)), 'added by hand')); }); });
     Object.keys(d.edging || {}).forEach(function (id) {
@@ -389,7 +419,7 @@
     if (notes.noSheet && notes.noSheet.length) items.push(plural(notes.noSheet.length, 'panel') + ' without sheet material. ' + (ro ? '' : '<a href="#" data-act="fixsheet">Choose</a>'));
     if (notes.noEdge && notes.noEdge.length) items.push('Edging not selected on ' + plural(notes.noEdge.length, 'panel') + '. ' + (ro ? '' : '<a href="#" data-act="fixedge">Choose</a>'));
     Object.keys(d.sheets || {}).forEach(function (id) { tooBig += Number(d.sheets[id].tooBig) || 0; });
-    if (tooBig) items.push(plural(tooBig, 'panel') + ' bigger than the sheet. ' + (ro ? '' : '<a href="#" data-act="opensheets">Sheet settings</a>'));
+    if (tooBig) items.push(plural(tooBig, 'panel') + ' bigger than the sheet. ' + (ro ? '' : (v.followPC ? 'Choose a bigger sheet in Panel Check.' : '<a href="#" data-act="opensheets">Sheet settings</a>')));
     try { miss = C.compute(v).missingPrices || []; } catch (x) { miss = []; }
     if (miss.length) items.push(plural(miss.length, 'item') + ' without a price. The total is incomplete.');
     return items.length ? '<div class="fiqx-warnline">' + items.map(function (i) { return '<span>⚠ ' + i + '</span>'; }).join('') + '</div>' : '';
@@ -435,6 +465,13 @@
     var allow = '<div class="fiqx-sg"><div class="fiqx-fields">' + field('Extra for waste %', inp('data-ib="allowancePct"', v.inputs && v.inputs.allowancePct), 'added to sheets and edging, 0 if sizes are already rounded up') + '</div></div>';
     return (sheets.length || edging.length ? sheets.join('') + edging.join('') : '<p class="fiqx-sub">Settings appear once panels have a sheet material.</p>') + allow +
       (ro ? '' : '<div style="margin-top:8px"><button class="fiqx-btn" data-act="refresh">Refresh prices from the price list</button></div>');
+  }
+  // Replaces the Panels and Sheet settings cards on estimates that follow Panel Check.
+  function pcNoteCardHtml(v, ro) {
+    var dis = ro ? ' disabled' : '';
+    return '<div class="fiqx-card"><div class="fiqx-sub">Sheet counts come from <b>Panel Check</b>. To change a sheet size, saw cut, trim or grain, change it there. This page updates by itself.</div>' +
+      '<div class="fiqx-row" style="margin-top:8px"><label class="fiqx-field" style="max-width:220px"><span>Extra for waste %</span><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(v.inputs && v.inputs.allowancePct)) + '" data-ib="allowancePct"' + dis + '><small>added to sheets and edging, 0 if you already allow for waste</small></label>' +
+      (ro ? '' : '<button class="fiqx-btn" data-act="refresh">Refresh prices from the price list</button>') + '</div></div>';
   }
   function sheetsCardHtml(v, ro) {
     var open = view.open.sheets;
@@ -513,7 +550,7 @@
       '<div class="fiqx-body"><div class="fiqx-main">' + headHtml(p, e, v, ro) +
       '<div id="fiqxWarn">' + (ro ? warningsHtml(p, v, true) : '') + '</div>' +
       '<div class="fiqx-card" id="fiqxMaterialsCard"><h3 class="fiqx-h">MATERIAL REQUIREMENTS</h3><div id="fiqxMaterials">' + (ro ? materialsHtml(v) : '') + '</div></div>' +
-      panelsCardHtml(p, e, v, ro) + sheetsCardHtml(v, ro) + extrasCardHtml(p, e, v, ro) + notesCardHtml(v, ro) +
+      (v.followPC ? pcNoteCardHtml(v, ro) : panelsCardHtml(p, e, v, ro) + sheetsCardHtml(v, ro)) + extrasCardHtml(p, e, v, ro) + notesCardHtml(v, ro) +
       '</div><div class="fiqx-sum"><div class="fiqx-card" id="fiqxSummary">' + (ro ? summaryHtml(v, r, true) : '') + '</div></div></div></div>';
   }
   function editorHtml(p, e) { return pageHtml(p, e, e.draft, false); }
@@ -525,6 +562,7 @@
   // Recalculate sheets and edging, then refresh everything that shows them. Keeps the cursor where it was.
   function refreshDerived(e) {
     pageCur = C.currencyOf(e);
+    refreshFromPC(e);
     C.syncDerived(e.draft, priceList(), packFn());
     var a = document.activeElement, key = null, host = null, pos = a && a.selectionStart;
     if (a && a.getAttribute) {
@@ -696,7 +734,7 @@
       }
       case 'savev': {
         if (!canWrite()) return;
-        var res = C.saveVersion(e, who(), packFn(), priceList());
+        refreshFromPC(e); var res = C.saveVersion(e, who(), packFn(), priceList());
         if (!res.ok) { alert(res.problems.join('\n')); return; }
         persist(true); view.mode = 'version'; view.n = res.version.n; return render();
       }

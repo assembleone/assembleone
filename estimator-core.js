@@ -222,11 +222,13 @@
   // Sheets from rough panels: grouped by the sheet item chosen on each panel line (or by the Studio material),
   // packed with the same engine as the Sheet Optimiser when given (packFn = window.a181Pack), always whole sheets.
   function sheetDemand(version, pl, packFn) {
-    var groups = {};
+    var groups = {}, pcs = version.pcSheets && typeof version.pcSheets === 'object' ? version.pcSheets : null;
     (version.sections || []).forEach(function (s) {
       (s.lines || []).forEach(function (l) {
         var key = l.type === 'panel' ? sheetKeyOf(l) : null; if (!key) return;
-        var g = groups[key] || (groups[key] = { pieces: [], area: 0, label: l.itemId ? '' : matLabel(l) });
+        var g = groups[key] || (groups[key] = { pieces: [], area: 0, label: l.itemId ? '' : matLabel(l), mks: {}, rough: false });
+        // Which Panel Check material group(s) this estimate group stands for (panels copied from Studio only).
+        if (l.src) { var mk = matKey(l); if (mk) g.mks[mk] = true; else g.rough = true; } else g.rough = true;
         var w = Math.round(num(l.lengthCm, 0) * 10), h = Math.round(num(l.widthCm, 0) * 10), q = Math.max(0, Math.floor(num(l.qty, 0)));
         for (var i = 0; i < q; i++) if (w > 0 && h > 0) { g.pieces.push({ w: w, h: h, code: l.id, name: l.name || 'Panel' }); g.area += w * h; }
       });
@@ -234,8 +236,15 @@
     var out = {};
     Object.keys(groups).forEach(function (itemId) {
       var it = findItem(pl, itemId), cfg = cfgOf(version, itemId, it), sw = cfg.w, sh = cfg.h;
-      var g = groups[itemId], count = 0, tooBig = 0, cuts = 0;
-      if (typeof packFn === 'function' && g.pieces.length) {
+      var g = groups[itemId], count = 0, tooBig = 0, cuts = 0, fromPC = false;
+      // Follow Panel Check: when the estimate carries Panel Check's own sheet counts (version.pcSheets, read from the
+      // job each time the draft is opened), a group made only of panels copied from Studio takes Panel Check's number
+      // and sheet settings as they are. Hand-typed (rough) panels, and estimates without pcSheets, are counted as before.
+      if (pcs && !g.rough && Object.keys(g.mks).length) {
+        fromPC = true; var first = null;
+        Object.keys(g.mks).forEach(function (k) { var x = pcs[k]; if (!x) return; count += Math.max(0, Math.floor(num(x.count, 0))); tooBig += Math.max(0, Math.floor(num(x.tooBig, 0))); cuts += num(x.cuts, 0); if (!first) first = x; });
+        if (first) { cfg = { w: num(first.w, cfg.w), h: num(first.h, cfg.h), kerf: num(first.kerf, cfg.kerf), trim: num(first.trim, cfg.trim), grain: !!first.grain, from: 'panelcheck' }; sw = cfg.w; sh = cfg.h; }
+      } else if (typeof packFn === 'function' && g.pieces.length) {
         var r = packFn(g.pieces, sw, sh, cfg.kerf, !cfg.grain, cfg.trim);
         count = (r && r.sheets ? r.sheets.length : 0); tooBig = (r && r.unplaced ? r.unplaced.length : 0);
         cuts = (r && r.sheets ? r.sheets : []).reduce(function (n, s) { return n + (Number(s.cuts) || 0); }, 0);
@@ -244,7 +253,7 @@
         count = Math.ceil(g.area / (uw * uh));
         tooBig = g.pieces.filter(function (p) { return !((p.w <= uw && p.h <= uh) || (!cfg.grain && p.h <= uw && p.w <= uh)); }).length;
       }
-      out[itemId] = { label: g.label, count: count, tooBig: tooBig, sheetW: sw, sheetH: sh, cuts: cuts, cfg: cfg, listW: it && it.sheet ? num(it.sheet.w, 0) : 0, listH: it && it.sheet ? num(it.sheet.h, 0) : 0 };
+      out[itemId] = { label: g.label, count: count, tooBig: tooBig, sheetW: sw, sheetH: sh, cuts: cuts, cfg: cfg, fromPC: fromPC, listW: it && it.sheet ? num(it.sheet.w, 0) : 0, listH: it && it.sheet ? num(it.sheet.h, 0) : 0 };
     });
     return out;
   }
