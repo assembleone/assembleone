@@ -124,6 +124,11 @@
     '.fiqx-sg{border-top:1px solid #d5dbe3;padding:12px 0}.fiqx-sg:first-child{border-top:0}.fiqx-sgname{font-size:17px;margin-bottom:8px}' +
     '.fiqx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;align-items:end}.fiqx-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#061a33}.fiqx-field .fiqx-in.num{width:100%;text-align:left}.fiqx-field small{font-weight:600;color:#2f3a47;font-size:13px}.fiqx-chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;min-height:36px}' +
     '.fiqx-note{font-size:14px;color:#8e0f1a;font-weight:700;margin-top:8px}' +
+    '.fiqx-mrow.fiqx-medit{grid-template-columns:minmax(0,1fr) auto}.fiqx-mrow.fiqx-medit .fiqx-mcost{grid-column:1 / -1;text-align:left;min-width:0}.fiqx-mrow.fiqx-medit .fiqx-mprice{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 16px}' +
+    '.fiqx-pbox{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;font-weight:700;color:#061a33}.fiqx-pbox .fiqx-in{flex:none;width:120px;text-align:right}.fiqx-plab{font-size:15px;white-space:nowrap}.fiqx-psym{font-size:17px}.fiqx-ptot{font-size:20px;font-weight:800;color:#061a33;white-space:nowrap}' +
+    '.fiqx-ai{border-top:1px solid #d5dbe3;margin:10px 0 4px;padding-top:10px}.fiqx-ai-h{font-size:15px;font-weight:800;color:#061a33;margin:10px 0 4px}.fiqx-ai-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e3e7ed}.fiqx-ai-name{flex:1;min-width:0;font-weight:700;font-size:16px;overflow-wrap:anywhere}.fiqx-ai-name .fiqx-sub{display:block;font-weight:600}.fiqx-ai-amt{font-size:15px;font-weight:700;white-space:nowrap;min-width:70px;text-align:right}' +
+    '@media(max-width:520px){.fiqx-erow{grid-template-columns:minmax(0,1fr) auto}.fiqx-erow span:nth-child(3){grid-column:1 / -1;text-align:left}.fiqx-erow span:nth-child(2){min-width:0}.fiqx-mname{overflow-wrap:break-word}}' +
+    '.fiqx-ai-step{display:flex;align-items:center;gap:0;flex:none}.fiqx-ai-step button{width:46px;height:46px;border:2px solid #061a33;background:#fff;color:#061a33;font-size:26px;font-weight:800;line-height:1;cursor:pointer;padding:0}.fiqx-ai-step button:first-child{border-radius:10px 0 0 10px}.fiqx-ai-step button:last-child{border-radius:0 10px 10px 0;background:#2563eb;border-color:#2563eb;color:#fff}.fiqx-ai-step button[disabled]{opacity:.35;cursor:default}.fiqx-ai-n{min-width:50px;height:46px;display:flex;align-items:center;justify-content:center;border-top:2px solid #061a33;border-bottom:2px solid #061a33;font-size:21px;font-weight:800;background:#fff;color:#061a33}.fiqx-ai-n.on{background:#e3f3e8}' +
     '.fiqx-mprice{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.fiqx-mprice .fiqx-in{width:92px;text-align:right}.fiqx-pin{display:flex;gap:6px;align-items:center;white-space:nowrap}' +
     '.fiqx-total{display:flex;flex-direction:column;gap:2px;background:#e3f3e8;color:#0b4a24;border-radius:12px;padding:14px 16px;margin:12px 0;font-weight:800}.fiqx-total span{font-size:16px;letter-spacing:.02em}.fiqx-total b{font-size:40px;line-height:1.1}' +
     '.fiqx-inl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.fiqx-sm{padding:3px 10px;font-size:14px}' +
@@ -351,9 +356,9 @@
     var costCell = cost;
     if (priceKey && !viewReadOnly) {
       var sheetPrice = priceKey.indexOf('sheets|') === 0, noPrice = unit === null || unit === undefined;
-      costCell = '<div class="fiqx-mprice"><span class="fiqx-pin">' + esc(sym()) + ' <input class="fiqx-in num' + (noPrice ? ' fiqx-need' : '') + '" inputmode="decimal" placeholder="price" aria-label="' + (sheetPrice ? 'Price per sheet' : 'Price per metre') + '" value="' + esc(amt(unit)) + '" data-gb="' + esc(priceKey) + '"> <span class="fiqx-sub">' + (sheetPrice ? 'per sheet' : 'per metre') + '</span></span>' + (noPrice ? '' : '<span class="fiqx-sub">= ' + lineCost(unit, q) + '</span>') + '</div>';
+      costCell = '<div class="fiqx-mprice"><label class="fiqx-pbox"><span class="fiqx-plab">' + (sheetPrice ? 'Price per sheet' : 'Price per metre') + '</span><span class="fiqx-psym">' + esc(sym()) + '</span><input class="fiqx-in num' + (noPrice ? ' fiqx-need' : '') + '" inputmode="decimal" placeholder="type price" aria-label="' + (sheetPrice ? 'Price per sheet' : 'Price per metre') + '" value="' + esc(amt(unit)) + '" data-gb="' + esc(priceKey) + '"></label>' + (noPrice ? '' : '<span class="fiqx-ptot">= ' + lineCost(unit, q) + '</span>') + '</div>';
     }
-    return '<div class="fiqx-mrow"><div class="fiqx-mname">' + esc(name) + (tag ? ' <span class="fiqx-sub">(' + esc(tag) + ')</span>' : '') + '</div><div class="fiqx-mbig">' + esc(big) + '</div><div class="fiqx-mcost">' + costCell + '</div></div>';
+    return '<div class="fiqx-mrow' + (priceKey && !viewReadOnly ? ' fiqx-medit' : '') + '"><div class="fiqx-mname">' + esc(name) + (tag ? ' <span class="fiqx-sub">(' + esc(tag) + ')</span>' : '') + '</div><div class="fiqx-mbig">' + esc(big) + '</div><div class="fiqx-mcost">' + costCell + '</div></div>';
   }
   var viewReadOnly = false;
   function plural(n, w) { return n + ' ' + w + (Number(n) === 1 ? '' : 's'); }
@@ -437,12 +442,31 @@
       '<button class="fiqx-btn fiqx-lg" data-act="togglesheets">' + (open ? 'HIDE' : 'SHOW') + '</button></div>' +
       (open ? '<div class="fiqx-pbody" id="fiqxSettingsBody">' + (ro ? settingsBodyHtml(v, true) : '') + '</div>' : '') + '</div>';
   }
+  function quickItemsHtml(v, ro) {
+    if (ro) return '';
+    var items = activeItems(function (i) { return i.category !== 'sheet' && i.category !== 'edging'; });
+    if (!items.length) return '<div class="fiqx-ai"><div class="fiqx-ai-h">Items from your price list</div><div class="fiqx-sub">Nothing here yet. Open the <a href="#" data-act="pricelist">Price list</a> and add your lights, hinges, drawers and handles once. They will appear here with a + button.</div></div>';
+    var qty = {};
+    (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'item' && l.itemId) qty[l.itemId] = (qty[l.itemId] || 0) + (Number(l.qty) || 0); }); });
+    var html = '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items from your price list</div><div class="fiqx-sub">Press + for each one you need. Press − to take one off.</div>';
+    C.CATEGORIES.forEach(function (c) {
+      var rows = items.filter(function (i) { return i.category === c[0]; }); if (!rows.length) return;
+      html += '<div class="fiqx-ai-h">' + esc(c[1]) + '</div>' + rows.map(function (i) {
+        var n = qty[i.id] || 0, price = i.cost !== null && i.cost !== undefined ? money(i.cost) + ' / ' + esc(i.unit) : '<span class="fiqx-ovr">no price</span>';
+        return '<div class="fiqx-ai-row"><div class="fiqx-ai-name">' + esc(i.name) + '<span class="fiqx-sub">' + price + (n > 0 && i.cost !== null && i.cost !== undefined ? ' &middot; <b>' + money(Math.round(i.cost * 100 * n) / 100) + '</b> for ' + n : '') + '</span></div>' +
+          '<div class="fiqx-ai-step"><button type="button" data-act="itemqty" data-id="' + esc(i.id) + '" data-d="-1" aria-label="One less ' + esc(i.name) + '"' + (n > 0 ? '' : ' disabled') + '>&minus;</button>' +
+          '<span class="fiqx-ai-n' + (n > 0 ? ' on' : '') + '" aria-live="polite">' + n + '</span>' +
+          '<button type="button" data-act="itemqty" data-id="' + esc(i.id) + '" data-d="1" aria-label="One more ' + esc(i.name) + '">+</button></div></div>';
+      }).join('');
+    });
+    return html + '</div>';
+  }
   function extrasCardHtml(p, e, v, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', extra = [], first = (v.sections || [])[0];
     (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type !== 'panel') extra.push(lineRow(s, l, ro)); }); });
     var secAttr = first ? ' data-sec="' + esc(first.id) + '"' : '';
     var r = ro ? (v.results || C.compute(v)) : C.compute(v);
-    return '<div class="fiqx-card"><h3 class="fiqx-h">ADDITIONAL COSTS</h3>' +
+    return '<div class="fiqx-card"><h3 class="fiqx-h">ADDITIONAL COSTS</h3>' + quickItemsHtml(v, ro) +
       (extra.length ? '<div style="overflow-x:auto"><table class="fiqx-t"><thead><tr><th>Type</th><th colspan="2">Item</th><th>Qty</th><th>Unit cost</th><th>Total</th><th></th></tr></thead><tbody>' + extra.join('') + '</tbody></table></div>' : '') +
       (ro ? '' : '<div class="fiqx-row" style="margin:6px 0 12px"><button class="fiqx-btn fiqx-lg" data-act="add" data-type="item"' + secAttr + '>+ Price list item</button><button class="fiqx-btn fiqx-lg" data-act="add" data-type="custom"' + secAttr + '>+ Custom item</button><button class="fiqx-btn" data-act="add" data-type="sheets"' + secAttr + '>+ Extra sheets</button></div>') +
       '<div class="fiqx-sub" style="margin-top:8px">Labour</div><div class="fiqx-row"><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.labourDays)) + '" data-ib="labourDays"' + dis + '> days × ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.dayRate)) + '" data-ib="dayRate"' + dis + '> per day <strong id="fiqxLabourTotal">' + money(r.labourCharged) + '</strong></div>' +
@@ -627,6 +651,12 @@
         var type = b.getAttribute('data-type');
         sec.lines.push(type === 'panel' ? C.lineFromItem('panel', null, { name: '', lengthCm: null, widthCm: null, qty: 1, edges: 'none', unitCost: null, listCost: null })
           : C.lineFromItem(type, null, { name: '', unit: type === 'sheets' ? 'sheet' : 'each', qty: 1 }));
+      });
+      case 'itemqty': return mutate(function () {
+        var id = b.getAttribute('data-id'), d = Number(b.getAttribute('data-d')) || 0, found = null, foundSec = null;
+        e.draft.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!found && l.type === 'item' && l.itemId === id) { found = l; foundSec = s; } }); });
+        if (found) { var n = Math.max(0, (Number(found.qty) || 0) + d); if (n <= 0) foundSec.lines = foundSec.lines.filter(function (x) { return x !== found; }); else found.qty = n; }
+        else if (d > 0 && e.draft.sections[0]) { var it = C.findItem(priceList(), id); if (it) e.draft.sections[0].lines.push(C.lineFromItem('item', it, { qty: 1 })); }
       });
       case 'rmline': return mutate(function () {
         var sec = e.draft.sections.find(function (s) { return s.id === b.getAttribute('data-sec'); }); if (!sec) return;
