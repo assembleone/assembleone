@@ -256,6 +256,13 @@
     });
     return out;
   }
+  // A draft made earlier from Studio panels (no hand-typed panels) starts following Panel Check too, so the old
+  // Panels and Sheet settings cards go away. Saved versions are never touched.
+  function adoptPC(e) {
+    var d = e && e.draft; if (!d || d.followPC || !d.source) return;
+    var rough = (d.sections || []).some(function (s) { return (s.lines || []).some(function (l) { return l.type === 'panel' && !l.src; }); });
+    if (!rough) d.followPC = true;
+  }
   // Called before every recalculation of a draft that follows Panel Check.
   function refreshFromPC(e) {
     var d = e && e.draft; if (!d || !d.followPC) return;
@@ -314,6 +321,7 @@
     if (view.mode === 'edit' && !e.draft) { view.mode = 'version'; view.n = e.versions.length ? e.versions[e.versions.length - 1].n : null; }
     // Panel details open by themselves only when there are no panels yet (nothing else to look at).
     if (!view.open) view.open = { panels: !panelLines(e.draft || e.versions[e.versions.length - 1] || { sections: [] }).length, sheets: false };
+    if (view.mode === 'edit') adoptPC(e);
     var sc = document.querySelector('#fiqxEst .fiqx-body'), top = sc && view.lastMode === view.mode ? sc.scrollTop : 0;
     o.innerHTML = view.mode === 'edit' ? editorHtml(p, e) : versionHtml(p, e);
     view.lastMode = view.mode;
