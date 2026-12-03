@@ -194,6 +194,10 @@
     if (!projectId) { try { var c = (0, eval)('typeof project==="function"&&project()'); projectId = c && c.id; } catch (e) {} }
     if (!projectId || !jobById(projectId)) { alert('Open or choose a job first, then press Estimate.'); return; }
     syncSheets();
+    // A saved estimate whose drawing has since changed opens as a new editable draft that follows the drawing, so
+    // nothing from deleted or changed Studio panels is left on screen. The saved version itself is never changed.
+    if (estId && canWrite()) { try { var xe = estById(estId), xv = xe && !xe.draft && xe.versions.length ? xe.versions[xe.versions.length - 1] : null, xj = jobById(projectId);
+      if (xv && xv.source && xj && C.diffAgainstJob(xv, xj).stale) { C.editAsNewVersion(xe); persist(); } } catch (er) { console.error('Estimator: refresh from drawing', er); } }
     if (estId) view = { projectId: projectId, mode: estById(estId) && estById(estId).draft ? 'edit' : 'version', estId: estId };
     else view = { projectId: projectId, mode: 'choose' };
     if (view.mode === 'version') { var e = estById(estId); view.n = e.versions.length ? e.versions[e.versions.length - 1].n : null; }
@@ -268,7 +272,7 @@
   function refreshFromPC(e) {
     var d = e && e.draft; if (!d || !d.followPC) return;
     var job = jobById(e.projectId); if (!job) return;
-    if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList()); } } catch (x) { console.error('Estimator: Studio sync', x); } }
+    if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList(), true); } } catch (x) { console.error('Estimator: Studio sync', x); } }
     var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs;
   }
   function importInto(e) {
@@ -322,7 +326,7 @@
     if (view.mode === 'edit' && !e.draft) { view.mode = 'version'; view.n = e.versions.length ? e.versions[e.versions.length - 1].n : null; }
     // Panel details open by themselves only when there are no panels yet (nothing else to look at).
     if (!view.open) view.open = { panels: !panelLines(e.draft || e.versions[e.versions.length - 1] || { sections: [] }).length, sheets: false };
-    if (view.mode === 'edit') adoptPC(e);
+    if (view.mode === 'edit') { adoptPC(e); refreshFromPC(e); }
     var sc = document.querySelector('#fiqxEst .fiqx-body'), top = sc && view.lastMode === view.mode ? sc.scrollTop : 0;
     o.innerHTML = view.mode === 'edit' ? editorHtml(p, e) : versionHtml(p, e);
     view.lastMode = view.mode;

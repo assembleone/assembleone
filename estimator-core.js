@@ -421,11 +421,11 @@
   }
   // Applies an update the user has agreed to. Estimate-side edits are protected: a line the user changed keeps its
   // own values (only its Studio reference is refreshed); sheet settings, sheet quantities and prices are never touched.
-  function applyUpdate(version, job, pl) {
+  function applyUpdate(version, job, pl, force) {
     var d = diffAgainstJob(version, job), kept = [], did = { added: 0, removed: 0, changed: 0 };
     d.added.forEach(function (sp) { sectionFor(version, sp).lines.push(lineFromStudioPanel(sp, pl)); did.added++; });
     d.removed.forEach(function (x) {
-      if (x.edited.length) { x.line.removedInStudio = true; kept.push({ code: x.line.src.code, name: x.line.name, why: 'removed in Studio, kept because you changed it here' }); return; }
+      if (x.edited.length && !force) { x.line.removedInStudio = true; kept.push({ code: x.line.src.code, name: x.line.name, why: 'removed in Studio, kept because you changed it here' }); return; }
       x.sec.lines = x.sec.lines.filter(function (l) { return l.id !== x.line.id; }); did.removed++;
     });
     // Field by field: a value Studio changed is applied unless the user also changed that same value in the
