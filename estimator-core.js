@@ -489,7 +489,7 @@
     var taxSet = inp.taxRate !== null && inp.taxRate !== undefined && inp.taxRate !== '' && isFinite(Number(inp.taxRate));
     var rate = taxSet ? Number(inp.taxRate) : null;
     var tax = taxSet ? Math.round(subtotal * rate / 100) : null;
-    var profit = markup + labour;
+    var profit = markup; // labour is charged at the price typed and is not counted as profit
     return {
       materialCost: euros(material), markupAmount: euros(markup), labourCharged: euros(labour), otherCosts: euros(other),
       subtotal: euros(subtotal), taxRate: rate, taxLabel: inp.taxLabel || '', taxAmount: tax === null ? null : euros(tax),
