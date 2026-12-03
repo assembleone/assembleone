@@ -105,6 +105,7 @@
     '.fiqx-list button.fiqx-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid #c9d1db;background:#fff;color:#061a33;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:16px}' +
     '.fiqx-side{position:fixed;right:18px;top:70px;bottom:18px;width:360px;background:#fff;color:#061a33;border:1px solid #c9d1db;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:99995;overflow:auto;padding:14px}' +
     '.fiqx-side img{width:100%;border-radius:8px;margin:4px 0}' +
+    '.fiqx-pcnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:2px 4px}.fiqx-pcnote .fiqx-btn{padding:4px 10px;min-height:0;font-size:12px}.fiqx-pcw{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}.fiqx-pcw .fiqx-in{width:64px;padding:4px 6px}' +
     '#fiqxStudioEstimatorBtn{flex-shrink:0;padding:6px 10px;font-size:11px;min-height:0;font-weight:800;background:#e8f0ff;border-color:#8fa8df;color:#061a33}' +
     '@media(max-width:1100px){#screen-mark #fiqxStudioEstimatorBtn{grid-column:1 / -1;width:100%}}' +
     '.fiqx-need{border:2px solid #c62828;background:#fff}.fiqx-studio{border-color:#7b8696}.fiqx-stale{border-color:#c62828}' +
@@ -405,7 +406,7 @@
     var d = v.derived || { sheets: {}, edging: {} }, notes = d.notes || {}, rows = [], edge = [];
     Object.keys(d.sheets || {}).forEach(function (id) {
       var g = d.sheets[id], set = g.override !== null && g.override !== undefined, q = set ? Number(g.override) : g.count;
-      rows.push(matRow(matName(g.name), plural(q, 'sheet'), lineCost(g.unitCost, q), set ? 'set by you' : (g.cfg && g.cfg.from === 'panelcheck' ? g.cfg.w + ' × ' + g.cfg.h + ' mm sheet, set in Panel Check' : ''), String(id).indexOf('mat:') === 0 ? 'sheets|' + id + '|unitCost' : null, g.unitCost, q));
+      rows.push(matRow(matName(g.name), plural(q, 'sheet'), lineCost(g.unitCost, q), set ? 'set by you' : (g.cfg && g.cfg.from === 'panelcheck' ? g.cfg.w + ' × ' + g.cfg.h : ''), String(id).indexOf('mat:') === 0 ? 'sheets|' + id + '|unitCost' : null, g.unitCost, q));
     });
     ((v && v.sections) || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'sheets' && Number(l.qty) > 0) rows.push(matRow(matName(l.name) || 'Sheets', plural(Number(l.qty), 'sheet'), lineCost(l.unitCost, Number(l.qty)), 'added by hand')); }); });
     Object.keys(d.edging || {}).forEach(function (id) {
@@ -477,9 +478,9 @@
   // Replaces the Panels and Sheet settings cards on estimates that follow Panel Check.
   function pcNoteCardHtml(v, ro) {
     var dis = ro ? ' disabled' : '';
-    return '<div class="fiqx-card"><div class="fiqx-sub">Sheet counts come from <b>Panel Check</b>. To change a sheet size, saw cut, trim or grain, change it there. This page updates by itself.</div>' +
-      '<div class="fiqx-row" style="margin-top:8px"><label class="fiqx-field" style="max-width:220px"><span>Extra for waste %</span><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(v.inputs && v.inputs.allowancePct)) + '" data-ib="allowancePct"' + dis + '><small>added to sheets and edging, 0 if you already allow for waste</small></label>' +
-      (ro ? '' : '<button class="fiqx-btn" data-act="refresh">Refresh prices from the price list</button>') + '</div></div>';
+    return '<div class="fiqx-pcnote"><span class="fiqx-sub">Sheets from <b>Panel Check</b> (change sizes there)</span><span class="fiqx-sp"></span>' +
+      '<label class="fiqx-pcw">Waste % <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(v.inputs && v.inputs.allowancePct)) + '" data-ib="allowancePct" title="Extra added to sheets and edging. Leave 0 if you already allow for waste."' + dis + '></label>' +
+      (ro ? '' : '<button class="fiqx-btn" data-act="refresh" title="Refresh prices from the price list">Refresh prices</button>') + '</div>';
   }
   function sheetsCardHtml(v, ro) {
     var open = view.open.sheets;
