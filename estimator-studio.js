@@ -273,10 +273,14 @@
     var d = e && e.draft; if (!d || !d.followPC) return;
     var job = jobById(e.projectId); if (!job) return;
     // The drawing has no panels left (everything deleted): the estimate goes back to empty, items and extra costs included.
-    if (d.source && canWrite() && C.importedLines(d).length && !C.studioPanels(job).length) {
-      (d.sections || []).forEach(function (sec) { sec.lines = []; });
-      if (!d.sections || !d.sections.length) d.sections = [{ id: C.newId('sec'), name: 'No room', roomId: null, lines: [] }];
-      d.inputs = d.inputs || {}; d.inputs.otherCosts = []; d.inputs.labourDays = 0; d.source.panelCount = 0; d.pcSheets = {};
+    // Done once; if the person then adds items on purpose they stay, until panels appear in the drawing again.
+    if (d.source && canWrite()) {
+      var np = C.studioPanels(job).length;
+      if (np === 0 && !d.source.emptied) {
+        (d.sections || []).forEach(function (sec) { sec.lines = []; });
+        if (!d.sections || !d.sections.length) d.sections = [{ id: C.newId('sec'), name: 'No room', roomId: null, lines: [] }];
+        d.inputs = d.inputs || {}; d.inputs.otherCosts = []; d.inputs.labourDays = 0; d.source.panelCount = 0; d.pcSheets = {}; d.source.emptied = true;
+      } else if (np > 0 && d.source.emptied) d.source.emptied = false;
     }
     if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList(), true); } } catch (x) { console.error('Estimator: Studio sync', x); } }
     var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs;
