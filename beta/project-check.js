@@ -111,7 +111,8 @@
   function roomName(p, id) { var r = rooms(p).find(function (x) { return x.id === id; }); return r ? r.name : (id ? 'Room' : 'No room'); }
   var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 } };
   function newCarcass(unit, base, shape) {
-    var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : ({ side: 2, top: 1, bottom: 1, back: 1, shelf: ({ tall: 4, low: 1, sloped: 2 }[shape || 'tall'] || 1) }[c.k] || 0); });
+    var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : 0; });
+    // every quantity starts at zero: nothing is assumed until the user selects it
     return { id: nid('car'), shape: base ? (base.shape || 'tall') : (shape || 'tall'), comps: comps };
   }
   function newUnit(p, roomId, cabinetId, kind) {
@@ -391,6 +392,7 @@
       '.fiqpc-trio{display:grid;grid-template-columns:196px minmax(0,1fr) 270px;gap:16px;align-items:stretch;margin-top:10px}.fiqpc-centre{min-width:0}.fiqpc-centre .fiqpc-rm{margin-top:0;height:100%}',
       '.fiqpc-left,.fiqpc-right{background:#fff;border:2px solid #dbe5f8;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.fiqpc-left h4,.fiqpc-right h4{margin:0 0 4px;font-size:15px;font-weight:900;color:#061a33}',
       '.fiqpc-lc{border:2px solid #dbe5f8;background:#f8fafd;border-radius:12px;padding:8px;display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;color:#061a33}.fiqpc-lc .th{grid-row:1 / 3;height:84px;display:flex;align-items:flex-end;justify-content:center}.fiqpc-lc .th img,.fiqpc-lc .th svg{max-width:60px;max-height:84px;width:auto;height:auto}.fiqpc-lc b{font-size:15px;align-self:end}.fiqpc-lc small{font-size:12px;color:#475f86;align-self:start}',
+      '#fiqpc .fiqpc-lc.on,#fiqpc .fiqpc-right .ov.on{background:#1f6fe0!important;border-color:#0d4fb5!important;color:#fff!important;box-shadow:0 0 0 3px rgba(31,111,224,.3)}#fiqpc .fiqpc-lc.on small,#fiqpc .fiqpc-lc.on b,#fiqpc .fiqpc-right .ov.on b,#fiqpc .fiqpc-right .ov.on i{color:#fff!important}#fiqpc .fiqpc-lc.on .th{background:#fff;border-radius:8px}',
       '.fiqpc-lc.on{border-color:#1f6fe0;background:#eaf2ff;box-shadow:0 0 0 3px rgba(31,111,224,.22)}',
       '.fiqpc-left .fiqpc-add{position:static;margin-top:6px;border:2px dashed #174E98;background:#fff;color:#174E98;font-weight:800;font-size:15px;border-radius:12px;padding:12px}',
       '.fiqpc-right .pv{height:150px;background:linear-gradient(#f7f5f0 78%,#dcc59c 78%);border-radius:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}.fiqpc-right .pv img,.fiqpc-right .pv svg{max-height:140px;max-width:100%;width:auto;height:auto}',
@@ -440,7 +442,9 @@
       '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-52px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.75);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#174E98;color:#fff}',
       '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
-      '.fiqpc-tile{cursor:pointer}.fiqpc-tile.sel{border-color:#1f6fe0;box-shadow:0 0 0 4px rgba(31,111,224,.25);background:#eaf2ff}',
+      '.fiqpc-tile{cursor:pointer;position:relative;border:3px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#86d3a1;background:#fff}.fiqpc-tile.sel{border:4px solid #1f6fe0;box-shadow:0 0 0 5px rgba(31,111,224,.28),0 8px 22px rgba(31,111,224,.25);background:#eaf2ff}.fiqpc-tile.sel.has{background:#eaf2ff}',
+      '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#1f6fe0;color:#fff}.fiqpc-tile .bd.ok{background:#dcfce7;color:#166534}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
+      '.fiqpc-tile output{font-size:26px!important}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
       '.fiqpc-stage .fiqpc-scene{background:none;min-height:0;padding:0 4px;align-items:flex-end}',
       '.fiqpc-stage .fiqpc-car{cursor:default;margin:0}',
@@ -514,7 +518,7 @@
 
   function tileHtml(k, n, dis) {
     var c = COMP[k], has = n > 0, lim = c.max || 6;
-    return '<div class="fiqpc-tile' + (has ? ' has' : '') + (ui.comp === k ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
+    var focus = ui.comp === k, badge = focus ? (has ? '<span class="bd sel">SELECTED</span>' : '<span class="bd warn">Not added yet</span>') : (has ? '<span class="bd ok">✓ Included</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
   }
   function extraTilesHtml(p, dis) {
     return EXTRAS.map(function (e) {
@@ -598,7 +602,11 @@
       }
       ui.unitId = uu; ui.carId = cc; ui.pickShape = null; renderPC(); return;
     }
-    if (a === 'pickcomp') { ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat; renderPC(); return; }
+    if (a === 'pickcomp') {
+      ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat;
+      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = ui.comp === 'side' ? 2 : 1; p.updatedAt = Date.now(); queueSave(); } }
+      renderPC(); return;
+    }
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
     if (a === 'closepick') { if (e.target.closest('[data-nobubble]') && !t.matches('button')) return; ui.pickShape = null; renderPC(); return; }
     if (a === 'cat') { ui.cat = t.getAttribute('data-c'); var f0 = COMPS.find(function (c) { return c.cat === ui.cat; }); if (f0) ui.comp = f0.k; renderPC(); return; }
@@ -616,7 +624,7 @@
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
     else if (a === 'applyall' && u && car) { u.carcasses.forEach(function (c) { if (c !== car) { c.comps = JSON.parse(JSON.stringify(car.comps)); } }); }
-    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], nv = Math.max(0, Math.min(c0.max || 6, Math.floor(num(car.comps[k])) + num(t.getAttribute('data-d')))); car.comps[k] = nv; ui.comp = k; }
+    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], stp = k === 'side' ? 2 : 1, nv = Math.max(0, Math.min(c0.max || 6, Math.floor(num(car.comps[k])) + stp * num(t.getAttribute('data-d')))); car.comps[k] = nv; ui.comp = k; }
     else if (a === 'exyes' || a === 'exno' || a === 'exclear' || a === 'exq' || a === 'exnote') {
       var rk = ui.roomId || '_', ex = d.extras[rk] = d.extras[rk] || {};
       if (a === 'exyes') ex[k] = { state: 'yes', qty: 1 }; else if (a === 'exno') ex[k] = { state: 'no' }; else if (a === 'exclear') delete ex[k];
