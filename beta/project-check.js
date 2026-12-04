@@ -24,17 +24,33 @@
   // kind 'panel'  : a board that should be in the cutting list (compared by name and quantity).
   // kind 'item'   : bought-in item; checked against Hardware & extras (or drawer-box panels).
   var COMPS = [
-    { k: 'side',       l: 'Sides',         kind: 'panel', base: 1 },
-    { k: 'top',        l: 'Top',           kind: 'panel', base: 1 },
-    { k: 'bottom',     l: 'Bottom',        kind: 'panel', base: 1 },
-    { k: 'back',       l: 'Back',          kind: 'panel', base: 1 },
-    { k: 'shelf',      l: 'Shelves',       kind: 'panel', max: 12 },
-    { k: 'divider',    l: 'Dividers',      kind: 'panel', max: 4 },
-    { k: 'door',       l: 'Doors',         kind: 'panel', max: 4 },
-    { k: 'drawerfront',l: 'Drawer fronts', kind: 'panel', max: 8 },
-    { k: 'drawer',     l: 'Drawers',       kind: 'item',  max: 8, unit: 'each', hw: /runner|drawer/i },
-    { k: 'pole',       l: 'Hanging pole',  kind: 'item',  max: 4, unit: 'each', hw: /rail|pole/i },
-    { k: 'led',        l: 'LED lighting',  kind: 'item',  max: 4, unit: 'each', hw: /led\s*light|^led$|led strip/i }
+    { k: 'side',       l: 'Sides',          kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'top',        l: 'Tops',           kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'bottom',     l: 'Bottoms',        kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'back',       l: 'Backs',          kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'shelf',      l: 'Shelves',        kind: 'panel', max: 12, cat: 'panels' },
+    { k: 'divider',    l: 'Dividers',       kind: 'panel', max: 4, cat: 'panels' },
+    { k: 'drawer',     l: 'Drawer boxes',   kind: 'item',  max: 8, cat: 'drawers', hw: /runner|drawer/i },
+    { k: 'drawerfront',l: 'Drawer fronts',  kind: 'panel', max: 8, cat: 'drawers' },
+    { k: 'pole',       l: 'Hanging rails',  kind: 'item',  max: 4, cat: 'hanging', hw: /rail|pole/i },
+    { k: 'support',    l: 'Rail supports',  kind: 'item',  max: 12, cat: 'hanging', hw: /support|bracket|socket/i },
+    { k: 'door',       l: 'Hinged doors',   kind: 'panel', max: 4, cat: 'doors' },
+    { k: 'slidedoor',  l: 'Sliding doors',  kind: 'panel', max: 4, cat: 'doors' },
+    { k: 'hinge',      l: 'Hinges',         kind: 'item',  max: 24, cat: 'hardware', hw: /hinge/i },
+    { k: 'runner',     l: 'Drawer runners', kind: 'item',  max: 12, cat: 'hardware', hw: /runner/i },
+    { k: 'handle',     l: 'Handles',        kind: 'item',  max: 24, cat: 'hardware', hw: /handle/i },
+    { k: 'led',        l: 'LED strips',     kind: 'item',  max: 6, cat: 'lighting', hw: /led\s*light|^led$|led strip/i },
+    { k: 'transformer',l: 'Transformers',   kind: 'item',  max: 6, cat: 'lighting', hw: /driver|transformer/i },
+    { k: 'sensor',     l: 'Sensors / switches', kind: 'item', max: 6, cat: 'lighting', hw: /sensor|switch/i }
+  ];
+  var CATS = [
+    { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers' },
+    { k: 'drawers', l: 'DRAWERS', t: 'Drawer boxes and fronts' },
+    { k: 'hanging', l: 'HANGING', t: 'Rails, supports, fittings' },
+    { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors' },
+    { k: 'hardware', l: 'HARDWARE', t: 'Hinges, runners, handles' },
+    { k: 'lighting', l: 'LIGHTING', t: 'LED strips, transformers, sensors' },
+    { k: 'accessories', l: 'ACCESSORIES', t: 'Plinths, infill, covers, fillers, other extras' }
   ];
   var COMP = {}; COMPS.forEach(function (c) { COMP[c.k] = c; });
   var BASE_DEFAULT = { side: 2, top: 1, bottom: 1, back: 1 };
@@ -64,6 +80,7 @@
   // Cutting-list part name -> component key (first rule that matches wins).
   var RULES = [
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
+    [/slid/i, 'slidedoor'],
     [/drawer/i, 'drawer'],
     [/plinth|kick\s*-?board|toe\s*-?kick/i, 'plinth'],
     [/in\s*-?fill|scribe/i, 'infill'],
@@ -89,18 +106,15 @@
   function rooms(p) { return Array.isArray(p.rooms) ? p.rooms : []; }
   function cabs(p) { return Array.isArray(p.cabinets) ? p.cabinets : []; }
   function roomName(p, id) { var r = rooms(p).find(function (x) { return x.id === id; }); return r ? r.name : (id ? 'Room' : 'No room'); }
-  function newCarcass(unit, base) {
-    var k = KINDS[unit.kind] || KINDS.wardrobe, comps = {};
-    var src = base || null;
-    COMPS.forEach(function (c) { comps[c.k] = src ? num(src.comps[c.k]) : (BASE_DEFAULT[c.k] || 0) + 0; });
-    if (!src) Object.keys(k.defaults).forEach(function (kk) { comps[kk] = k.defaults[kk]; });
-    return { id: nid('car'), w: src ? src.w : k.w, comps: comps };
+  var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 } };
+  function newCarcass(unit, base, shape) {
+    var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : ({ side: 2, top: 1, bottom: 1, back: 1 }[c.k] || 0); });
+    return { id: nid('car'), shape: base ? (base.shape || 'tall') : (shape || 'tall'), comps: comps };
   }
   function newUnit(p, roomId, cabinetId, kind) {
-    var u = { id: nid('unit'), roomId: roomId || null, cabinetId: cabinetId || null, kind: kind || 'wardrobe', name: '', carcasses: [] };
-    var d = data(p), n = d.units.filter(function (x) { return x.roomId === u.roomId && x.kind === u.kind; }).length + 1;
-    u.name = (KINDS[u.kind] || KINDS.wardrobe).l + ' ' + n;
-    u.carcasses.push(newCarcass(u)); d.units.push(u); return u;
+    var u = { id: nid('unit'), roomId: roomId || null, cabinetId: cabinetId || null, kind: 'wardrobe', name: '', carcasses: [] };
+    var d = data(p), n = d.units.filter(function (x) { return x.roomId === u.roomId; }).length + 1;
+    u.name = 'Furniture ' + n; d.units.push(u); return u;
   }
   function unitsOfRoom(p, roomId) { var d = peek(p); return d ? d.units.filter(function (u) { return (u.roomId || null) === (roomId || null); }) : []; }
   function extraOf(p, roomId, k) { var d = peek(p); var r = d && d.extras[roomId || '_']; return (r && r[k]) || null; }
@@ -187,70 +201,117 @@
     });
   }
 
-  // ---------- Pictures: a plain front-on box; panels appear as you add them ----------
+  // ---------- Pictures: melamine carcasses, straight on ----------
   var C_NAVY = '#061a33', C_BLUE = '#174E98', C_GREEN = '#2f7d16';
-  var WOOD = { back: '#d2aa72', side: '#e6c694', top: '#e6c694', bottom: '#e6c694', shelf: '#ecd2a4', divider: '#e6c694', drawer: '#dcbb88', drawerfront: '#f1dcb6', door: '#f1dcb6' };
   var STAT = { ok: ['#86efac', '#15803d'], check: ['#fcd34d', '#b45309'], missing: ['#fca5a5', '#b91c1c'] };
-  // opts: comps {k:n}, stat {k:'ok'|'check'|'missing'}, accent (component key to highlight, others greyed), mini
+  var gid = 0;
+  // opts: shape, comps {k:n}, stat {k:status}, accent (one component highlighted, rest greyed), px (pixels per cm)
   function carcassSvg(o) {
-    var comps = o.comps || {}, stat = o.stat || null, accent = o.accent || null;
-    var W = 100, H = 130, T = 6, n = function (k) { return Math.max(0, Math.floor(num(comps[k]))); };
-    var g = [];
-    function col(k, fill) { var s = stat && stat[k]; if (s && STAT[s]) return STAT[s]; if (accent) return accent === k ? ['#93c5fd', C_BLUE] : ['#e5e7eb', '#9ca3af']; return [WOOD[k] || fill, '#7a5a2e']; }
-    function rect(x, y, w, h, c, extra) { return '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="1.4" stroke-linejoin="round"' + (extra || '') + '/>'; }
-    function ghost(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="#b6c2d6" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
-    // back
-    g.push(n('back') ? rect(0, 0, W, H, col('back', '#e4ecfa')) : rect(0, 0, W, H, ['#f8fafc', '#e2e8f0']));
-    // inside space
-    var ix = T, iw = W - 2 * T, iTop = T, iBot = H - T;
-    // dividers
-    var nd = n('divider'); for (var i = 1; i <= nd; i++) { var x = ix + iw * i / (nd + 1) - 2; g.push(rect(x, iTop, 4, iBot - iTop, col('divider', '#ffffff'))); }
-    // drawers stack at the bottom
-    var nDr = Math.max(n('drawer'), n('drawerfront')), drH = nDr ? Math.min(0.62 * (iBot - iTop), nDr * 19) : 0, one = nDr ? drH / nDr : 0, dTop = iBot - drH;
-    for (var r = 0; r < nDr; r++) {
-      var y0 = dTop + r * one + 1.2, hh = one - 2.4;
-      if (r < n('drawer')) g.push(rect(ix + 3, y0 + 1.5, iw - 6, hh - 3, col('drawer', '#c7d7f5')));
-      if (r < n('drawerfront')) { var fc = col('drawerfront', '#ffffff'); g.push(rect(ix + 0.8, y0, iw - 1.6, hh, fc)); g.push('<rect x="' + (W / 2 - 9) + '" y="' + (y0 + hh / 2 - 1.3) + '" width="18" height="2.6" rx="1.3" fill="' + fc[1] + '"/>'); }
+    var sh = SHAPES[o.shape] || SHAPES.tall, W = 90, HL = sh.h, HR = sh.h2 || sh.h, H = Math.max(HL, HR), T = 5, id = 'pcg' + (++gid);
+    var comps = o.comps || {}, stat = o.stat || null, accent = o.accent || null, n = function (k) { return Math.max(0, Math.floor(num(comps[k]))); };
+    var yl = H - HL, yr = H - HR, topAt = function (x) { return yl + (yr - yl) * x / W; };
+    var innerTop = Math.max(yl, yr) + T, innerBot = H - T, openTop = Math.min(yl, yr) + T; // shelves live below the lower edge
+    var defs = '<defs>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f1"/><stop offset="1" stop-color="#e8e1d1"/></linearGradient>' +
+      '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3eee2"/><stop offset="1" stop-color="#e6dfcf"/></linearGradient>' +
+      '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7ccb2"/><stop offset="1" stop-color="#c1b392"/></linearGradient>' +
+      '<linearGradient id="' + id + 'l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + id + 'r" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".45" stop-color="#e5e9ee"/><stop offset="1" stop-color="#7b8593"/></linearGradient>' +
+      '<clipPath id="' + id + 'c"><polygon points="0,' + yl + ' ' + W + ',' + yr + ' ' + W + ',' + H + ' 0,' + H + '"/></clipPath>' +
+      '<filter id="' + id + 's" x="-10%" y="-5%" width="120%" height="115%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.4" flood-color="#0b1b33" flood-opacity=".38"/></filter></defs>';
+    function fillOf(k, kind) { // kind: 'b' board, 'f' front
+      var s = stat && stat[k]; if (s && STAT[s]) return STAT[s];
+      if (accent) return accent === k ? ['#93c5fd', C_BLUE] : ['#e5e7eb', '#9ca3af'];
+      return ['url(#' + id + (kind || 'b') + ')', '#a99d82'];
     }
-    // shelves share the space above the drawers
-    var ns = n('shelf'), sTop = iTop, sBot = dTop;
-    for (var q = 1; q <= ns; q++) { var y = sTop + (sBot - sTop) * q / (ns + 1) - 1.8; g.push(rect(ix, y, iw, 3.6, col('shelf', '#ffffff'))); }
-    // hanging pole with a few hangers
+    function rect(x, y, w, h, c, extra) { return '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width=".9" stroke-linejoin="round"' + (extra || '') + '/>'; }
+    function poly(a, c, extra) { return '<polygon points="' + a.map(function (q) { return q[0].toFixed(2) + ',' + q[1].toFixed(2); }).join(' ') + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width=".9" stroke-linejoin="round"' + (extra || '') + '/>'; }
+    function ghost(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="#b6c2d6" stroke-width=".9" stroke-dasharray="3 3"/>'; }
+    var g = [], back = n('back') ? fillOf('back', 'k') : ['#f1f5f9', '#e2e8f0'];
+    g.push(poly([[0, yl], [W, yr], [W, H], [0, H]], back));
+    // depth: shade down the left, right and under the top
+    g.push('<rect x="' + T + '" y="' + Math.min(yl, yr) + '" width="16" height="' + H + '" fill="url(#' + id + 'l)"/><rect x="' + (W - T - 12) + '" y="' + Math.min(yl, yr) + '" width="12" height="' + H + '" fill="url(#' + id + 'r)"/>');
+    g.push('<polygon points="' + T + ',' + (topAt(T) + T) + ' ' + (W - T) + ',' + (topAt(W - T) + T) + ' ' + (W - T) + ',' + (topAt(W - T) + T + 14) + ' ' + T + ',' + (topAt(T) + T + 14) + '" fill="url(#' + id + 't)"/>');
+    // dividers
+    var nd = n('divider'); for (var i = 1; i <= nd; i++) { var dx = T + (W - 2 * T) * i / (nd + 1) - 2; g.push(rect(dx, Math.min(yl, yr), 4, H, fillOf('divider'))); }
+    // drawers stack at the bottom
+    var nDr = Math.max(n('drawer'), n('drawerfront')), avail = innerBot - openTop, drH = nDr ? Math.min(0.62 * avail, nDr * 22) : 0, one = nDr ? drH / nDr : 0, dTop = innerBot - drH;
+    for (var r = 0; r < nDr; r++) {
+      var y0 = dTop + r * one + 1, hh = one - 2;
+      if (r < n('drawer')) g.push(rect(T + 3, y0 + 2, W - 2 * T - 6, hh - 4, fillOf('drawer', 'k')));
+      if (r < n('drawerfront')) { var fc = fillOf('drawerfront', 'f'); g.push(rect(T + 0.6, y0, W - 2 * T - 1.2, hh, fc)); g.push('<rect x="' + (W / 2 - 9) + '" y="' + (y0 + hh / 2 - 1.3) + '" width="18" height="2.6" rx="1.3" fill="url(#' + id + 'm)" stroke="#5b6471" stroke-width=".4"/>'); }
+    }
+    // shelves
+    var ns = n('shelf'), sTop = openTop, sBot = dTop;
+    for (var q = 1; q <= ns; q++) { var y = sTop + (sBot - sTop) * q / (ns + 1) - 1.8; g.push(rect(T, y, W - 2 * T, 3.6, fillOf('shelf'))); }
+    // hanging rail + hangers
     var np = n('pole');
     for (var p = 0; p < np; p++) {
-      var py = iTop + 17 + p * 0, pc = stat && stat.pole ? STAT[stat.pole][1] : (accent ? (accent === 'pole' ? C_BLUE : '#9ca3af') : '#475569');
-      g.push('<line x1="' + (ix + 1) + '" y1="' + py + '" x2="' + (W - ix - 1) + '" y2="' + py + '" stroke="' + pc + '" stroke-width="3" stroke-linecap="round"/>');
-      for (var h = 0; h < 5; h++) { var hx = ix + 12 + h * ((iw - 24) / 4); g.push('<path d="M' + hx + ' ' + py + ' l-6 10 h12 z" fill="none" stroke="' + pc + '" stroke-width="1.4" stroke-linejoin="round"/>'); }
+      var py = sTop + 14 + p * 0, pc = stat && stat.pole ? [STAT[stat.pole][0], STAT[stat.pole][1]] : (accent ? (accent === 'pole' ? ['#93c5fd', C_BLUE] : ['#e5e7eb', '#9ca3af']) : ['url(#' + id + 'm)', '#5b6471']);
+      g.push('<rect x="' + (T + 1) + '" y="' + (py - 1.6) + '" width="' + (W - 2 * T - 2) + '" height="3.2" rx="1.6" fill="' + pc[0] + '" stroke="' + pc[1] + '" stroke-width=".5"/>');
+      for (var h = 0; h < 5; h++) { var hx = T + 12 + h * ((W - 2 * T - 24) / 4); g.push('<path d="M' + hx + ' ' + py + ' l-7 12 h14 z" fill="#d6c9ac" fill-opacity=".55" stroke="' + pc[1] + '" stroke-width=".7" stroke-linejoin="round"/>'); }
     }
     // LED strip under the top
-    if (n('led')) { var lc = stat && stat.led ? STAT[stat.led][1] : (accent && accent !== 'led' ? '#9ca3af' : '#f59e0b'); g.push('<line x1="' + (ix + 2) + '" y1="' + (iTop + 2.5) + '" x2="' + (W - ix - 2) + '" y2="' + (iTop + 2.5) + '" stroke="' + lc + '" stroke-width="6" opacity=".3" stroke-linecap="round"/><line x1="' + (ix + 2) + '" y1="' + (iTop + 2.5) + '" x2="' + (W - ix - 2) + '" y2="' + (iTop + 2.5) + '" stroke="' + lc + '" stroke-width="2.2" stroke-linecap="round"/>'); }
-    // frame boards (drawn after the contents so the box reads clearly)
-    g.push(n('side') ? rect(0, 0, T, H, col('side', '#ffffff')) + rect(W - T, 0, T, H, col('side', '#ffffff')) : ghost(0, 0, T, H) + ghost(W - T, 0, T, H));
-    g.push(n('top') ? rect(T, 0, W - 2 * T, T, col('top', '#ffffff')) : ghost(T, 0, W - 2 * T, T));
-    g.push(n('bottom') ? rect(T, H - T, W - 2 * T, T, col('bottom', '#ffffff')) : ghost(T, H - T, W - 2 * T, T));
-    // doors on the front, see-through so the inside still shows
+    if (n('led')) { var lc = stat && stat.led ? STAT[stat.led][1] : (accent && accent !== 'led' ? '#9ca3af' : '#f59e0b'), ly = openTop + 1.5; g.push('<rect x="' + (T + 2) + '" y="' + (ly - 4) + '" width="' + (W - 2 * T - 4) + '" height="9" rx="4" fill="' + lc + '" opacity=".25"/><rect x="' + (T + 2) + '" y="' + (ly - 1) + '" width="' + (W - 2 * T - 4) + '" height="2.6" rx="1.3" fill="' + lc + '"/>'); }
+    // frame boards
+    var sideC = fillOf('side', 'f');
+    g.push(n('side') ? rect(0, yl, T, H - yl, sideC) + rect(W - T, yr, T, H - yr, sideC) : ghost(0, yl, T, H - yl) + ghost(W - T, yr, T, H - yr));
+    g.push(n('top') ? poly([[T, topAt(T)], [W - T, topAt(W - T)], [W - T, topAt(W - T) + T], [T, topAt(T) + T]], fillOf('top')) : '');
+    g.push(n('bottom') ? rect(T, H - T, W - 2 * T, T, fillOf('bottom')) : ghost(T, H - T, W - 2 * T, T));
+    // doors (hinged) and sliding doors, see-through so the inside still reads
     var ndo = n('door');
     for (var m = 0; m < ndo; m++) {
-      var dw = W / ndo, x0 = dw * m + 1, c = col('door', '#ffffff'), hx2 = m % 2 === 0 ? x0 + dw - 9 : x0 + 6;
-      g.push(rect(x0, 1, dw - 2, H - 2, c, ' fill-opacity="0.55"')); g.push('<rect x="' + hx2 + '" y="' + (H / 2 - 9) + '" width="3" height="18" rx="1.5" fill="' + c[1] + '"/>');
+      var dw = W / ndo, x0 = dw * m + 0.8, x1 = dw * (m + 1) - 0.8, c = fillOf('door', 'f'), hx2 = m % 2 === 0 ? x1 - 6 : x0 + 3;
+      g.push(poly([[x0, topAt(x0) + 0.8], [x1, topAt(x1) + 0.8], [x1, H - 0.8], [x0, H - 0.8]], c, ' fill-opacity=".62"')); g.push('<rect x="' + hx2 + '" y="' + (H / 2 - 9) + '" width="2.8" height="18" rx="1.4" fill="url(#' + id + 'm)" stroke="#5b6471" stroke-width=".4"/>');
     }
-    return '<svg viewBox="-3 -3 106 136" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">' + g.join('') + '</svg>';
+    var nsd = n('slidedoor');
+    for (var z = 0; z < nsd; z++) {
+      var sw = W / nsd + 6, sx = z * (W - sw) / Math.max(1, nsd - 1), c2 = fillOf('slidedoor', 'f'); if (nsd === 1) sx = 0;
+      g.push(poly([[sx, topAt(sx) + 1.5], [sx + sw, topAt(sx + sw) + 1.5], [sx + sw, H - 1.5], [sx, H - 1.5]], c2, ' fill-opacity="' + (z % 2 ? '.78' : '.55') + '"'));
+      g.push('<rect x="' + (z % 2 ? sx + 4 : sx + sw - 6.5) + '" y="' + (H / 2 - 12) + '" width="2.4" height="24" rx="1.2" fill="url(#' + id + 'm)" stroke="#5b6471" stroke-width=".4"/>');
+    }
+    if (nsd) g.push('<rect x="0" y="' + (topAt(W / 2) + 0.2) + '" width="' + W + '" height="1.6" fill="#7b8593"/><rect x="0" y="' + (H - 1.8) + '" width="' + W + '" height="1.6" fill="#7b8593"/>');
+    var px = num(o.px, 1), vbH = H + 12;
+    return '<svg viewBox="-5 -4 100 ' + vbH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" style="height:' + Math.round(vbH * px) + 'px">' + defs + '<ellipse cx="45" cy="' + (H + 2.5) + '" rx="48" ry="3.4" fill="#0b1b33" opacity=".18"/><g filter="url(#' + id + 's)"><g clip-path="url(#' + id + 'c)">' + g.join('') + '</g></g></svg>';
   }
-  // Small pictures for the choices (one component highlighted on a plain carcass, or a drawing for the extras).
+  // Pictures for the choices.
+  var METAL = '<linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset=".5" stop-color="#a3adba"/><stop offset="1" stop-color="#6b7684"/></linearGradient>';
   function iconSvg(k) {
-    if (COMP[k]) {
-      var comps = { side: 2, top: 1, bottom: 1, back: 1 }; comps[k] = k === 'shelf' ? 3 : (k === 'drawer' || k === 'drawerfront' || k === 'door') ? 2 : (comps[k] || 1);
-      return carcassSvg({ comps: comps, accent: k, mini: true });
+    var c0 = COMP[k];
+    if (c0 && c0.kind === 'panel' || k === 'drawer' || k === 'pole') {
+      var comps = { side: 2, top: 1, bottom: 1, back: 1 }; comps[k] = k === 'shelf' ? 3 : (k === 'drawer' || k === 'drawerfront' || k === 'door') ? 2 : (k === 'slidedoor' ? 2 : (comps[k] || 1));
+      return carcassSvg({ shape: 'low', comps: comps, accent: k, px: 0.9 });
     }
-    var s = '<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="' + C_NAVY + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">';
-    if (k === 'plinth') s += '<path d="M6 30 L30 40 L58 28 L58 34 L30 46 L6 36 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/><path d="M6 30 L30 18 L58 28 L30 40 Z" fill="#fff" opacity=".7"/><path d="M30 40 L30 46"/>';
-    else if (k === 'infill') s += '<path d="M10 40 L10 10 L20 6 L20 36 Z" fill="#e6edfb"/><path d="M20 36 L20 6 L54 14 L54 44 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/><path d="M20 36 L54 44"/>';
-    else if (k === 'cover') s += '<path d="M12 40 L12 8 L22 4 L22 36 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/><path d="M22 36 L22 4 L52 10 L52 42 Z" fill="#fff"/>';
-    else if (k === 'filler') s += '<path d="M26 42 L26 8 L32 6 L32 40 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/><path d="M8 38 L8 12 L24 8 L24 36 Z" fill="#fff"/><path d="M34 40 L34 10 L56 14 L56 42 Z" fill="#fff"/>';
-    else if (k === 'flooring') s += '<path d="M6 30 L30 18 L58 30 L34 44 Z" fill="#fde7c3" stroke="#92400e"/><path d="M18 24 L42 38 M30 18 L50 33 M12 28 L34 44" stroke="#92400e" stroke-width="1.2"/>';
-    else if (k === 'lighting') s += '<path d="M32 6 C22 6 18 14 22 21 C24 25 26 27 26 31 L38 31 C38 27 40 25 42 21 C46 14 42 6 32 6 Z" fill="#fde68a" stroke="#b45309"/><path d="M27 35 H37 M28 39 H36"/><path d="M32 1 V3 M12 10 L14 12 M52 10 L50 12" stroke="#b45309"/>';
-    else if (k === 'electrical') s += '<rect x="14" y="8" width="36" height="32" rx="6" fill="#e6edfb" stroke="' + C_BLUE + '"/><circle cx="26" cy="24" r="2.4" fill="' + C_NAVY + '"/><circle cx="38" cy="24" r="2.4" fill="' + C_NAVY + '"/><path d="M32 12 V16" /><path d="M32 32 V36"/>';
-    else s += '<path d="M8 20 L32 8 L56 20 L32 32 Z" fill="#fff"/><path d="M8 20 L8 36 L32 46 L32 32 Z" fill="#e6edfb"/><path d="M56 20 L56 36 L32 46 L32 32 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/>';
+    var s = '<svg viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke="' + C_NAVY + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><defs>' + METAL + '</defs>';
+    if (k === 'support') s += '<rect x="8" y="14" width="64" height="8" rx="4" fill="url(#mt)"/><path d="M22 22 V48 H42" fill="none" stroke="url(#mt)" stroke-width="7"/><circle cx="26" cy="50" r="3" fill="#475569"/>';
+    else if (k === 'hinge') s += '<rect x="14" y="10" width="24" height="44" rx="4" fill="url(#mt)"/><rect x="42" y="10" width="24" height="44" rx="4" fill="url(#mt)"/><rect x="34" y="8" width="12" height="48" rx="6" fill="#cbd5e1"/><circle cx="24" cy="20" r="2.2" fill="#334155"/><circle cx="24" cy="44" r="2.2" fill="#334155"/><circle cx="56" cy="20" r="2.2" fill="#334155"/><circle cx="56" cy="44" r="2.2" fill="#334155"/>';
+    else if (k === 'runner') s += '<rect x="6" y="22" width="68" height="9" rx="2" fill="url(#mt)"/><rect x="14" y="32" width="58" height="8" rx="2" fill="#cbd5e1"/><circle cx="20" cy="46" r="4" fill="#475569"/><circle cx="58" cy="46" r="4" fill="#475569"/>';
+    else if (k === 'handle') s += '<path d="M16 22 H64 A4 4 0 0 1 68 26 V30 A4 4 0 0 1 64 34 H16 A4 4 0 0 1 12 30 V26 A4 4 0 0 1 16 22Z" fill="url(#mt)"/><rect x="20" y="34" width="6" height="12" fill="#6b7684"/><rect x="54" y="34" width="6" height="12" fill="#6b7684"/>';
+    else if (k === 'led') s += '<rect x="6" y="26" width="68" height="11" rx="5" fill="#fde68a" stroke="#b45309"/><path d="M14 31.5 H66" stroke="#f59e0b" stroke-width="4"/><path d="M14 14 V20 M40 10 V18 M66 14 V20 M14 44 V50 M40 46 V54 M66 44 V50" stroke="#f59e0b" stroke-width="2.4"/>';
+    else if (k === 'transformer') s += '<rect x="14" y="14" width="40" height="30" rx="5" fill="#334155"/><rect x="20" y="20" width="14" height="6" rx="1" fill="#94a3b8" stroke="none"/><circle cx="46" cy="23" r="3" fill="#4ade80" stroke="none"/><path d="M54 29 C66 29 62 46 74 46" fill="none" stroke="#475569" stroke-width="3"/><path d="M24 44 V52 M44 44 V52" stroke="#475569"/>';
+    else if (k === 'sensor') s += '<circle cx="34" cy="32" r="16" fill="url(#mt)"/><circle cx="34" cy="32" r="6" fill="#1e293b"/><path d="M56 22 C62 28 62 36 56 42 M62 16 C72 26 72 38 62 48" fill="none" stroke="' + C_BLUE + '" stroke-width="2.6"/>';
+    else if (k === 'plinth') s += '<rect x="6" y="26" width="68" height="16" fill="url(#pb)"/><path d="M6 42 H74 V48 H6Z" fill="#d6cdb8"/><defs><linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f1"/><stop offset="1" stop-color="#e2dac8"/></linearGradient></defs>';
+    else if (k === 'infill') s += '<rect x="6" y="8" width="14" height="48" fill="#e6dfcf"/><rect x="22" y="8" width="26" height="48" fill="#bfdbfe" stroke="' + C_BLUE + '"/><rect x="50" y="8" width="24" height="48" fill="#e6dfcf"/>';
+    else if (k === 'cover') s += '<rect x="22" y="6" width="36" height="52" fill="#fbf8f1"/><rect x="12" y="6" width="10" height="52" fill="#bfdbfe" stroke="' + C_BLUE + '"/>';
+    else if (k === 'filler') s += '<rect x="6" y="8" width="26" height="48" fill="#e6dfcf"/><rect x="34" y="8" width="12" height="48" fill="#bfdbfe" stroke="' + C_BLUE + '"/><rect x="48" y="8" width="26" height="48" fill="#e6dfcf"/>';
+    else if (k === 'flooring') s += '<path d="M6 40 L30 22 H74 L50 40Z" fill="#fde7c3" stroke="#92400e"/><path d="M6 40 H50 V50 H6Z" fill="#e9c995" stroke="#92400e"/><path d="M26 28 L18 40 M42 28 L34 40 M58 28 L50 40" stroke="#92400e" stroke-width="1.2"/>';
+    else if (k === 'lighting') s += '<path d="M40 6 C28 6 24 16 28 24 C31 29 33 31 33 36 H47 C47 31 49 29 52 24 C56 16 52 6 40 6Z" fill="#fde68a" stroke="#b45309"/><path d="M34 41 H46 M35 46 H45" stroke="#475569"/>';
+    else if (k === 'electrical') s += '<rect x="16" y="8" width="48" height="48" rx="8" fill="#f1f5f9"/><circle cx="32" cy="32" r="3.4" fill="' + C_NAVY + '"/><circle cx="48" cy="32" r="3.4" fill="' + C_NAVY + '"/><path d="M40 16 V22 M40 42 V48"/>';
+    else s += '<path d="M10 26 L40 10 L70 26 L40 42Z" fill="#fff"/><path d="M10 26 V44 L40 58 V42Z" fill="#e6dfcf"/><path d="M70 26 V44 L40 58 V42Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/>';
+    return s + '</svg>';
+  }
+  function catIcon(k) {
+    var a = 'stroke="#061a33" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"', b = '#174E98';
+    var s = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" ' + a + '>';
+    if (k === 'panels') s += '<path d="M8 40 L32 50 L56 40 L32 30Z" fill="#e8e1d1"/><path d="M8 30 L32 40 L56 30 L32 20Z" fill="#fbf8f1"/><path d="M8 20 L32 30 L56 20 L32 10Z" fill="' + b + '" stroke="#061a33"/>';
+    else if (k === 'drawers') s += '<rect x="8" y="10" width="48" height="44" rx="3" fill="#fbf8f1"/><path d="M8 25 H56 M8 40 H56"/><rect x="24" y="15" width="16" height="4" rx="2" fill="' + b + '"/><rect x="24" y="30" width="16" height="4" rx="2" fill="' + b + '"/><rect x="24" y="45" width="16" height="4" rx="2" fill="' + b + '"/>';
+    else if (k === 'hanging') s += '<path d="M6 14 H58" stroke="' + b + '" stroke-width="4"/><path d="M20 14 V10 M20 14 L10 38 H30Z M44 14 L34 38 H54Z" fill="#fbf8f1"/><path d="M44 14 V10"/>';
+    else if (k === 'doors') s += '<rect x="10" y="6" width="44" height="54" rx="2" fill="#fbf8f1"/><path d="M32 6 V60"/><rect x="26" y="30" width="3" height="10" rx="1.5" fill="' + b + '"/><rect x="35" y="30" width="3" height="10" rx="1.5" fill="' + b + '"/>';
+    else if (k === 'hardware') s += '<rect x="8" y="10" width="20" height="44" rx="3" fill="#cbd5e1"/><rect x="36" y="10" width="20" height="44" rx="3" fill="#cbd5e1"/><rect x="26" y="8" width="12" height="48" rx="6" fill="' + b + '"/><circle cx="18" cy="22" r="2" fill="#061a33"/><circle cx="18" cy="42" r="2" fill="#061a33"/><circle cx="46" cy="22" r="2" fill="#061a33"/><circle cx="46" cy="42" r="2" fill="#061a33"/>';
+    else if (k === 'lighting') s += '<path d="M32 6 C20 6 16 18 21 26 C24 31 26 33 26 38 H38 C38 33 40 31 43 26 C48 18 44 6 32 6Z" fill="#fde68a" stroke="#b45309"/><path d="M27 43 H37 M28 49 H36"/><path d="M32 0 V2 M8 12 L10 14 M56 12 L54 14" stroke="#b45309"/>';
+    else s += '<path d="M6 36 L32 48 L58 36 L58 44 L32 58 L6 44Z" fill="#e8e1d1"/><path d="M6 36 L32 24 L58 36 L32 48Z" fill="#fbf8f1"/><path d="M14 18 L32 8 L50 18 L32 28Z" fill="' + b + '"/>';
     return s + '</svg>';
   }
   function projectCheckIcon() {
@@ -278,22 +339,22 @@
       '#fiqpc .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}',
       '#fiqpc .tab{border:2px solid #b9c9e8;background:#fff;color:' + C_NAVY + ';border-radius:999px;padding:7px 16px;font-weight:800}',
       '#fiqpc .tab.on{background:' + C_NAVY + ';border-color:' + C_NAVY + ';color:#fff}',
-      '#fiqpc .body{padding:14px 16px 40px;display:flex;flex-direction:column;gap:14px}',
-      '.fiqpc-sec{background:#fff;border:2px solid #dbe5f8;border-radius:16px;padding:14px}',
+      '#fiqpc .body{padding:22px 24px 60px;display:flex;flex-direction:column;gap:24px}',
+      '.fiqpc-sec{background:#fff;border:2px solid #dbe5f8;border-radius:18px;padding:24px}',
       '.fiqpc-sec h3{margin:0 0 10px;font-size:15px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:' + C_BLUE + '}',
       '.fiqpc-unithead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}',
       '.fiqpc-unithead input,.fiqpc-unithead select{font:inherit;font-weight:800;border:2px solid #b9c9e8;border-radius:8px;padding:6px 10px;color:' + C_NAVY + ';background:#fff;max-width:100%}',
       '.fiqpc-unithead input.nm{min-width:150px;flex:1;font-size:17px;width:auto}','.fiqpc-unithead select{width:auto!important;flex:0 0 auto}',
-      '.fiqpc-scene{display:flex;align-items:flex-end;gap:0;overflow-x:auto;padding:8px 4px 10px;background:linear-gradient(#f4f7fc,#e8eefb);border-radius:12px;min-height:150px}',
+      '.fiqpc-scene{display:flex;align-items:flex-end;gap:0;overflow-x:auto;padding:26px 16px 14px;background:linear-gradient(#f7f9fd,#e3eaf8);border-radius:16px;min-height:180px}',
       '.fiqpc-car{flex:0 0 auto;cursor:pointer;border:3px solid transparent;border-radius:12px;padding:2px 0 0;margin:0 -1px;position:relative;background:transparent;text-align:center}',
-      '.fiqpc-car svg{display:block;height:var(--ch,240px);width:auto}',
+      '.fiqpc-car svg{display:block;width:auto;margin:0 auto}',
       '.fiqpc-car.sel{border-color:' + C_BLUE + ';background:rgba(23,78,152,.08)}',
       '.fiqpc-car .no{display:block;font-size:16px;font-weight:900;color:' + C_NAVY + ';margin:4px 0 2px}',
       '.fiqpc-add{flex:0 0 auto;align-self:center;border:3px dashed #8fa8df;border-radius:12px;background:#fff;color:' + C_BLUE + ';font-weight:900;padding:18px 14px;min-width:92px;font-size:15px}',
-      '.fiqpc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}',
+      '.fiqpc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:14px}',
       '.fiqpc-tile{border:2px solid #b9c9e8;border-radius:14px;background:#fff;padding:6px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}',
       '.fiqpc-tile.has{border-color:' + C_BLUE + ';background:#f1f6ff}',
-      '.fiqpc-tile svg{width:auto;height:96px}',
+      '.fiqpc-tile svg{width:auto;max-width:100%;height:120px!important}','.fiqpc-ex svg{height:90px!important;width:auto!important;max-width:100%}','.fiqpc-sec .fiqpc-scene{gap:14px}','.fiqpc-sec .fiqpc-car{margin:0}','.fiqpc-tile{padding:12px 10px 14px;gap:6px}',
       '.fiqpc-tile b{font-size:14px}',
       '.fiqpc-step{display:flex;align-items:center;gap:6px;margin-top:2px}',
       '.fiqpc-step button{width:42px;height:42px;border-radius:10px;border:2px solid ' + C_NAVY + ';background:#fff;font-size:24px;font-weight:900;line-height:1;color:' + C_NAVY + ';padding:0}',
@@ -308,6 +369,14 @@
       '.fiqpc-ex svg{width:100%;height:70px}.fiqpc-ex b{font-size:15px}',
       '.fiqpc-ex .ans{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}',
       '.fiqpc-ex input.note{width:100%;font:inherit;font-size:13px;border:2px solid #b9c9e8;border-radius:8px;padding:4px 8px}',
+      '.fiqpc-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin:22px 0 6px}',
+      '.fiqpc-cat{border:3px solid #cbd7ee;background:#fff;border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#061a33}',
+      '.fiqpc-cat svg{width:62px;height:62px}.fiqpc-cat b{font-size:13px;letter-spacing:.06em}',
+      '.fiqpc-cat.on{background:#174E98;border-color:#174E98;color:#fff}.fiqpc-cat.on svg{background:#fff;border-radius:12px}',
+      '.fiqpc-shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:16px}',
+      '.fiqpc-shape{border:3px solid #cbd7ee;border-radius:18px;background:#fff;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;color:#061a33;min-height:300px}',
+      '.fiqpc-shape:hover{border-color:#174E98;background:#f1f6ff}.fiqpc-shape b{font-size:17px}.fiqpc-shape small{font-weight:700;color:#475f86}',
+      '.fiqpc-sub{font-weight:700;color:#475f86;font-size:14px;margin:4px 0 0}',
       '.fiqpc-empty{padding:26px;text-align:center;color:#475f86;font-weight:700}',
       '.fiqpc-sum{display:flex;gap:8px;flex-wrap:wrap}',
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
@@ -324,7 +393,7 @@
       '.fiqpc-stage .fiqpc-car .no{display:none}.fiqpc-stage .fiqpc-car{text-align:center}',
       '.fiqpc-side{flex:0 1 280px;min-width:230px;background:#101f38;border:2px solid #1d3a66;border-radius:14px;padding:6px}',
       '.fiqpc-side .sr{display:grid;grid-template-columns:34px 1fr auto 26px;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid #1d3a66}.fiqpc-side .sr:last-child{border:0}',
-      '.fiqpc-side .sr svg{width:34px;height:38px}.fiqpc-side .sr b{font-size:14px;color:#fff}.fiqpc-side .sr .n{font-weight:900;font-size:14px}',
+      '.fiqpc-side .sr svg{width:34px!important;height:38px!important}.fiqpc-side .sr b{font-size:14px;color:#fff}.fiqpc-side .sr .n{font-weight:900;font-size:14px}',
       '.fiqpc-side .sr .n.ok{color:#4ade80}.fiqpc-side .sr .n.check{color:#fbbf24}.fiqpc-side .sr .n.missing{color:#f87171}.fiqpc-side .sr .n.info,.fiqpc-side .sr .n.none{color:#9db4d8}',
       '.fiqpc-side .sr .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}',
       '.fiqpc-side .sr .ic.ok{background:#15803d}.fiqpc-side .sr .ic.check{background:#d97706}.fiqpc-side .sr .ic.missing{background:#b91c1c}.fiqpc-side .sr .ic.info{background:#2563eb}.fiqpc-side .sr .ic.none{background:#64748b}',
@@ -355,7 +424,7 @@
   }
 
   // ---------- The Project Check window ----------
-  var ui = { jobId: null, roomId: null, unitId: null, carId: null, addingRoom: false, from: 'design' };
+  var ui = { jobId: null, roomId: null, unitId: null, carId: null, addingRoom: false, from: 'design', cat: 'panels', pickShape: null };
   var root = null, saveTimer = null;
   function ro() { return !canWrite(); }
   function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
@@ -363,7 +432,7 @@
   function curJob() { return jobById(ui.jobId); }
   function openQuestions(p) {
     var n = 0; rooms(p).concat(rooms(p).length ? [] : [{ id: null }]).forEach(function (r) {
-      if (!unitsOfRoom(p, r.id).length) return;
+      if (!unitsOfRoom(p, r.id).some(function (u) { return u.carcasses.length; })) return;
       EXTRAS.forEach(function (e) { if (e.ask && !extraOf(p, r.id, e.k)) n++; });
     }); return n;
   }
@@ -377,12 +446,12 @@
   }
   function openPC(jobId, roomId, cabinetId, from) {
     var s = st(), p = jobById(jobId || (s && s.currentProject)); if (!p) return;
-    ui.jobId = p.id; ui.from = from || 'design'; ui.addingRoom = false;
+    ui.jobId = p.id; ui.from = from || 'design'; ui.addingRoom = false; ui.pickShape = null; ui.cat = 'panels';
     var cab = cabs(p).find(function (c) { return c.id === (cabinetId || (s && s.currentCabinet)); });
     ui.roomId = roomId !== undefined ? roomId : (cab ? (cab.roomId || null) : null);
     var rl = roomList(p); if (!rl.some(function (r) { return r.id === ui.roomId; })) ui.roomId = rl[0].id;
     ui.cabinetId = cab ? cab.id : null;
-    var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length ? us[0].carcasses[0].id : null;
+    var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length && us[0].carcasses.length ? us[0].carcasses[0].id : null;
     ensureRoot().classList.add('open'); renderPC();
   }
   function closePC() { if (root) root.classList.remove('open'); saveNow(); lastSig = ''; setTimeout(refreshAll, 50); }
@@ -391,38 +460,39 @@
     var c = COMP[k], has = n > 0, lim = c.max || 6;
     return '<div class="fiqpc-tile' + (has ? ' has' : '') + '">' + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
   }
-  function unitHtml(p, u, dis) {
-    var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0];
-    var kind = KINDS[u.kind] || KINDS.wardrobe, sel = u.id === ui.unitId;
-    var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
-    var kindOpts = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + esc(KINDS[k].l) + '</option>'; }).join('');
-    var scene = u.carcasses.map(function (c, i) {
-      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="--ch:230px">' + carcassSvg({ comps: c.comps }) + '<span class="no">Carcass ' + (i + 1) + '</span></button>';
-    }).join('') + (dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Carcass</button>');
-    var picker = '';
-    if (sel && car) {
-      var idx = u.carcasses.indexOf(car) + 1;
-      picker = '<div style="margin-top:12px"><div class="fiqpc-unithead"><b style="font-size:20px">Carcass ' + idx + '</b></div>' +
-        '<div class="fiqpc-unithead">' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
-        '<div class="fiqpc-pick">' + COMPS.map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div></div>';
-    }
-    return '<section class="fiqpc-sec"><div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div><div class="fiqpc-scene" data-sel-unit="' + u.id + '">' + scene + '</div>' + picker + '</section>';
-  }
-  function extrasHtml(p, dis) {
-    var tiles = EXTRAS.map(function (e) {
-      var x = extraOf(p, ui.roomId, e.k), cls = !x ? (e.ask ? ' open' : '') : (x.state === 'yes' ? ' yes' : ' no');
-      var body;
+  function extraTilesHtml(p, dis) {
+    return EXTRAS.map(function (e) {
+      var x = extraOf(p, ui.roomId, e.k), cls = !x ? (e.ask ? ' open' : '') : (x.state === 'yes' ? ' yes' : ' no'), body;
       if (x && x.state === 'yes') body = '<div class="fiqpc-step"><button type="button" data-a="exq" data-k="' + e.k + '" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + Math.max(1, num(x.qty, 1)) + '</output><button type="button" class="p" data-a="exq" data-k="' + e.k + '" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div>' + (e.kind === 'note' ? '<input class="note" data-a="exnote" data-k="' + e.k + '" value="' + esc(x.note || '') + '" placeholder="Note, e.g. 12 m of 2.5 mm cable"' + (dis ? ' disabled' : '') + '>' : '') + '<div class="ans"><button type="button" class="fiqpc-btn sm" data-a="exno" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Not required</button><button type="button" class="fiqpc-btn sm" data-a="exclear" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Undo</button></div>';
       else if (x && x.state === 'no') body = '<div class="ans"><span style="font-weight:800;color:#475f86">✓ Not required</span><button type="button" class="fiqpc-btn sm" data-a="exclear" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Change</button></div>';
       else body = '<div class="ans"><button type="button" class="fiqpc-btn sm pri" data-a="exyes" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Needed</button><button type="button" class="fiqpc-btn sm" data-a="exno" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Not required</button></div>';
       return '<div class="fiqpc-ex' + cls + '">' + iconSvg(e.k) + '<b>' + esc(e.l) + '</b>' + body + '</div>';
     }).join('');
-    return '<section class="fiqpc-sec"><h3>Around the furniture</h3><div class="fiqpc-ask">' + tiles + '</div></section>';
+  }
+  function shapePickerHtml(u) {
+    return '<div style="margin-top:22px"><h3 style="margin:0 0 4px;font-size:16px;font-weight:900;color:' + C_BLUE + '">WHICH CARCASS?</h3><div class="fiqpc-sub">Pick the starting shape. You can add the parts afterwards.</div><div class="fiqpc-shapes">' + ['tall', 'low', 'sloped'].map(function (k) { var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shape" data-a="shape" data-s="' + k + '" data-u="' + u.id + '">' + carcassSvg({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1 }, px: 0.62 }) + '<b>' + esc(sh.l) + '</b><small>' + esc(sh.sub) + '</small></button>'; }).join('') + '</div></div>';
+  }
+  function unitHtml(p, u, dis) {
+    var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
+    var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
+    var scene = u.carcasses.map(function (c, i) {
+      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '">' + carcassSvg({ shape: c.shape, comps: c.comps, px: 1 }) + '<span class="no">Carcass ' + (i + 1) + '</span></button>';
+    }).join('') + (dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Add carcass</button>');
+    var head = '<div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div>';
+    var picker = (!dis && (ui.pickShape === u.id || !u.carcasses.length)) ? shapePickerHtml(u) : '', detail = '';
+    if (sel && car) {
+      var idx = u.carcasses.indexOf(car) + 1, cat = ui.cat || 'panels', ci = CATS.find(function (c) { return c.k === cat; }) || CATS[0];
+      detail = '<div style="margin-top:26px"><div class="fiqpc-unithead"><b style="font-size:22px">Carcass ' + idx + '</b>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
+        '<div class="fiqpc-cats">' + CATS.map(function (c) { return '<button type="button" class="fiqpc-cat' + (c.k === cat ? ' on' : '') + '" data-a="cat" data-c="' + c.k + '">' + catIcon(c.k) + '<b>' + c.l + '</b></button>'; }).join('') + '</div>' +
+        '<div class="fiqpc-sub">' + esc(ci.t) + (cat === 'accessories' ? ' · for the whole room' : '') + '</div>' +
+        (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat; }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div>') + '</div>';
+    }
+    return '<section class="fiqpc-sec">' + head + '<div class="fiqpc-scene">' + scene + '</div>' + picker + detail + '</section>';
   }
   function summaryHtml(p) {
     var d = peek(p), tot = {}, cars = 0, units = 0; if (d) d.units.forEach(function (u) { units++; cars += u.carcasses.length; var e = expectedOf(u); Object.keys(e).forEach(function (k) { tot[k] = (tot[k] || 0) + e[k]; }); });
     if (!units) return '';
-    return '<div class="fiqpc-sum"><span class="fiqpc-pill">Whole job <i>' + units + ' unit' + (units === 1 ? '' : 's') + ' · ' + cars + ' carcass' + (cars === 1 ? '' : 'es') + '</i></span>' + COMPS.filter(function (c) { return tot[c.k]; }).map(function (c) { return '<span class="fiqpc-pill">' + esc(c.l) + ' <i>' + tot[c.k] + '</i></span>'; }).join('') + '</div>';
+    return '<div class="fiqpc-sum"><span class="fiqpc-pill">Whole job <i>' + units + ' unit' + (units === 1 ? '' : 's') + '</i></span><span class="fiqpc-pill">Carcasses <i>' + cars + '</i></span>' + COMPS.filter(function (c) { return tot[c.k]; }).map(function (c) { return '<span class="fiqpc-pill">' + esc(c.l) + ' <i>' + tot[c.k] + '</i></span>'; }).join('') + '</div>';
   }
   function renderPC() {
     var p = curJob(); if (!root || !p) return;
@@ -430,12 +500,12 @@
     var rl = roomList(p), us = unitsOfRoom(p, ui.roomId), q = openQuestions(p);
     var tabs = rl.map(function (r) { return '<button type="button" class="tab' + (r.id === ui.roomId ? ' on' : '') + '" data-a="room" data-r="' + (r.id === null ? '' : esc(r.id)) + '">' + esc(r.name) + '</button>'; }).join('') +
       (dis ? '' : (ui.addingRoom ? '<span style="display:inline-flex;gap:6px"><input id="fiqpcNewRoom" placeholder="Room name" style="font:inherit;border:2px solid #b9c9e8;border-radius:999px;padding:6px 12px"><button type="button" class="fiqpc-btn sm pri" data-a="roomsave">Add</button></span>' : '<button type="button" class="tab" data-a="roomadd">+ Room</button>'));
-    var kindsRow = dis ? '' : '<section class="fiqpc-sec" style="text-align:center"><button type="button" class="fiqpc-btn pri" data-a="addunit" data-k="wardrobe" style="font-size:17px;padding:12px 22px">+ Add ' + (us.length ? 'more furniture' : 'furniture') + ' to ' + esc(roomName(p, ui.roomId)) + '</button></section>';
+    var addUnit = dis ? '' : '<section class="fiqpc-sec" style="text-align:center"><button type="button" class="fiqpc-btn pri" data-a="addunit" style="font-size:17px;padding:12px 22px">+ Add ' + (us.length ? 'more furniture' : 'furniture') + ' to ' + esc(roomName(p, ui.roomId)) + '</button></section>';
     root.innerHTML = '<div class="win"><div class="bar"><button type="button" class="fiqpc-btn" data-a="close">← ' + (ui.from === 'panelcheck' ? 'Back to Panel Check' : 'Back to drawing') + '</button><h2>PROJECT CHECK<small>' + esc(jobTitle(p)) + '</small></h2>' + (q ? '<span class="fiqpc-pill" style="border-color:#f59e0b;background:#fffbeb">' + q + ' question' + (q === 1 ? '' : 's') + ' open</span>' : '') + '<button type="button" class="fiqpc-btn pri" data-a="close">Done</button></div>' +
       '<div class="tabs">' + tabs + '</div><div class="body">' + (dis ? '<div class="fiqpc-sec">View only. You do not have permission to change this job.</div>' : '') +
       summaryHtml(p) +
-      (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet. Add the furniture below, then add its carcasses.</div>') +
-      kindsRow + (us.length ? extrasHtml(p, dis) : '') + '</div></div>';
+      (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet.</div>') +
+      addUnit + '</div></div>';
     var w = root.querySelector('.win'); if (w) w.scrollTop = top;
   }
 
@@ -443,9 +513,11 @@
     var t = e.target.closest && e.target.closest('[data-a]'); if (!t || !root.contains(t)) return;
     var a = t.getAttribute('data-a'), p = curJob(); if (!p) return;
     if (a === 'close') { e.preventDefault(); closePC(); return; }
-    if (a === 'room') { ui.roomId = t.getAttribute('data-r') || null; var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length ? us[0].carcasses[0].id : null; ui.addingRoom = false; renderPC(); return; }
+    if (a === 'room') { ui.roomId = t.getAttribute('data-r') || null; var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length && us[0].carcasses.length ? us[0].carcasses[0].id : null; ui.addingRoom = false; ui.pickShape = null; renderPC(); return; }
     if (a === 'roomadd') { ui.addingRoom = true; renderPC(); var inp = root.querySelector('#fiqpcNewRoom'); if (inp) inp.focus(); return; }
-    if (a === 'selcar') { ui.unitId = t.getAttribute('data-u'); ui.carId = t.getAttribute('data-c'); renderPC(); return; }
+    if (a === 'selcar') { ui.unitId = t.getAttribute('data-u'); ui.carId = t.getAttribute('data-c'); ui.pickShape = null; renderPC(); return; }
+    if (a === 'cat') { ui.cat = t.getAttribute('data-c'); renderPC(); return; }
+    if (a === 'addcar') { ui.unitId = t.getAttribute('data-u'); ui.pickShape = ui.unitId; renderPC(); return; }
     if (ro()) return;
     var d = data(p), u = d.units.find(function (x) { return x.id === (t.getAttribute('data-u') || ui.unitId); }) || null;
     var car = u && (u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0]);
@@ -453,13 +525,12 @@
     if (a === 'roomsave') {
       var inp2 = root.querySelector('#fiqpcNewRoom'), nm = inp2 ? inp2.value.trim() : ''; if (!nm) return;
       if (!Array.isArray(p.rooms)) p.rooms = []; var r = { id: nid('room'), name: nm }; p.rooms.push(r); ui.roomId = r.id; ui.unitId = null; ui.carId = null; ui.addingRoom = false;
-    } else if (a === 'addunit') { var nu = newUnit(p, ui.roomId, ui.cabinetId && (cabs(p).find(function (c) { return c.id === ui.cabinetId; }) || {}).roomId === ui.roomId ? ui.cabinetId : null, k); ui.unitId = nu.id; ui.carId = nu.carcasses[0].id; }
-    else if (a === 'delunit' && u) { d.units = d.units.filter(function (x) { return x !== u; }); var rest = unitsOfRoom(p, ui.roomId); ui.unitId = rest.length ? rest[0].id : null; ui.carId = rest.length ? rest[0].carcasses[0].id : null; }
-    else if (a === 'addcar' && u) { var nc = newCarcass(u, u.carcasses[u.carcasses.length - 1]); u.carcasses.push(nc); ui.unitId = u.id; ui.carId = nc.id; }
+    } else if (a === 'addunit') { var nu = newUnit(p, ui.roomId, ui.cabinetId && (cabs(p).find(function (c) { return c.id === ui.cabinetId; }) || {}).roomId === ui.roomId ? ui.cabinetId : null); ui.unitId = nu.id; ui.carId = null; ui.pickShape = nu.id; }
+    else if (a === 'shape' && u) { var nc = newCarcass(u, null, t.getAttribute('data-s')); u.carcasses.push(nc); ui.unitId = u.id; ui.carId = nc.id; ui.pickShape = null; }
+    else if (a === 'delunit' && u) { d.units = d.units.filter(function (x) { return x !== u; }); var rest = unitsOfRoom(p, ui.roomId); ui.unitId = rest.length ? rest[0].id : null; ui.carId = rest.length && rest[0].carcasses.length ? rest[0].carcasses[0].id : null; ui.pickShape = null; }
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
     else if (a === 'applyall' && u && car) { u.carcasses.forEach(function (c) { if (c !== car) { c.comps = JSON.parse(JSON.stringify(car.comps)); } }); }
-    else if (a === 'width' && car) car.w = num(t.getAttribute('data-w'), car.w);
     else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], nv = Math.max(0, Math.min(c0.max || 6, Math.floor(num(car.comps[k])) + num(t.getAttribute('data-d')))); car.comps[k] = nv; }
     else if (a === 'exyes' || a === 'exno' || a === 'exclear' || a === 'exq' || a === 'exnote') {
       var rk = ui.roomId || '_', ex = d.extras[rk] = d.extras[rk] || {};
@@ -472,7 +543,6 @@
     var t = e.target, a = t.getAttribute && t.getAttribute('data-a'); if (!a || ro()) return; var p = curJob(); if (!p) return; var d = data(p);
     var u = d.units.find(function (x) { return x.id === t.getAttribute('data-u'); }), k = t.getAttribute('data-k');
     if (a === 'uname' && u) u.name = t.value.trim() || u.name;
-    else if (a === 'ukind' && u) u.kind = t.value;
     else if (a === 'ucab' && u) u.cabinetId = t.value || null;
     else if (a === 'exnote') { var rk = ui.roomId || '_'; if (d.extras[rk] && d.extras[rk][k]) d.extras[rk][k].note = t.value.trim(); }
     else return;
@@ -510,8 +580,8 @@
         scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
           num++; var w = worst(cs[i]), on = sel && sel.c === c.id;
           if (on) { side = carRows(u, c, cs[i]); selTitle = u.name + ' · Carcass ' + (i + 1); }
-          thumbs += '<button type="button" class="fiqpc-th' + (on ? ' on' : '') + ' ' + w + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '</button>';
-          return '<div class="fiqpc-car' + (on ? ' sel' : '') + '" style="--ch:200px" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '</div>';
+          thumbs += '<button type="button" class="fiqpc-th' + (on ? ' on' : '') + ' ' + w + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ shape: c.shape, comps: c.comps, stat: cs[i], px: 0.3 }) + '</button>';
+          return '<div class="fiqpc-car' + (on ? ' sel' : '') + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ shape: c.shape, comps: c.comps, stat: cs[i], px: 0.72 }) + '</div>';
         }).join('') + '</div></div>';
       });
       var oth = Object.keys(cmp.other), rowsHtml = side ? '<div style="display:flex;gap:8px;align-items:center;padding:4px 6px"><b style="color:#fff;flex:1">' + esc(selTitle) + '</b><button type="button" class="fiqpc-btn sm" data-pc-sel="" data-pc-r="' + esc(rk) + '">Show all</button></div>' + (side.length ? side.map(sideRow).join('') : '<div class="nt" style="padding:8px">Nothing added to this carcass yet.</div>') : cmp.rows.map(sideRow).join('') + ex.map(sideRow).join('');
