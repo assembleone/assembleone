@@ -53,11 +53,11 @@
   var EXTRA = {}; EXTRAS.forEach(function (c) { EXTRA[c.k] = c; });
 
   var KINDS = {
-    wardrobe: { l: 'Wardrobe',    h: 2400, w: 800, d: 0.55, defaults: { shelf: 4, pole: 1 } },
-    kbase:    { l: 'Kitchen base',h: 720,  w: 600, d: 0.62, defaults: { shelf: 1, door: 1 } },
-    kwall:    { l: 'Kitchen wall',h: 720,  w: 600, d: 0.35, defaults: { shelf: 1, door: 1 } },
-    ktall:    { l: 'Tall unit',   h: 2200, w: 600, d: 0.62, defaults: { shelf: 4, door: 2 } },
-    utility:  { l: 'Utility / other', h: 2000, w: 600, d: 0.55, defaults: { shelf: 2 } }
+    wardrobe: { l: 'Wardrobe',    h: 2400, w: 800, d: 0.55, defaults: {} },
+    kbase:    { l: 'Kitchen base',h: 720,  w: 600, d: 0.62, defaults: {} },
+    kwall:    { l: 'Kitchen wall',h: 720,  w: 600, d: 0.35, defaults: {} },
+    ktall:    { l: 'Tall unit',   h: 2200, w: 600, d: 0.62, defaults: {} },
+    utility:  { l: 'Utility / other', h: 2000, w: 600, d: 0.55, defaults: {} }
   };
   var WIDTHS = [300, 400, 450, 500, 600, 800, 900, 1000, 1200];
 
@@ -187,78 +187,59 @@
     });
   }
 
-  // ---------- Pictures: an isometric 3D carcass drawn from its components ----------
+  // ---------- Pictures: a plain front-on box; panels appear as you add them ----------
   var C_NAVY = '#061a33', C_BLUE = '#174E98', C_GREEN = '#2f7d16';
-  var STAT = { ok: ['#bbf7d0', '#15803d'], check: ['#fde68a', '#b45309'], missing: ['#fecaca', '#b91c1c'] };
-  // opts: w (mm), h (mm), d (depth ratio), comps {k:n}, stat {k:'ok'|'check'|'missing'}, accent (component key to highlight), mini
+  var STAT = { ok: ['#86efac', '#15803d'], check: ['#fcd34d', '#b45309'], missing: ['#fca5a5', '#b91c1c'] };
+  // opts: comps {k:n}, stat {k:'ok'|'check'|'missing'}, accent (component key to highlight, others greyed), mini
   function carcassSvg(o) {
     var comps = o.comps || {}, stat = o.stat || null, accent = o.accent || null;
-    var W = Math.max(0.25, num(o.w, 600) / 600), H = Math.max(0.3, num(o.h, 2000) / 1200), D = num(o.d, 0.55) * 1.0;
-    var c30 = 0.866, s30 = 0.5;
-    function P(x, y, z) { return [(x - z) * c30, (x + z) * s30 - y]; }
-    // bounding box of the outer cuboid to fit the picture
-    var corners = [P(0, 0, 0), P(W, 0, 0), P(0, 0, D), P(W, 0, D), P(0, H, 0), P(W, H, 0), P(0, H, D), P(W, H, D)];
-    var minX = Math.min.apply(null, corners.map(function (c) { return c[0]; })), maxX = Math.max.apply(null, corners.map(function (c) { return c[0]; }));
-    var minY = Math.min.apply(null, corners.map(function (c) { return c[1]; })), maxY = Math.max.apply(null, corners.map(function (c) { return c[1]; }));
-    var pad = 0.08, bw = maxX - minX + pad * 2, bh = maxY - minY + pad * 2;
-    var vb = (minX - pad).toFixed(3) + ' ' + (minY - pad).toFixed(3) + ' ' + bw.toFixed(3) + ' ' + bh.toFixed(3);
-    var sw = (Math.max(bw, bh) / (o.mini ? 38 : 70)).toFixed(4);
-    function pts(a) { return a.map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3); }).join(' '); }
-    function col(k, base) { var s = stat && stat[k]; if (s && STAT[s]) return STAT[s]; if (accent === k) return ['#bfdbfe', C_BLUE]; return base; }
-    function poly(a, fill, stroke, extra) { return '<polygon points="' + pts(a) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"' + (extra || '') + '/>'; }
-    function line(a, b, stroke, w, extra) { var p1 = a, p2 = b; return '<line x1="' + p1[0].toFixed(3) + '" y1="' + p1[1].toFixed(3) + '" x2="' + p2[0].toFixed(3) + '" y2="' + p2[1].toFixed(3) + '" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round"' + (extra || '') + '/>'; }
-    var T = 0.035; // board thickness in picture units
-    var n = function (k) { return Math.max(0, Math.floor(num(comps[k]))); };
+    var W = 100, H = 130, T = 6, n = function (k) { return Math.max(0, Math.floor(num(comps[k]))); };
     var g = [];
-    var back = col('back', ['#dbe5f8', C_NAVY]), side = col('side', ['#e6edfb', C_NAVY]), bot = col('bottom', ['#eef3fd', C_NAVY]), topc = col('top', ['#f6f8fe', C_NAVY]);
-    var dashed = ' stroke-dasharray="' + (Number(sw) * 2).toFixed(3) + ' ' + (Number(sw) * 2).toFixed(3) + '" opacity="0.55"';
-    // back panel (plane z = 0)
-    g.push(poly([P(0, 0, 0), P(W, 0, 0), P(W, H, 0), P(0, H, 0)], n('back') || accent === 'back' ? back[0] : '#f8fafc', n('back') || accent === 'back' ? back[1] : '#94a3b8', n('back') ? '' : dashed));
-    // left side, inside face (plane x = 0)
-    g.push(poly([P(0, 0, 0), P(0, 0, D), P(0, H, D), P(0, H, 0)], n('side') ? side[0] : '#f1f5f9', n('side') ? side[1] : '#94a3b8', n('side') ? '' : dashed));
-    // bottom inside (plane y = T)
-    g.push(poly([P(0, T, 0), P(W, T, 0), P(W, T, D), P(0, T, D)], n('bottom') ? bot[0] : '#f1f5f9', n('bottom') ? bot[1] : '#94a3b8', n('bottom') ? '' : dashed));
-    // dividers (vertical boards)
-    var nd = n('divider');
-    for (var i = 1; i <= nd; i++) { var x = W * i / (nd + 1); var dc = col('divider', ['#e6edfb', C_NAVY]); g.push(poly([P(x, T, 0), P(x, T, D), P(x, H - T, D), P(x, H - T, 0)], dc[0], dc[1])); }
-    // drawers occupy the bottom; shelves share what is left above
-    var nDr = Math.max(n('drawer'), n('drawerfront')), drH = nDr ? Math.min(0.6 * H, nDr * 0.16 * H) : 0, one = nDr ? drH / nDr : 0;
-    var shelfTop = H - T, shelfBot = T + drH, ns = n('shelf');
-    for (var s = 1; s <= ns; s++) {
-      var y = shelfBot + (shelfTop - shelfBot) * s / (ns + 1), sc = col('shelf', ['#ffffff', C_NAVY]);
-      g.push(poly([P(0, y, 0.02), P(W, y, 0.02), P(W, y, D - 0.01), P(0, y, D - 0.01)], sc[0], sc[1]));
-      g.push(poly([P(0, y - T, D - 0.01), P(W, y - T, D - 0.01), P(W, y, D - 0.01), P(0, y, D - 0.01)], sc[1] === C_NAVY ? '#d5e0f6' : sc[0], sc[1]));
-    }
-    // hanging pole(s)
-    var np = n('pole');
-    for (var q = 0; q < np; q++) { var py = (shelfTop - 0.14 * H) - q * 0.0, pc = stat && stat.pole ? STAT[stat.pole][1] : (accent === 'pole' ? C_BLUE : '#64748b'); g.push(line(P(0.02, py, D * 0.5), P(W - 0.02, py, D * 0.5), pc, (Number(sw) * 3.2).toFixed(3))); g.push(line(P(0.02, py + 0.05, D * 0.5), P(0.02, py, D * 0.5), pc, sw)); g.push(line(P(W - 0.02, py + 0.05, D * 0.5), P(W - 0.02, py, D * 0.5), pc, sw)); }
-    // LED strip along the front of the top
-    if (n('led')) { var lc = stat && stat.led ? STAT[stat.led][1] : '#f59e0b'; g.push(line(P(0.03, H - T - 0.02, D - 0.03), P(W - 0.03, H - T - 0.02, D - 0.03), lc, (Number(sw) * 7).toFixed(3), ' opacity="0.28"')); g.push(line(P(0.03, H - T - 0.02, D - 0.03), P(W - 0.03, H - T - 0.02, D - 0.03), lc, (Number(sw) * 2.4).toFixed(3))); }
-    // drawer boxes and fronts (stacked at the bottom, on the front plane z = D)
+    function col(k, fill) { var s = stat && stat[k]; if (s && STAT[s]) return STAT[s]; if (accent) return accent === k ? ['#93c5fd', C_BLUE] : ['#e5e7eb', '#9ca3af']; return [fill, C_NAVY]; }
+    function rect(x, y, w, h, c, extra) { return '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="1.4" stroke-linejoin="round"' + (extra || '') + '/>'; }
+    function ghost(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="#b6c2d6" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
+    // back
+    g.push(n('back') ? rect(0, 0, W, H, col('back', '#e4ecfa')) : rect(0, 0, W, H, ['#f8fafc', '#e2e8f0']));
+    // inside space
+    var ix = T, iw = W - 2 * T, iTop = T, iBot = H - T;
+    // dividers
+    var nd = n('divider'); for (var i = 1; i <= nd; i++) { var x = ix + iw * i / (nd + 1) - 2; g.push(rect(x, iTop, 4, iBot - iTop, col('divider', '#ffffff'))); }
+    // drawers stack at the bottom
+    var nDr = Math.max(n('drawer'), n('drawerfront')), drH = nDr ? Math.min(0.62 * (iBot - iTop), nDr * 19) : 0, one = nDr ? drH / nDr : 0, dTop = iBot - drH;
     for (var r = 0; r < nDr; r++) {
-      var y0 = T + r * one + 0.012, y1 = T + (r + 1) * one - 0.012;
-      var hasF = r < n('drawerfront'), hasB = r < n('drawer');
-      if (hasB) { var bc = col('drawer', ['#e0e7ff', C_BLUE]); g.push(poly([P(0.04, y0, D - 0.05), P(W - 0.04, y0, D - 0.05), P(W - 0.04, y1 - 0.02, D - 0.05), P(0.04, y1 - 0.02, D - 0.05)], bc[0], bc[1])); }
-      if (hasF) { var fc = col('drawerfront', ['#ffffff', C_NAVY]); g.push(poly([P(0.005, y0, D + 0.01), P(W - 0.005, y0, D + 0.01), P(W - 0.005, y1, D + 0.01), P(0.005, y1, D + 0.01)], fc[0], fc[1])); g.push(line(P(W * 0.4, y1 - one * 0.3, D + 0.012), P(W * 0.6, y1 - one * 0.3, D + 0.012), fc[1], (Number(sw) * 2.4).toFixed(3))); }
+      var y0 = dTop + r * one + 1.2, hh = one - 2.4;
+      if (r < n('drawer')) g.push(rect(ix + 3, y0 + 1.5, iw - 6, hh - 3, col('drawer', '#c7d7f5')));
+      if (r < n('drawerfront')) { var fc = col('drawerfront', '#ffffff'); g.push(rect(ix + 0.8, y0, iw - 1.6, hh, fc)); g.push('<rect x="' + (W / 2 - 9) + '" y="' + (y0 + hh / 2 - 1.3) + '" width="18" height="2.6" rx="1.3" fill="' + fc[1] + '"/>'); }
     }
-    // doors (on the front plane, a little see-through so the inside still shows)
+    // shelves share the space above the drawers
+    var ns = n('shelf'), sTop = iTop, sBot = dTop;
+    for (var q = 1; q <= ns; q++) { var y = sTop + (sBot - sTop) * q / (ns + 1) - 1.8; g.push(rect(ix, y, iw, 3.6, col('shelf', '#ffffff'))); }
+    // hanging pole with a few hangers
+    var np = n('pole');
+    for (var p = 0; p < np; p++) {
+      var py = iTop + 17 + p * 0, pc = stat && stat.pole ? STAT[stat.pole][1] : (accent ? (accent === 'pole' ? C_BLUE : '#9ca3af') : '#475569');
+      g.push('<line x1="' + (ix + 1) + '" y1="' + py + '" x2="' + (W - ix - 1) + '" y2="' + py + '" stroke="' + pc + '" stroke-width="3" stroke-linecap="round"/>');
+      for (var h = 0; h < 5; h++) { var hx = ix + 12 + h * ((iw - 24) / 4); g.push('<path d="M' + hx + ' ' + py + ' l-6 10 h12 z" fill="none" stroke="' + pc + '" stroke-width="1.4" stroke-linejoin="round"/>'); }
+    }
+    // LED strip under the top
+    if (n('led')) { var lc = stat && stat.led ? STAT[stat.led][1] : (accent && accent !== 'led' ? '#9ca3af' : '#f59e0b'); g.push('<line x1="' + (ix + 2) + '" y1="' + (iTop + 2.5) + '" x2="' + (W - ix - 2) + '" y2="' + (iTop + 2.5) + '" stroke="' + lc + '" stroke-width="6" opacity=".3" stroke-linecap="round"/><line x1="' + (ix + 2) + '" y1="' + (iTop + 2.5) + '" x2="' + (W - ix - 2) + '" y2="' + (iTop + 2.5) + '" stroke="' + lc + '" stroke-width="2.2" stroke-linecap="round"/>'); }
+    // frame boards (drawn after the contents so the box reads clearly)
+    g.push(n('side') ? rect(0, 0, T, H, col('side', '#ffffff')) + rect(W - T, 0, T, H, col('side', '#ffffff')) : ghost(0, 0, T, H) + ghost(W - T, 0, T, H));
+    g.push(n('top') ? rect(T, 0, W - 2 * T, T, col('top', '#ffffff')) : ghost(T, 0, W - 2 * T, T));
+    g.push(n('bottom') ? rect(T, H - T, W - 2 * T, T, col('bottom', '#ffffff')) : ghost(T, H - T, W - 2 * T, T));
+    // doors on the front, see-through so the inside still shows
     var ndo = n('door');
     for (var m = 0; m < ndo; m++) {
-      var dx0 = W * m / ndo + 0.006, dx1 = W * (m + 1) / ndo - 0.006, doc = col('door', ['#ffffff', C_NAVY]);
-      g.push(poly([P(dx0, drH + T, D + 0.02), P(dx1, drH + T, D + 0.02), P(dx1, H - T, D + 0.02), P(dx0, H - T, D + 0.02)], doc[0], doc[1], ' fill-opacity="0.62"'));
-      var hx = m % 2 === 0 ? dx1 - 0.05 : dx0 + 0.05; g.push(line(P(hx, (drH + H) / 2 - 0.07, D + 0.025), P(hx, (drH + H) / 2 + 0.07, D + 0.025), doc[1], (Number(sw) * 2.4).toFixed(3)));
+      var dw = W / ndo, x0 = dw * m + 1, c = col('door', '#ffffff'), hx2 = m % 2 === 0 ? x0 + dw - 9 : x0 + 6;
+      g.push(rect(x0, 1, dw - 2, H - 2, c, ' fill-opacity="0.55"')); g.push('<rect x="' + hx2 + '" y="' + (H / 2 - 9) + '" width="3" height="18" rx="1.5" fill="' + c[1] + '"/>');
     }
-    // right side, outside (plane x = W) and top (plane y = H) so it reads as a solid carcass
-    g.push(poly([P(W, 0, 0), P(W, 0, D), P(W, H, D), P(W, H, 0)], n('side') ? side[0] : 'none', n('side') ? side[1] : '#94a3b8', n('side') ? ' fill-opacity="0.9"' : dashed));
-    g.push(poly([P(0, H, 0), P(W, H, 0), P(W, H, D), P(0, H, D)], n('top') ? topc[0] : 'none', n('top') ? topc[1] : '#94a3b8', n('top') ? '' : dashed));
-    return '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" preserveAspectRatio="xMidYMax meet">' + g.join('') + '</svg>';
+    return '<svg viewBox="-3 -3 106 136" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">' + g.join('') + '</svg>';
   }
   // Small pictures for the choices (one component highlighted on a plain carcass, or a drawing for the extras).
   function iconSvg(k) {
     if (COMP[k]) {
-      var comps = { side: 2, top: 1, bottom: 1, back: 1 }; if (k !== 'side' && k !== 'top' && k !== 'bottom' && k !== 'back') comps[k] = k === 'shelf' ? 3 : k === 'drawer' || k === 'drawerfront' ? 2 : k === 'door' ? 2 : 1;
-      if (k === 'side' || k === 'top' || k === 'bottom' || k === 'back') comps[k] = comps[k];
-      return carcassSvg({ w: 800, h: 1100, d: 0.55, comps: comps, accent: k, mini: true });
+      var comps = { side: 2, top: 1, bottom: 1, back: 1 }; comps[k] = k === 'shelf' ? 3 : (k === 'drawer' || k === 'drawerfront' || k === 'door') ? 2 : (comps[k] || 1);
+      return carcassSvg({ comps: comps, accent: k, mini: true });
     }
     var s = '<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="' + C_NAVY + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">';
     if (k === 'plinth') s += '<path d="M6 30 L30 40 L58 28 L58 34 L30 46 L6 36 Z" fill="#bfdbfe" stroke="' + C_BLUE + '"/><path d="M6 30 L30 18 L58 28 L30 40 Z" fill="#fff" opacity=".7"/><path d="M30 40 L30 46"/>';
@@ -304,14 +285,14 @@
       '.fiqpc-unithead input.nm{min-width:150px;flex:1;font-size:17px;width:auto}','.fiqpc-unithead select{width:auto!important;flex:0 0 auto}',
       '.fiqpc-scene{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:8px 4px 10px;background:linear-gradient(#f4f7fc,#e8eefb);border-radius:12px;min-height:150px}',
       '.fiqpc-car{flex:0 0 auto;cursor:pointer;border:3px solid transparent;border-radius:12px;padding:2px 2px 0;position:relative;background:transparent;text-align:center}',
-      '.fiqpc-car svg{display:block;height:var(--ch,190px);width:auto;max-width:240px}',
+      '.fiqpc-car svg{display:block;height:var(--ch,240px);width:auto}',
       '.fiqpc-car.sel{border-color:' + C_BLUE + ';background:rgba(23,78,152,.08)}',
-      '.fiqpc-car .no{display:block;font-size:12px;font-weight:900;color:' + C_NAVY + ';margin-top:2px}',
+      '.fiqpc-car .no{display:block;font-size:16px;font-weight:900;color:' + C_NAVY + ';margin:4px 0 2px}',
       '.fiqpc-add{flex:0 0 auto;align-self:center;border:3px dashed #8fa8df;border-radius:12px;background:#fff;color:' + C_BLUE + ';font-weight:900;padding:18px 14px;min-width:92px;font-size:15px}',
       '.fiqpc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}',
       '.fiqpc-tile{border:2px solid #b9c9e8;border-radius:14px;background:#fff;padding:6px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}',
       '.fiqpc-tile.has{border-color:' + C_BLUE + ';background:#f1f6ff}',
-      '.fiqpc-tile svg{width:100%;height:78px}',
+      '.fiqpc-tile svg{width:auto;height:96px}',
       '.fiqpc-tile b{font-size:14px}',
       '.fiqpc-step{display:flex;align-items:center;gap:6px;margin-top:2px}',
       '.fiqpc-step button{width:42px;height:42px;border-radius:10px;border:2px solid ' + C_NAVY + ';background:#fff;font-size:24px;font-weight:900;line-height:1;color:' + C_NAVY + ';padding:0}',
@@ -393,16 +374,16 @@
     var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
     var kindOpts = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + esc(KINDS[k].l) + '</option>'; }).join('');
     var scene = u.carcasses.map(function (c, i) {
-      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="--ch:' + (kind.h > 1500 ? 200 : 130) + 'px">' + carcassSvg({ w: c.w, h: kind.h, d: kind.d, comps: c.comps }) + '<span class="no">' + (i + 1) + ' · ' + c.w + '</span></button>';
+      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="--ch:230px">' + carcassSvg({ comps: c.comps }) + '<span class="no">Carcass ' + (i + 1) + '</span></button>';
     }).join('') + (dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Carcass</button>');
     var picker = '';
     if (sel && car) {
       var idx = u.carcasses.indexOf(car) + 1;
-      picker = '<div style="margin-top:12px"><div class="fiqpc-unithead"><b style="font-size:16px">Carcass ' + idx + '</b><span class="fiqpc-chips">' + WIDTHS.map(function (w) { return '<button type="button" class="fiqpc-chip' + (car.w === w ? ' on' : '') + '" data-a="width" data-w="' + w + '"' + (dis ? ' disabled' : '') + '>' + w + '</button>'; }).join('') + '<small style="font-weight:700;color:#475f86">mm wide</small></span></div>' +
+      picker = '<div style="margin-top:12px"><div class="fiqpc-unithead"><b style="font-size:20px">Carcass ' + idx + '</b></div>' +
         '<div class="fiqpc-unithead">' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
         '<div class="fiqpc-pick">' + COMPS.map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div></div>';
     }
-    return '<section class="fiqpc-sec"><div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ukind" data-u="' + u.id + '" aria-label="Type"' + (dis ? ' disabled' : '') + '>' + kindOpts + '</select><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div><div class="fiqpc-scene" data-sel-unit="' + u.id + '">' + scene + '</div>' + picker + '</section>';
+    return '<section class="fiqpc-sec"><div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div><div class="fiqpc-scene" data-sel-unit="' + u.id + '">' + scene + '</div>' + picker + '</section>';
   }
   function extrasHtml(p, dis) {
     var tiles = EXTRAS.map(function (e) {
@@ -426,11 +407,11 @@
     var rl = roomList(p), us = unitsOfRoom(p, ui.roomId), q = openQuestions(p);
     var tabs = rl.map(function (r) { return '<button type="button" class="tab' + (r.id === ui.roomId ? ' on' : '') + '" data-a="room" data-r="' + (r.id === null ? '' : esc(r.id)) + '">' + esc(r.name) + '</button>'; }).join('') +
       (dis ? '' : (ui.addingRoom ? '<span style="display:inline-flex;gap:6px"><input id="fiqpcNewRoom" placeholder="Room name" style="font:inherit;border:2px solid #b9c9e8;border-radius:999px;padding:6px 12px"><button type="button" class="fiqpc-btn sm pri" data-a="roomsave">Add</button></span>' : '<button type="button" class="tab" data-a="roomadd">+ Room</button>'));
-    var kindsRow = dis ? '' : '<section class="fiqpc-sec"><h3>' + (us.length ? 'Add another unit to ' : 'What is in ') + esc(roomName(p, ui.roomId)) + '?</h3><div class="fiqpc-ask">' + Object.keys(KINDS).map(function (k) { var kk = KINDS[k]; return '<button type="button" class="fiqpc-ex" data-a="addunit" data-k="' + k + '" style="cursor:pointer;font:inherit;color:inherit">' + carcassSvg({ w: kk.w, h: kk.h, d: kk.d, comps: Object.assign({ side: 2, top: 1, bottom: 1, back: 1 }, kk.defaults), mini: true }) + '<b>' + esc(kk.l) + '</b><span class="fiqpc-btn sm pri">+ Add</span></button>'; }).join('') + '</div></section>';
+    var kindsRow = dis ? '' : '<section class="fiqpc-sec" style="text-align:center"><button type="button" class="fiqpc-btn pri" data-a="addunit" data-k="wardrobe" style="font-size:17px;padding:12px 22px">+ Add ' + (us.length ? 'more furniture' : 'furniture') + ' to ' + esc(roomName(p, ui.roomId)) + '</button></section>';
     root.innerHTML = '<div class="win"><div class="bar"><button type="button" class="fiqpc-btn" data-a="close">← ' + (ui.from === 'panelcheck' ? 'Back to Panel Check' : 'Back to drawing') + '</button><h2>PROJECT CHECK<small>' + esc(jobTitle(p)) + '</small></h2>' + (q ? '<span class="fiqpc-pill" style="border-color:#f59e0b;background:#fffbeb">' + q + ' question' + (q === 1 ? '' : 's') + ' open</span>' : '') + '<button type="button" class="fiqpc-btn pri" data-a="close">Done</button></div>' +
       '<div class="tabs">' + tabs + '</div><div class="body">' + (dis ? '<div class="fiqpc-sec">View only. You do not have permission to change this job.</div>' : '') +
       summaryHtml(p) +
-      (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet. Pick what is going in below.</div>') +
+      (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet. Add the furniture below, then add its carcasses.</div>') +
       kindsRow + (us.length ? extrasHtml(p, dis) : '') + '</div></div>';
     var w = root.querySelector('.win'); if (w) w.scrollTop = top;
   }
@@ -493,7 +474,7 @@
       body += '<div style="margin-top:12px"><b style="font-size:15px">' + esc(r.name) + '</b>';
       us.forEach(function (u) {
         var cs = carcassStatus(u, cmp.rows), kind = KINDS[u.kind] || KINDS.wardrobe;
-        body += '<div style="margin:6px 0 2px;font-weight:800;color:#475f86;font-size:13px">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) { return '<div class="fiqpc-car" style="--ch:' + (kind.h > 1500 ? 150 : 100) + 'px">' + carcassSvg({ w: c.w, h: kind.h, d: kind.d, comps: c.comps, stat: cs[i] }) + '<span class="no">' + (i + 1) + '</span></div>'; }).join('') + '</div>';
+        body += '<div style="margin:6px 0 2px;font-weight:800;color:#475f86;font-size:13px">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) { return '<div class="fiqpc-car" style="--ch:170px">' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '<span class="no">Carcass ' + (i + 1) + '</span></div>'; }).join('') + '</div>';
       });
       body += '<div class="fiqpc-rows">' + cmp.rows.map(rowHtml).join('') + ex.map(rowHtml).join('') + '</div>';
       var oth = Object.keys(cmp.other); if (oth.length) body += '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>';
