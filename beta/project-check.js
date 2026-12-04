@@ -328,6 +328,12 @@
       '.fiqpc-side .sr .n.ok{color:#4ade80}.fiqpc-side .sr .n.check{color:#fbbf24}.fiqpc-side .sr .n.missing{color:#f87171}.fiqpc-side .sr .n.info,.fiqpc-side .sr .n.none{color:#9db4d8}',
       '.fiqpc-side .sr .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}',
       '.fiqpc-side .sr .ic.ok{background:#15803d}.fiqpc-side .sr .ic.check{background:#d97706}.fiqpc-side .sr .ic.missing{background:#b91c1c}.fiqpc-side .sr .ic.info{background:#2563eb}.fiqpc-side .sr .ic.none{background:#64748b}',
+      '.fiqpc-stage .fiqpc-car{cursor:pointer;border-radius:10px}.fiqpc-stage .fiqpc-car.sel{outline:3px solid #60a5fa;outline-offset:1px;background:rgba(96,165,250,.12)}',
+      '.fiqpc-strip{display:flex;gap:10px;align-items:center;margin-top:10px;background:#0f2442;border:2px solid #1d3a66;border-radius:14px;padding:8px}',
+      '.fiqpc-edit{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:0;background:#020b16;color:#fff;font-weight:900;font-size:16px;cursor:pointer}',
+      '.fiqpc-thumbs{display:flex;gap:8px;overflow-x:auto;flex:1;padding:2px}',
+      '.fiqpc-th{flex:0 0 auto;border:2px solid #1d3a66;border-radius:12px;background:#0b1b33;padding:4px 8px;cursor:pointer;text-align:center}.fiqpc-th svg{display:block;height:74px;width:auto;margin:0 auto}',
+      '.fiqpc-th.ok{border-color:#15803d}.fiqpc-th.check{border-color:#d97706}.fiqpc-th.missing{border-color:#b91c1c}.fiqpc-th.on{box-shadow:0 0 0 3px #60a5fa}.fiqpc-th .fiqpc-bdg{font-size:12px;padding:0 8px;margin-bottom:3px}',
       '.fiqpc-side .nt{grid-column:2 / -1;font-size:12px;color:#9db4d8;font-weight:600;margin-top:-3px}',
       '.fiqpc-card{background:#fff;border:2px solid #dbe5f8;border-radius:16px;padding:14px;margin:0 0 12px;color:' + C_NAVY + '}',
       '.fiqpc-card h3{margin:0;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
@@ -481,9 +487,13 @@
     return '<div class="fiqpc-row ' + r.status + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(r.label) + '</b>' + q + '<span class="nt">' + esc(r.note || (r.status === 'ok' ? 'Found' : '')) + '</span></div>';
   }
   function worst(o) { var r = 'ok', has = false; Object.keys(o || {}).forEach(function (k) { has = true; if (o[k] === 'missing') r = 'missing'; else if (o[k] === 'check' && r !== 'missing') r = 'check'; }); return r; }
+  var selCar = {}; // roomKey -> {u: unitId, c: carcassId}  (which carcass is picked in the Panel Check card)
+  function carRows(unit, car, cs) {
+    var out = []; COMPS.forEach(function (k) { var n = Math.max(0, Math.floor(num(car.comps && car.comps[k.k]))); if (!n) return; var s = cs[k.k] || 'ok'; out.push({ k: k.k, label: k.l, exp: n, found: s === 'ok' ? n : null, status: s, note: s === 'ok' ? '' : (s === 'missing' ? 'Not in the cutting list' : 'Needs checking'), one: true }); }); return out;
+  }
   function sideRow(r) {
-    var ico = COMP[r.k] || EXTRA[r.k] ? iconSvg(r.k) : '', num_ = r.status === 'none' ? 'Not needed' : (r.found === null ? 'Noted' : r.found + ' / ' + r.exp);
-    if (r.exp === 0 && r.status === 'check') num_ = r.found + ' / 0';
+    var ico = COMP[r.k] || EXTRA[r.k] ? iconSvg(r.k) : '', num_ = r.status === 'none' ? 'Not needed' : (r.one ? (r.status === 'ok' ? 'x' + r.exp : 'x' + r.exp) : (r.found === null ? 'Noted' : r.found + ' / ' + r.exp));
+    if (!r.one && r.exp === 0 && r.status === 'check') num_ = r.found + ' / 0';
     return '<div class="sr">' + ico + '<b>' + esc(r.label) + '</b><span class="n ' + r.status + '">' + num_ + '</span><span class="ic ' + r.status + '">' + statIcon(r.status) + '</span>' + (r.note && r.status !== 'ok' ? '<span class="nt">' + esc(r.note) + '</span>' : '') + '</div>';
   }
   function cardHtml(p) {
@@ -492,22 +502,27 @@
     var counts = { ok: 0, check: 0, missing: 0 }, body = '';
     roomList(p).forEach(function (r) {
       var us = unitsOfRoom(p, r.id); if (!us.length) return;
-      var cmp = compare(p, us), ex = compareExtras(p, r.id);
+      var cmp = compare(p, us), ex = compareExtras(p, r.id), rk = r.id || '_', sel = selCar[rk];
       cmp.rows.concat(ex).forEach(function (x) { if (counts[x.status] !== undefined) counts[x.status]++; });
-      var scenes = '', n = 0;
+      var scenes = '', thumbs = '', side = null, selTitle = '', num = 0;
       us.forEach(function (u) {
         var cs = carcassStatus(u, cmp.rows);
-        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) { n++; var w = worst(cs[i]); return '<div class="fiqpc-car" style="--ch:200px"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '</div>'; }).join('') + '</div></div>';
+        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
+          num++; var w = worst(cs[i]), on = sel && sel.c === c.id;
+          if (on) { side = carRows(u, c, cs[i]); selTitle = u.name + ' · Carcass ' + (i + 1); }
+          thumbs += '<button type="button" class="fiqpc-th' + (on ? ' on' : '') + ' ' + w + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '</button>';
+          return '<div class="fiqpc-car' + (on ? ' sel' : '') + '" style="--ch:200px" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ comps: c.comps, stat: cs[i] }) + '</div>';
+        }).join('') + '</div></div>';
       });
-      var oth = Object.keys(cmp.other);
-      body += '<div style="margin-top:12px"><b style="font-size:16px;color:#fff">' + esc(r.name) + '</b><div class="fiqpc-layout"><div class="fiqpc-stage">' + scenes + '</div><div class="fiqpc-side">' + cmp.rows.map(sideRow).join('') + ex.map(sideRow).join('') + '</div></div>' + (oth.length ? '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>' : '') + '</div>';
+      var oth = Object.keys(cmp.other), rowsHtml = side ? '<div style="display:flex;gap:8px;align-items:center;padding:4px 6px"><b style="color:#fff;flex:1">' + esc(selTitle) + '</b><button type="button" class="fiqpc-btn sm" data-pc-sel="" data-pc-r="' + esc(rk) + '">Show all</button></div>' + (side.length ? side.map(sideRow).join('') : '<div class="nt" style="padding:8px">Nothing added to this carcass yet.</div>') : cmp.rows.map(sideRow).join('') + ex.map(sideRow).join('');
+      body += '<div style="margin-top:12px"><b style="font-size:16px;color:#fff">' + esc(r.name) + '</b><div class="fiqpc-layout"><div class="fiqpc-stage">' + scenes + '</div><div class="fiqpc-side">' + rowsHtml + '</div></div><div class="fiqpc-strip"><button type="button" class="fiqpc-edit" data-pc-edit="' + esc(rk) + '" data-pc-u="' + esc(sel ? sel.u : '') + '" data-pc-c="' + esc(sel ? sel.c : '') + '">Edit</button><div class="fiqpc-thumbs">' + thumbs + '</div></div>' + (oth.length ? '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>' : '') + '</div>';
     });
-    return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PROJECT CHECK <span class="fiqpc-tot"><span class="g">' + counts.ok + ' found</span><span class="a">' + counts.check + ' to check</span><span class="r">' + counts.missing + ' missing</span></span><button type="button" class="fiqpc-btn sm" data-pc-open style="margin-left:auto">Open Project Check</button></h3><div class="sub">What you said the job needs, checked against the cutting list.</div>' + body + '</div>';
+    return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PROJECT CHECK <span class="fiqpc-tot"><span class="g">' + counts.ok + ' found</span><span class="a">' + counts.check + ' to check</span><span class="r">' + counts.missing + ' missing</span></span><button type="button" class="fiqpc-btn sm" data-pc-open style="margin-left:auto">Open Project Check</button></h3><div class="sub">What you said the job needs, checked against the cutting list. Tap a carcass to see just its parts.</div>' + body + '</div>';
   }
   function sigOf(p, host) {
     var parts = [];
     cabs(p).forEach(function (c) { parts.push(c.id + ':' + (c.parts || []).map(function (x) { return (x.name || '') + '/' + (x.qty || '') + '/' + (x.length || '') + '/' + (x.width || ''); }).join(',') + ':' + (c.hardwareChecklist || []).map(function (h) { return h.name + (h.done ? 1 : 0) + (h.qty || ''); }).join(',')); });
-    return p.id + '|' + JSON.stringify(peek(p) || 0) + '|' + parts.join(';') + '|' + (host ? 1 : 0);
+    return p.id + '|' + JSON.stringify(selCar) + '|' + JSON.stringify(peek(p) || 0) + '|' + parts.join(';') + '|' + (host ? 1 : 0);
   }
   function injectCard() {
     var scr = document.getElementById('screen-parts'); if (!scr) return;
@@ -525,6 +540,10 @@
   }
   function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } }
   document.addEventListener('click', function (e) {
+    var sl = e.target.closest && e.target.closest('[data-pc-sel]');
+    if (sl) { var rk = sl.getAttribute('data-pc-r'), cid = sl.getAttribute('data-pc-sel'); if (!cid || (selCar[rk] && selCar[rk].c === cid)) delete selCar[rk]; else selCar[rk] = { u: sl.getAttribute('data-pc-u'), c: cid }; lastSig = ''; refreshAll(); return; }
+    var ed = e.target.closest && e.target.closest('[data-pc-edit]');
+    if (ed) { e.preventDefault(); var r2 = ed.getAttribute('data-pc-edit'); openPC(null, r2 === '_' ? null : r2, undefined, 'panelcheck'); var uu = ed.getAttribute('data-pc-u'), cc = ed.getAttribute('data-pc-c'); if (uu && cc) { ui.unitId = uu; ui.carId = cc; renderPC(); } return; }
     var t = e.target.closest && e.target.closest('#projectCheckBtn,[data-pc-open]'); if (!t) return;
     e.preventDefault(); openPC(null, undefined, undefined, t.id === 'projectCheckBtn' ? 'design' : 'panelcheck');
   });
