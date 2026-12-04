@@ -111,7 +111,7 @@
   function roomName(p, id) { var r = rooms(p).find(function (x) { return x.id === id; }); return r ? r.name : (id ? 'Room' : 'No room'); }
   var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 } };
   function newCarcass(unit, base, shape) {
-    var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : ({ side: 2, top: 1, bottom: 1, back: 1 }[c.k] || 0); });
+    var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : ({ side: 2, top: 1, bottom: 1, back: 1, shelf: ({ tall: 4, low: 1, sloped: 2 }[shape || 'tall'] || 1) }[c.k] || 0); });
     return { id: nid('car'), shape: base ? (base.shape || 'tall') : (shape || 'tall'), comps: comps };
   }
   function newUnit(p, roomId, cabinetId, kind) {
@@ -426,6 +426,8 @@
       '.fiqpc-rm .fiqpc-car.sel{outline:0;background:none}.fiqpc-rm .fiqpc-car.sel .fiqpc-pic{filter:drop-shadow(0 0 3px #1f6fe0) drop-shadow(0 0 8px rgba(31,111,224,.55))}',
       '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-52px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.75);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#174E98;color:#fff}',
+      '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
+      '.fiqpc-tile{cursor:pointer}.fiqpc-tile.sel{border-color:#1f6fe0;box-shadow:0 0 0 4px rgba(31,111,224,.25);background:#eaf2ff}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
       '.fiqpc-stage .fiqpc-scene{background:none;min-height:0;padding:0 4px;align-items:flex-end}',
       '.fiqpc-stage .fiqpc-car{cursor:default;margin:0}',
@@ -465,7 +467,7 @@
   }
 
   // ---------- The Project Check window ----------
-  var ui = { jobId: null, roomId: null, unitId: null, carId: null, addingRoom: false, from: 'design', cat: 'panels', pickShape: null };
+  var ui = { jobId: null, roomId: null, unitId: null, carId: null, addingRoom: false, from: 'design', cat: 'panels', comp: 'side', pickShape: null };
   var root = null, saveTimer = null;
   function ro() { return !canWrite(); }
   function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
@@ -499,7 +501,7 @@
 
   function tileHtml(k, n, dis) {
     var c = COMP[k], has = n > 0, lim = c.max || 6;
-    return '<div class="fiqpc-tile' + (has ? ' has' : '') + '">' + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
+    return '<div class="fiqpc-tile' + (has ? ' has' : '') + (ui.comp === k ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
   }
   function extraTilesHtml(p, dis) {
     return EXTRAS.map(function (e) {
@@ -517,12 +519,14 @@
     var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
     var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
     var hMax = 0, nC = u.carcasses.length; u.carcasses.forEach(function (c) { var sh = SHAPES[c.shape] || SHAPES.tall; hMax = Math.max(hMax, sh.h, sh.h2 || 0); });
-    var SPX = Math.max(.9, Math.min(2.3, 400 / Math.max(100, hMax), 1060 / (Math.max(1, nC) * 92 + 60)));
+    var SPX = Math.max(.9, Math.min(2.3, 470 / Math.max(100, hMax), 1060 / (Math.max(1, nC) * 92 + 60)));
     var scene = u.carcasses.map(function (c, i) {
-      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="margin:0 ' + Math.round(-5 * SPX) + 'px">' + carcassSvg({ shape: c.shape, comps: c.comps, px: SPX }) + '<span class="no">Carcass ' + (i + 1) + '</span></button>';
+      return '<button type="button" class="fiqpc-car' + (sel && car && c.id === car.id ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="margin:0 ' + Math.round(-5 * SPX) + 'px">' + carcassSvg({ shape: c.shape, comps: c.comps, px: SPX, stat: (sel && car && c.id === car.id && ui.comp) ? (function () { var o = {}; o[ui.comp] = 'sel'; return o; })() : null }) + '<span class="no">Carcass ' + (i + 1) + '</span></button>';
     }).join('');
+    var chip = '', cc2 = car && sel && ui.comp && COMP[ui.comp];
+    if (cc2) { var nq = Math.floor(num(car.comps[ui.comp])), nd = { hinge: 1, runner: 1, handle: 1, transformer: 1, sensor: 1 }[ui.comp]; chip = '<div class="fiqpc-chip"><span class="dot"></span><b>' + esc(cc2.l) + ' × ' + nq + '</b><span>' + (nd ? 'fitting, not drawn on the carcass' : (nq ? 'shown in blue on Carcass ' + (u.carcasses.indexOf(car) + 1) : 'none yet, press + to add')) + '</span></div>'; }
     var addBtn = dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Add carcass</button>';
-    scene = '<div class="fiqpc-rm"><div class="fiqpc-wrow">' + scene + '</div><div class="fiqpc-wfloor"></div>' + addBtn + '</div>';
+    scene = '<div class="fiqpc-rm">' + chip + '<div class="fiqpc-wrow">' + scene + '</div><div class="fiqpc-wfloor"></div>' + addBtn + '</div>';
     var head = '<div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div>';
     var picker = '', detail = '';
     if (sel && car) {
@@ -561,9 +565,17 @@
     if (a === 'close') { e.preventDefault(); closePC(); return; }
     if (a === 'room') { ui.roomId = t.getAttribute('data-r') || null; var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length && us[0].carcasses.length ? us[0].carcasses[0].id : null; ui.addingRoom = false; ui.pickShape = null; renderPC(); return; }
     if (a === 'roomadd') { ui.addingRoom = true; renderPC(); var inp = root.querySelector('#fiqpcNewRoom'); if (inp) inp.focus(); return; }
-    if (a === 'selcar') { ui.unitId = t.getAttribute('data-u'); ui.carId = t.getAttribute('data-c'); ui.pickShape = null; renderPC(); return; }
+    if (a === 'selcar') {
+      var uu = t.getAttribute('data-u'), cc = t.getAttribute('data-c'), img = e.target.closest && e.target.closest('img.fiqpc-pic');
+      if (img && ui.unitId === uu && ui.carId === cc && window.FiqPC3D && window.FiqPC3D.pick) {
+        var pu0 = data(p).units.find(function (x) { return x.id === uu; }), pc0 = pu0 && pu0.carcasses.find(function (x) { return x.id === cc; });
+        if (pc0) { var r0 = img.getBoundingClientRect(), k0 = window.FiqPC3D.pick({ shape: pc0.shape, comps: pc0.comps }, (e.clientX - r0.left) / r0.width, (e.clientY - r0.top) / r0.height); if (k0 && COMP[k0]) { ui.comp = k0; ui.cat = COMP[k0].cat; } }
+      }
+      ui.unitId = uu; ui.carId = cc; ui.pickShape = null; renderPC(); return;
+    }
+    if (a === 'pickcomp') { ui.comp = t.getAttribute('data-k'); renderPC(); return; }
     if (a === 'closepick') { if (e.target.closest('[data-nobubble]') && !t.matches('button')) return; ui.pickShape = null; renderPC(); return; }
-    if (a === 'cat') { ui.cat = t.getAttribute('data-c'); renderPC(); return; }
+    if (a === 'cat') { ui.cat = t.getAttribute('data-c'); var f0 = COMPS.find(function (c) { return c.cat === ui.cat; }); if (f0) ui.comp = f0.k; renderPC(); return; }
     if (a === 'addcar') { ui.unitId = t.getAttribute('data-u'); ui.pickShape = ui.unitId; renderPC(); return; }
     if (ro()) return;
     var d = data(p), u = d.units.find(function (x) { return x.id === (t.getAttribute('data-u') || ui.unitId); }) || null;
@@ -578,7 +590,7 @@
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
     else if (a === 'applyall' && u && car) { u.carcasses.forEach(function (c) { if (c !== car) { c.comps = JSON.parse(JSON.stringify(car.comps)); } }); }
-    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], nv = Math.max(0, Math.min(c0.max || 6, Math.floor(num(car.comps[k])) + num(t.getAttribute('data-d')))); car.comps[k] = nv; }
+    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], nv = Math.max(0, Math.min(c0.max || 6, Math.floor(num(car.comps[k])) + num(t.getAttribute('data-d')))); car.comps[k] = nv; ui.comp = k; }
     else if (a === 'exyes' || a === 'exno' || a === 'exclear' || a === 'exq' || a === 'exnote') {
       var rk = ui.roomId || '_', ex = d.extras[rk] = d.extras[rk] || {};
       if (a === 'exyes') ex[k] = { state: 'yes', qty: 1 }; else if (a === 'exno') ex[k] = { state: 'no' }; else if (a === 'exclear') delete ex[k];
