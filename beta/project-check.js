@@ -44,8 +44,6 @@
     { k: 'door',       l: 'Hinged doors',   kind: 'panel', max: 4, cat: 'doors' },
     { k: 'slidedoor',  l: 'Sliding doors',  kind: 'panel', max: 4, cat: 'doors' },
     { k: 'hinge',      l: 'Hinges',         kind: 'item',  max: 24, cat: 'hardware', hw: /hinge/i },
-    { k: 'runner',     l: 'Drawer runners', kind: 'item',  max: 12, cat: 'hardware', hw: /runner/i },
-    { k: 'handle',     l: 'Handles',        kind: 'item',  max: 24, cat: 'hardware', hw: /handle/i },
     { k: 'led',        l: 'LED strips',     kind: 'item',  max: 6, cat: 'lighting', hw: /led\s*light|^led$|led strip/i },
     { k: 'ledprofile', l: 'Aluminium LED profiles', kind: 'item', max: 6, cat: 'lighting', hw: /profile|channel/i },
     { k: 'transformer',l: 'Transformers',   kind: 'item',  max: 6, cat: 'lighting', hw: /driver|transformer/i },
@@ -56,7 +54,7 @@
     { k: 'drawers', l: 'DRAWERS', t: 'Drawer boxes, fronts, top panels, sides and plinths' },
     { k: 'hanging', l: 'HANGING', t: 'Rails, supports, fittings' },
     { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors' },
-    { k: 'hardware', l: 'HARDWARE', t: 'Hinges, runners, handles' },
+    { k: 'hardware', l: 'HARDWARE', t: 'Hinges' },
     { k: 'lighting', l: 'LIGHTING', t: 'LED strips, transformers, sensors' },
     { k: 'accessories', l: 'ACCESSORIES', t: 'Plinths, infill, covers, fillers, other extras' }
   ];
