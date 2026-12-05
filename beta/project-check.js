@@ -243,8 +243,8 @@
     try {
       var W = 1600, H = 130, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d');
       var seed = 11, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      var tones = [[118, 86, 62], [108, 77, 55], [127, 94, 68], [100, 71, 51], [122, 90, 65], [112, 81, 58], [131, 98, 72], [104, 74, 53]];
-      var N = 11, ys = []; for (var i = 0; i <= N; i++) ys.push(H * Math.pow(i / N, 1.7));
+      var tones = [[190,138,78],[178,126,68],[198,148,90],[170,118,62],[194,143,84],[183,131,73],[201,152,95],[174,122,66]];
+      var N = 8, ys = []; for (var i = 0; i <= N; i++) ys.push(H * Math.pow(i / N, 1.7));
       var sc = function (y) { return .5 + 1.1 * (y / H); };
       for (var r = 0; r < N; r++) {
         var y0 = ys[r], y1 = ys[r + 1], s0 = sc(y0), s1 = sc(y1), xw = -rnd() * 900 - 200;
@@ -253,13 +253,13 @@
           var xa = xw, xb = xw + len, X = function (x, s) { return W / 2 + (x - W / 2) * s; };
           cx.beginPath(); cx.moveTo(X(xa, s0), y0); cx.lineTo(X(xb, s0), y0); cx.lineTo(X(xb, s1), y1); cx.lineTo(X(xa, s1), y1); cx.closePath();
           cx.fillStyle = 'rgb(' + Math.round(t[0] * k) + ',' + Math.round(t[1] * k) + ',' + Math.round(t[2] * k) + ')'; cx.fill();
-          cx.strokeStyle = 'rgba(25,14,6,.7)'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(X(xa, s0), y0); cx.lineTo(X(xa, s1), y1); cx.stroke();
+          cx.strokeStyle = 'rgba(70,40,14,.55)'; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(X(xa, s0), y0); cx.lineTo(X(xa, s1), y1); cx.stroke();
           cx.save(); cx.clip();
-          for (var g = 0; g < 22; g++) { var gy = y0 + (y1 - y0) * rnd(); cx.strokeStyle = 'rgba(' + (rnd() < .5 ? '40,24,12' : '190,150,110') + ',' + (.10 + rnd() * .16).toFixed(2) + ')'; cx.lineWidth = .6 + rnd() * .9; cx.beginPath(); cx.moveTo(0, gy + (rnd() - .5) * 1.5); cx.bezierCurveTo(W * .3, gy + (rnd() - .5) * 3, W * .6, gy + (rnd() - .5) * 3, W, gy + (rnd() - .5) * 2); cx.stroke(); }
+          for (var g = 0; g < 22; g++) { var gy = y0 + (y1 - y0) * rnd(); cx.strokeStyle = 'rgba(' + (rnd() < .5 ? '90,52,18' : '235,190,130') + ',' + (.14 + rnd() * .2).toFixed(2) + ')'; cx.lineWidth = .6 + rnd() * .9; cx.beginPath(); cx.moveTo(0, gy + (rnd() - .5) * 1.5); cx.bezierCurveTo(W * .3, gy + (rnd() - .5) * 3, W * .6, gy + (rnd() - .5) * 3, W, gy + (rnd() - .5) * 2); cx.stroke(); }
           cx.restore();
           xw += len;
         }
-        cx.fillStyle = 'rgba(25,14,6,.7)'; cx.fillRect(0, y0 - .7, W, 1.5); cx.fillStyle = 'rgba(200,165,125,.3)'; cx.fillRect(0, y0 + .7, W, 1);
+        cx.fillStyle = 'rgba(70,40,14,.5)'; cx.fillRect(0, y0 - .7, W, 1.3); cx.fillStyle = 'rgba(245,210,150,.35)'; cx.fillRect(0, y0 + .7, W, 1);
       }
       return 'url(' + cv.toDataURL('image/png') + ')';
     } catch (e) { return RT.floor; }
@@ -500,11 +500,11 @@
       '.fiqpc-card.dark h3{color:#fff}',
       '.fiqpc-layout{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}',
       '.fiqpc-stage{flex:1 1 420px;min-width:0;overflow-x:auto;padding:6px 4px 4px;background:radial-gradient(ellipse at 50% 20%,#16315a,#0b1b33);border-radius:14px}',
-            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #9fa29b;background:radial-gradient(ellipse 55% 90% at 10% 25%,rgba(255,255,255,.42),rgba(255,255,255,0) 70%),radial-gradient(ellipse 100% 60% at 50% 0%,rgba(0,0,0,.10),rgba(0,0,0,0) 70%),' + RT.wall + ',linear-gradient(#bfc2bb,#adb0a8);min-height:300px;padding:16px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
+            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #7b8785;background:radial-gradient(ellipse 55% 90% at 10% 25%,rgba(255,255,255,.42),rgba(255,255,255,0) 70%),radial-gradient(ellipse 100% 60% at 50% 0%,rgba(0,0,0,.10),rgba(0,0,0,0) 70%),' + RT.wall + ',linear-gradient(#9aa5a4,#85918f);min-height:300px;padding:16px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
       '.fiqpc-wrow{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:62px}',
-      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:170px;z-index:1;overflow:hidden;background:#6e4f38;border-top:22px solid #f6f3ec;box-shadow:inset 0 3px 0 #fff,0 -1px 0 #bdb8aa,0 -3px 6px rgba(0,0,0,.18)}',
+      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:170px;z-index:1;overflow:hidden;background:#b98a52;border-top:22px solid #f6f3ec;box-shadow:inset 0 3px 0 #fff,0 -1px 0 #bdb8aa,0 -3px 6px rgba(0,0,0,.18)}',
       '.fiqpc-wfloor:before{content:"";position:absolute;inset:0;background:' + RT.floorP + ';background-size:100% 100%}',
-      '.fiqpc-wfloor:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(40,24,8,.38) 0,rgba(40,24,8,0) 26px),radial-gradient(ellipse 60% 110% at 20% 20%,rgba(255,235,205,.30),rgba(255,235,205,0) 70%),linear-gradient(100deg,rgba(255,255,255,0) 40%,rgba(255,240,215,.14) 50%,rgba(255,255,255,0) 60%),linear-gradient(to bottom,rgba(255,255,255,0),rgba(0,0,0,.14))}',
+      '.fiqpc-wfloor:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(40,24,8,.38) 0,rgba(40,24,8,0) 26px),radial-gradient(ellipse 60% 110% at 20% 20%,rgba(255,235,205,.30),rgba(255,235,205,0) 70%),linear-gradient(100deg,rgba(255,255,255,0) 35%,rgba(255,244,222,.26) 48%,rgba(255,255,255,0) 62%),linear-gradient(to bottom,rgba(255,255,255,0),rgba(0,0,0,.14))}',
       '.fiqpc-shapes{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px}.fiqpc-shapes>b{font-size:16px;color:#061a33;align-self:center;margin-right:6px}.fiqpc-shp{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid #dbe5f8;background:#fff;border-radius:14px;padding:8px 18px;min-width:120px;color:#061a33;font-weight:800;font-size:15px}.fiqpc-shp svg,.fiqpc-shp img{height:64px;width:auto}#fiqpc .fiqpc-shp.on{border-color:#1f6fe0!important;background:#eaf2ff!important;box-shadow:0 0 0 4px rgba(31,111,224,.25);color:#061a33!important}',
       '.fiqpc-rm .fiqpc-car{border:0;background:none;padding:0;border-radius:0;margin-bottom:-6px;position:relative;cursor:pointer}',
       '.fiqpc-rm .fiqpc-car .fiqpc-pic{display:block;transition:filter .15s}',
