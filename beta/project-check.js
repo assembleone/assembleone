@@ -112,7 +112,8 @@
   var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 } };
   function newCarcass(unit, base, shape) {
     var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : 0; });
-    // every quantity starts at zero: nothing is assumed until the user selects it
+    // a new carcass comes with its box already on: 2 sides, top, bottom, back. Everything else starts at zero.
+    if (!base) { comps.side = 2; comps.top = 1; comps.bottom = 1; comps.back = 1; }
     return { id: nid('car'), shape: base ? (base.shape || 'tall') : (shape || 'tall'), comps: comps };
   }
   function newUnit(p, roomId, cabinetId, kind) {
