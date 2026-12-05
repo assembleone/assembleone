@@ -439,9 +439,10 @@
       '.fiqpc-card.dark h3{color:#fff}',
       '.fiqpc-layout{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}',
       '.fiqpc-stage{flex:1 1 420px;min-width:0;overflow-x:auto;padding:6px 4px 4px;background:radial-gradient(ellipse at 50% 20%,#16315a,#0b1b33);border-radius:14px}',
-            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #e0dccf;background:linear-gradient(#f7f5f0,#ece8df);min-height:300px;padding:30px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
+            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #e0dccf;background:linear-gradient(#f7f5f0,#ece8df);min-height:240px;padding:16px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
       '.fiqpc-wrow{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px}',
-      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:112px;z-index:1;background:linear-gradient(to bottom,rgba(0,0,0,.18) 0,rgba(0,0,0,0) 10px),repeating-linear-gradient(90deg,rgba(120,84,40,.10) 0,rgba(120,84,40,.10) 1px,transparent 1px,transparent 150px),linear-gradient(#dcc59c,#c9ad7c);border-top:10px solid #f1eee7;box-shadow:inset 0 3px 0 #fff}',
+      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:104px;z-index:1;background:linear-gradient(to bottom,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 14px),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0,rgba(255,255,255,.05) 1px,transparent 1px,transparent 150px),linear-gradient(#4a423b,#2f2924);border-top:16px solid #f4f1ea;box-shadow:inset 0 2px 0 #fff,0 -1px 0 #cfc9bb}',
+      '.fiqpc-shapes{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px}.fiqpc-shapes>b{font-size:16px;color:#061a33;align-self:center;margin-right:6px}.fiqpc-shp{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid #dbe5f8;background:#fff;border-radius:14px;padding:8px 18px;min-width:120px;color:#061a33;font-weight:800;font-size:15px}.fiqpc-shp svg,.fiqpc-shp img{height:64px;width:auto}#fiqpc .fiqpc-shp.on{border-color:#1f6fe0!important;background:#eaf2ff!important;box-shadow:0 0 0 4px rgba(31,111,224,.25);color:#061a33!important}',
       '.fiqpc-rm .fiqpc-car{border:0;background:none;padding:0;border-radius:0;margin-bottom:-6px;position:relative;cursor:pointer}',
       '.fiqpc-rm .fiqpc-car .fiqpc-pic{display:block;transition:filter .15s}',
       '.fiqpc-rm .fiqpc-car.sel{outline:0;background:none}.fiqpc-rm .fiqpc-car.sel .fiqpc-pic{filter:drop-shadow(0 0 3px #1f6fe0) drop-shadow(0 0 8px rgba(31,111,224,.55))}',
@@ -541,12 +542,18 @@
   function unitHtml(p, u, dis) {
     var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
     var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
-    var EMPTY = { side: 2, top: 1, bottom: 1, back: 1 };
-    var addBtn = dis ? '' : '<button type="button" class="fiqpc-addcar" data-a="addcar" data-u="' + u.id + '"><span class="plus">+</span><b>Add carcass</b></button>';
-    var scene = '<div class="fiqpc-strip2"><h4>Carcasses in this unit</h4><div class="fiqpc-strip2row">' + u.carcasses.map(function (c, i) {
+    var ushape = (u.carcasses[0] && u.carcasses[0].shape) || 'tall';
+    var shapes = dis ? '' : '<div class="fiqpc-shapes"><b>What are you building?</b>' + ['tall', 'low', 'sloped'].map(function (k) {
+      var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shp' + (k === ushape ? ' on' : '') + '" data-a="ushape" data-u="' + u.id + '" data-s="' + k + '">' + carcassSvg({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1 }, px: .3 }) + '<span>' + esc(sh.l.replace(' carcass', '')) + '</span></button>';
+    }).join('') + '</div>';
+    var hMax = 0, nC = u.carcasses.length; u.carcasses.forEach(function (c) { var sh = SHAPES[c.shape] || SHAPES.tall; hMax = Math.max(hMax, sh.h, sh.h2 || 0); });
+    var SPX = Math.max(.8, Math.min(2.0, 300 / Math.max(100, hMax), 640 / (Math.max(1, nC) * 92 + 40)));
+    var addBtn = dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Add carcass</button>';
+    var cars = u.carcasses.map(function (c, i) {
       var on = sel && car && c.id === car.id;
-      return '<button type="button" class="fiqpc-c2' + (on ? ' on' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-current="' + (on ? 'true' : 'false') + '"><span class="pic">' + carcassSvg({ shape: c.shape, comps: EMPTY, px: .62 }) + '</span><b>Carcass ' + (i + 1) + '</b><span class="ind">' + (on ? '✓ Selected' : '&nbsp;') + '</span></button>';
-    }).join('') + addBtn + '</div></div>';
+      return '<button type="button" class="fiqpc-car' + (on ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="margin:0 ' + Math.round(-5 * SPX) + 'px">' + carcassSvg({ shape: c.shape, comps: c.comps, px: SPX, stat: (on && ui.comp) ? (function () { var o = {}; o[ui.comp] = 'sel'; return o; })() : null }) + '<span class="no">' + (on ? '✓ ' : '') + 'Carcass ' + (i + 1) + '</span></button>';
+    }).join('');
+    var scene = shapes + '<div class="fiqpc-rm"><div class="fiqpc-wrow">' + cars + '</div><div class="fiqpc-wfloor"></div>' + addBtn + '</div>';
     var head = '<div class="fiqpc-unithead"><input class="nm" data-a="uname" data-u="' + u.id + '" value="' + esc(u.name) + '" aria-label="Name"' + (dis ? ' disabled' : '') + '><select data-a="ucab" data-u="' + u.id + '" aria-label="Checked against drawing"' + (dis ? ' disabled' : '') + '>' + cabOpts + '</select>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm danger" data-a="delunit" data-u="' + u.id + '">Delete unit</button>') + '</div>';
     var picker = '', detail = '';
     if (sel && car) {
@@ -601,7 +608,6 @@
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
     if (a === 'closepick') { if (e.target.closest('[data-nobubble]') && !t.matches('button')) return; ui.pickShape = null; renderPC(); return; }
     if (a === 'cat') { ui.cat = t.getAttribute('data-c'); var f0 = COMPS.find(function (c) { return c.cat === ui.cat; }); if (f0) ui.comp = f0.k; renderPC(); return; }
-    if (a === 'addcar') { ui.unitId = t.getAttribute('data-u'); ui.pickShape = ui.unitId; renderPC(); return; }
     if (ro()) return;
     var d = data(p), u = d.units.find(function (x) { return x.id === (t.getAttribute('data-u') || ui.unitId); }) || null;
     var car = u && (u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0]);
@@ -611,6 +617,8 @@
       if (!Array.isArray(p.rooms)) p.rooms = []; var r = { id: nid('room'), name: nm }; p.rooms.push(r); ui.roomId = r.id; ui.unitId = null; ui.carId = null; ui.addingRoom = false;
     } else if (a === 'addunit') { var nu = newUnit(p, ui.roomId, ui.cabinetId && (cabs(p).find(function (c) { return c.id === ui.cabinetId; }) || {}).roomId === ui.roomId ? ui.cabinetId : null); ui.unitId = nu.id; ui.carId = null; ui.pickShape = nu.id; }
     else if (a === 'shape' && u) { var nc = newCarcass(u, null, t.getAttribute('data-s')); u.carcasses.push(nc); ui.unitId = u.id; ui.carId = nc.id; ui.pickShape = null; }
+    else if (a === 'addcar' && u) { var sh0 = (u.carcasses[0] && u.carcasses[0].shape) || 'tall'; var nc0 = newCarcass(u, null, sh0); u.carcasses.push(nc0); ui.unitId = u.id; ui.carId = nc0.id; }
+    else if (a === 'ushape' && u) { u.carcasses.forEach(function (c) { c.shape = t.getAttribute('data-s'); }); ui.unitId = u.id; }
     else if (a === 'delunit' && u) { d.units = d.units.filter(function (x) { return x !== u; }); var rest = unitsOfRoom(p, ui.roomId); ui.unitId = rest.length ? rest[0].id : null; ui.carId = rest.length && rest[0].carcasses.length ? rest[0].carcasses[0].id : null; ui.pickShape = null; }
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
