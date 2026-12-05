@@ -206,6 +206,55 @@
     });
   }
 
+  // ---------- Room textures (wood floor, wall plaster), generated once ----------
+  function roomTextures() {
+    var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var W = 1400, rows = 12, rh = 36, H = rows * rh, pl = '';
+    var tones = ['#c9a06a', '#c19660', '#cfa873', '#b98d58', '#c7a26f', '#bf9560', '#d2ab78', '#b8895a'];
+    for (var r = 0; r < rows; r++) {
+      var x = -rnd() * 480;
+      while (x < W) {
+        var len = 380 + rnd() * 420, tone = tones[Math.floor(rnd() * tones.length)];
+        pl += '<rect x="' + x.toFixed(1) + '" y="' + (r * rh) + '" width="' + len.toFixed(1) + '" height="' + rh + '" fill="' + tone + '"/>';
+        pl += '<rect x="' + x.toFixed(1) + '" y="' + (r * rh) + '" width="1.6" height="' + rh + '" fill="#6b4524" opacity=".55"/>';
+        x += len;
+      }
+      pl += '<rect x="0" y="' + (r * rh) + '" width="' + W + '" height="1.6" fill="#6b4524" opacity=".5"/><rect x="0" y="' + (r * rh + 1.6) + '" width="' + W + '" height="1" fill="#ecd0a0" opacity=".35"/>';
+    }
+    var floor = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.35" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0.30  0 0 0 0 0.18  0 0 0 0 0.07  0 0 0 1.1 -0.38"/></filter></defs>' + pl + '<rect width="' + W + '" height="' + H + '" filter="url(#g)" opacity=".55"/></svg>';
+    var wall = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2"/><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.36  0 0 0 0 0.35  0 0 0 0.5 -0.1"/></filter><rect width="300" height="300" filter="url(#n)" opacity=".5"/></svg>';
+    return { floor: 'url("data:image/svg+xml,' + encodeURIComponent(floor) + '")', wall: 'url("data:image/svg+xml,' + encodeURIComponent(wall) + '")' };
+  }
+
+  // perspective wood floor drawn on a 2D canvas (no CSS 3D, so it never paints over the carcasses)
+  function floorCanvas() {
+    try {
+      var W = 1600, H = 130, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d');
+      var seed = 11, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      var tones = [[201, 160, 106], [193, 150, 96], [207, 168, 115], [185, 141, 88], [199, 162, 111], [191, 149, 96], [210, 171, 120], [184, 137, 90]];
+      var N = 9, ys = []; for (var i = 0; i <= N; i++) ys.push(H * Math.pow(i / N, 1.7));
+      var sc = function (y) { return .5 + 1.1 * (y / H); };
+      for (var r = 0; r < N; r++) {
+        var y0 = ys[r], y1 = ys[r + 1], s0 = sc(y0), s1 = sc(y1), xw = -rnd() * 900 - 200;
+        while (xw < W * 1.4) {
+          var len = 700 + rnd() * 800, t = tones[Math.floor(rnd() * tones.length)], k = .94 + rnd() * .12;
+          var xa = xw, xb = xw + len, X = function (x, s) { return W / 2 + (x - W / 2) * s; };
+          cx.beginPath(); cx.moveTo(X(xa, s0), y0); cx.lineTo(X(xb, s0), y0); cx.lineTo(X(xb, s1), y1); cx.lineTo(X(xa, s1), y1); cx.closePath();
+          cx.fillStyle = 'rgb(' + Math.round(t[0] * k) + ',' + Math.round(t[1] * k) + ',' + Math.round(t[2] * k) + ')'; cx.fill();
+          cx.strokeStyle = 'rgba(80,48,20,.55)'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(X(xa, s0), y0); cx.lineTo(X(xa, s1), y1); cx.stroke();
+          cx.save(); cx.clip();
+          for (var g = 0; g < 22; g++) { var gy = y0 + (y1 - y0) * rnd(); cx.strokeStyle = 'rgba(' + (rnd() < .5 ? '90,55,22' : '235,200,150') + ',' + (.08 + rnd() * .12).toFixed(2) + ')'; cx.lineWidth = .6 + rnd() * .9; cx.beginPath(); cx.moveTo(0, gy + (rnd() - .5) * 1.5); cx.bezierCurveTo(W * .3, gy + (rnd() - .5) * 3, W * .6, gy + (rnd() - .5) * 3, W, gy + (rnd() - .5) * 2); cx.stroke(); }
+          cx.restore();
+          xw += len;
+        }
+        cx.fillStyle = 'rgba(80,48,20,.55)'; cx.fillRect(0, y0 - .7, W, 1.4); cx.fillStyle = 'rgba(240,215,170,.35)'; cx.fillRect(0, y0 + .7, W, 1);
+      }
+      return 'url(' + cv.toDataURL('image/png') + ')';
+    } catch (e) { return RT.floor; }
+  }
+  var RT = roomTextures(); RT.floorP = floorCanvas();
+
+
   // ---------- Pictures: melamine carcasses, straight on ----------
   var C_NAVY = '#061a33', C_BLUE = '#174E98', C_GREEN = '#2f7d16';
   var STAT = { ok: ['#86efac', '#15803d'], check: ['#fcd34d', '#b45309'], missing: ['#fca5a5', '#b91c1c'] };
@@ -439,14 +488,16 @@
       '.fiqpc-card.dark h3{color:#fff}',
       '.fiqpc-layout{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}',
       '.fiqpc-stage{flex:1 1 420px;min-width:0;overflow-x:auto;padding:6px 4px 4px;background:radial-gradient(ellipse at 50% 20%,#16315a,#0b1b33);border-radius:14px}',
-            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #d9d2c3;background:radial-gradient(ellipse 60% 80% at 12% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),linear-gradient(#ece6da,#ddd5c5);min-height:240px;padding:16px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
-      '.fiqpc-wrow{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px}',
-      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:104px;z-index:1;background:linear-gradient(to bottom,rgba(60,35,10,.30) 0,rgba(60,35,10,0) 22px),repeating-linear-gradient(90deg,rgba(70,42,14,.22) 0,rgba(70,42,14,.22) 1px,transparent 1px,transparent 190px),repeating-linear-gradient(0deg,rgba(70,42,14,.16) 0,rgba(70,42,14,.16) 1px,transparent 1px,transparent 26px),linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%,rgba(0,0,0,.08)),linear-gradient(#cfa877,#b88f5f);border-top:18px solid #faf8f3;box-shadow:inset 0 2px 0 #fff,0 -2px 0 #d8d1c2,inset 0 20px 12px -14px rgba(0,0,0,.2)}',
+            '.fiqpc-rm{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #9fa29b;background:radial-gradient(ellipse 55% 90% at 10% 25%,rgba(255,255,255,.42),rgba(255,255,255,0) 70%),radial-gradient(ellipse 100% 60% at 50% 0%,rgba(0,0,0,.10),rgba(0,0,0,0) 70%),' + RT.wall + ',linear-gradient(#bfc2bb,#adb0a8);min-height:300px;padding:16px 20px 0;display:flex;flex-direction:column;justify-content:flex-end}',
+      '.fiqpc-wrow{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:44px}',
+      '.fiqpc-wfloor{position:absolute;left:0;right:0;bottom:0;height:140px;z-index:1;overflow:hidden;background:#b98d58;border-top:22px solid #f6f3ec;box-shadow:inset 0 3px 0 #fff,0 -1px 0 #bdb8aa,0 -3px 6px rgba(0,0,0,.18)}',
+      '.fiqpc-wfloor:before{content:"";position:absolute;inset:0;background:' + RT.floorP + ';background-size:100% 100%}',
+      '.fiqpc-wfloor:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(40,24,8,.38) 0,rgba(40,24,8,0) 26px),radial-gradient(ellipse 70% 120% at 18% 0%,rgba(255,255,255,.28),rgba(255,255,255,0) 70%),linear-gradient(to bottom,rgba(255,255,255,0),rgba(0,0,0,.14))}',
       '.fiqpc-shapes{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px}.fiqpc-shapes>b{font-size:16px;color:#061a33;align-self:center;margin-right:6px}.fiqpc-shp{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid #dbe5f8;background:#fff;border-radius:14px;padding:8px 18px;min-width:120px;color:#061a33;font-weight:800;font-size:15px}.fiqpc-shp svg,.fiqpc-shp img{height:64px;width:auto}#fiqpc .fiqpc-shp.on{border-color:#1f6fe0!important;background:#eaf2ff!important;box-shadow:0 0 0 4px rgba(31,111,224,.25);color:#061a33!important}',
       '.fiqpc-rm .fiqpc-car{border:0;background:none;padding:0;border-radius:0;margin-bottom:-6px;position:relative;cursor:pointer}',
       '.fiqpc-rm .fiqpc-car .fiqpc-pic{display:block;transition:filter .15s}',
-      '.fiqpc-rm .fiqpc-car.sel{outline:0;background:none}.fiqpc-rm .fiqpc-car .fiqpc-pic{filter:drop-shadow(0 6px 7px rgba(40,25,10,.35))}',
-      '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-52px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;white-space:nowrap}',
+      '.fiqpc-rm .fiqpc-car.sel{outline:0;background:none}.fiqpc-rm .fiqpc-car .fiqpc-pic{filter:drop-shadow(12px 6px 12px rgba(30,20,8,.38)) drop-shadow(0 2px 2px rgba(30,20,8,.3))}',
+      '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-30px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#174E98;color:#fff}',
       '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
       '.fiqpc-tile{cursor:pointer;position:relative;border:3px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#86d3a1;background:#fff}.fiqpc-tile.sel{border:4px solid #1f6fe0;box-shadow:0 0 0 5px rgba(31,111,224,.28),0 8px 22px rgba(31,111,224,.25);background:#eaf2ff}.fiqpc-tile.sel.has{background:#eaf2ff}',
@@ -547,7 +598,7 @@
       var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shp' + (k === ushape ? ' on' : '') + '" data-a="ushape" data-u="' + u.id + '" data-s="' + k + '">' + carcassSvg({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1 }, px: .3 }) + '<span>' + esc(sh.l.replace(' carcass', '')) + '</span></button>';
     }).join('') + '</div>';
     var hMax = 0, nC = u.carcasses.length; u.carcasses.forEach(function (c) { var sh = SHAPES[c.shape] || SHAPES.tall; hMax = Math.max(hMax, sh.h, sh.h2 || 0); });
-    var SPX = Math.max(.8, Math.min(2.0, 300 / Math.max(100, hMax), 640 / (Math.max(1, nC) * 92 + 40)));
+    var SPX = Math.max(.8, Math.min(2.4, 340 / Math.max(100, hMax), 640 / (Math.max(1, nC) * 92 + 40)));
     var addBtn = dis ? '' : '<button type="button" class="fiqpc-add" data-a="addcar" data-u="' + u.id + '">+ Add carcass</button>';
     var cars = u.carcasses.map(function (c, i) {
       var on = sel && car && c.id === car.id;
