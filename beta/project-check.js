@@ -31,8 +31,14 @@
     { k: 'back',       l: 'Backs',          kind: 'panel', max: 3, cat: 'panels' },
     { k: 'shelf',      l: 'Shelves',        kind: 'panel', max: 12, cat: 'panels' },
     { k: 'divider',    l: 'Dividers',       kind: 'panel', max: 4, cat: 'panels' },
+    { k: 'endpanel',   l: 'End side panels', kind: 'panel', max: 2, cat: 'panels' },
+    { k: 'plinthb',    l: 'Bottom plinths',  kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'plinthtop',  l: 'Top plinths',     kind: 'panel', max: 3, cat: 'panels' },
     { k: 'drawer',     l: 'Drawer boxes',   kind: 'item',  max: 8, cat: 'drawers', hw: /runner|drawer/i },
     { k: 'drawerfront',l: 'Drawer fronts',  kind: 'panel', max: 8, cat: 'drawers' },
+    { k: 'drawertop',  l: 'Drawer top panels', kind: 'panel', max: 3, cat: 'drawers' },
+    { k: 'drawerside', l: 'Drawer sides',   kind: 'panel', max: 16, cat: 'drawers' },
+    { k: 'drawerplinth', l: 'Drawer plinths', kind: 'panel', max: 3, cat: 'drawers' },
     { k: 'pole',       l: 'Hanging rails',  kind: 'item',  max: 4, cat: 'hanging', hw: /rail|pole/i },
     { k: 'support',    l: 'Rail supports',  kind: 'item',  max: 12, cat: 'hanging', hw: /support|bracket|socket/i },
     { k: 'door',       l: 'Hinged doors',   kind: 'panel', max: 4, cat: 'doors' },
@@ -46,8 +52,8 @@
     { k: 'sensor',     l: 'Sensors / switches', kind: 'item', max: 6, cat: 'lighting', hw: /sensor|switch/i }
   ];
   var CATS = [
-    { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers' },
-    { k: 'drawers', l: 'DRAWERS', t: 'Drawer boxes and fronts' },
+    { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers, end side panels, plinths' },
+    { k: 'drawers', l: 'DRAWERS', t: 'Drawer boxes, fronts, top panels, sides and plinths' },
     { k: 'hanging', l: 'HANGING', t: 'Rails, supports, fittings' },
     { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors' },
     { k: 'hardware', l: 'HARDWARE', t: 'Hinges, runners, handles' },
@@ -82,6 +88,12 @@
   // Cutting-list part name -> component key (first rule that matches wins).
   var RULES = [
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
+    [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
+    [/drawer.*top|top.*drawer/i, 'drawertop'],
+    [/drawer.*side|side.*drawer/i, 'drawerside'],
+    [/(bottom|base|lower|floor).*(plinth|kick)|(plinth|kick).*(bottom|base|lower)/i, 'plinthb'],
+    [/(top|upper).*(plinth|cornice|pelmet)|(plinth|cornice|pelmet).*(top|upper)/i, 'plinthtop'],
+    [/end\s*(side\s*)?panel|exposed\s*(end|side)/i, 'endpanel'],
     [/slid/i, 'slidedoor'],
     [/led.*profile|alu.*profile|aluminium.*profile/i, 'ledprofile'],
     [/drawer/i, 'drawer'],
@@ -574,6 +586,7 @@
   }
   function closePC() { if (root) root.classList.remove('open'); saveNow(); lastSig = ''; setTimeout(refreshAll, 50); }
 
+  var PAIRS = { side: 1, drawerside: 1 };
   function tileHtml(k, n, dis) {
     var c = COMP[k], has = n > 0, lim = c.max || 6;
     var focus = ui.comp === k, badge = focus ? (has ? '<span class="bd sel">SELECTED</span>' : '<span class="bd warn">Not added yet</span>') : (has ? '<span class="bd ok">✓ Included</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
@@ -653,7 +666,7 @@
     }
     if (a === 'pickcomp') {
       ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat;
-      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = ui.comp === 'side' ? 2 : 1; p.updatedAt = Date.now(); queueSave(); } }
+      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'drawerside') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); p.updatedAt = Date.now(); queueSave(); } }
       renderPC(); return;
     }
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
@@ -674,7 +687,7 @@
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
     else if (a === 'applyall' && u && car) { u.carcasses.forEach(function (c) { if (c !== car) { c.comps = JSON.parse(JSON.stringify(car.comps)); } }); }
-    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], cur0 = Math.floor(num(car.comps[k])), dd = num(t.getAttribute('data-d')), nv = (k === 'side' && cur0 === 0 && dd > 0) ? 2 : (k === 'side' && cur0 <= 2 && dd < 0) ? 0 : Math.max(0, Math.min(c0.max || 6, cur0 + dd)); car.comps[k] = nv; ui.comp = k; }
+    else if (a === 'comp' && car && COMP[k]) { var c0 = COMP[k], cur0 = Math.floor(num(car.comps[k])), dd = num(t.getAttribute('data-d')), nv = (PAIRS[k] && cur0 === 0 && dd > 0) ? 2 : (PAIRS[k] && cur0 <= 2 && dd < 0) ? 0 : PAIRS[k] ? Math.max(0, Math.min(c0.max || 6, cur0 + 2 * dd)) : Math.max(0, Math.min(c0.max || 6, cur0 + dd)); car.comps[k] = nv; ui.comp = k; }
     else if (a === 'exyes' || a === 'exno' || a === 'exclear' || a === 'exq' || a === 'exnote') {
       var rk = ui.roomId || '_', ex = d.extras[rk] = d.extras[rk] || {};
       if (a === 'exyes') ex[k] = { state: 'yes', qty: 1 }; else if (a === 'exno') ex[k] = { state: 'no' }; else if (a === 'exclear') delete ex[k];
