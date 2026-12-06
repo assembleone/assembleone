@@ -32,10 +32,11 @@
     { k: 'divider',    l: 'Dividers',       kind: 'panel', max: 4, cat: 'panels' },
     { k: 'endpanel',   l: 'End side panels', kind: 'panel', max: 2, cat: 'panels' },
     { k: 'plinthset',  l: 'Plinth',          kind: 'panel', max: 2, cat: 'panels' },
-    { k: 'drawer',     l: 'Drawer boxes',   kind: 'item',  max: 8, cat: 'drawers', hw: /runner|drawer/i },
+    { k: 'drawer',     l: 'Drawers (metal sides)', kind: 'item',  max: 8, cat: 'drawers', also: ['hardware'], hw: /runner|drawer/i },
     { k: 'drawerfront',l: 'Drawer fronts',  kind: 'panel', max: 8, cat: 'drawers' },
     { k: 'drawertop',  l: 'Drawer top panels', kind: 'panel', max: 3, cat: 'drawers' },
-    { k: 'drawerside', l: 'Drawer sides',   kind: 'panel', max: 16, cat: 'drawers' },
+    { k: 'drawerbottom', l: 'Drawer bottoms', kind: 'panel', max: 8, cat: 'drawers' },
+    { k: 'drawerback', l: 'Drawer backs',   kind: 'panel', max: 8, cat: 'drawers' },
     { k: 'drawerplinth', l: 'Drawer plinths', kind: 'panel', max: 3, cat: 'drawers' },
     { k: 'pole',       l: 'Hanging rails',  kind: 'item',  max: 4, cat: 'hanging', hw: /rail|pole/i },
     { k: 'support',    l: 'Rail supports',  kind: 'item',  max: 12, cat: 'hanging', hw: /support|bracket|socket/i },
@@ -49,26 +50,21 @@
   ];
   var CATS = [
     { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers, end side panels, plinths' },
-    { k: 'drawers', l: 'DRAWERS', t: 'Drawer boxes, fronts, top panels, sides and plinths' },
+    { k: 'drawers', l: 'DRAWERS', t: 'Drawer fronts, bottoms, backs, top panels and plinths. The metal drawer sides count as hardware.' },
     { k: 'hanging', l: 'HANGING', t: 'Rails, supports, fittings' },
     { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors' },
-    { k: 'hardware', l: 'HARDWARE', t: 'Hinges' },
+    { k: 'hardware', l: 'HARDWARE', t: 'Hinges and metal drawer sides' },
     { k: 'lighting', l: 'LIGHTING', t: 'LED strips, transformers, sensors' },
-    { k: 'accessories', l: 'ACCESSORIES', t: 'Plinths, infill, covers, fillers, other extras' }
+    { k: 'accessories', l: 'ACCESSORIES', t: 'Infill, cover and filler panels' }
   ];
   var COMP = {}; COMPS.forEach(function (c) { COMP[c.k] = c; });
   var BASE_DEFAULT = { side: 2, top: 1, bottom: 1, back: 1 };
 
   // Things around the furniture. 'panel' ones are looked for in the cutting list; the others are noted for ordering.
   var EXTRAS = [
-    { k: 'plinth',     l: 'Plinth / kickboard', kind: 'panel', ask: true },
     { k: 'infill',     l: 'Infill panels',      kind: 'panel' },
     { k: 'cover',      l: 'Cover panels',       kind: 'panel' },
-    { k: 'filler',     l: 'Filler pieces',      kind: 'panel' },
-    { k: 'flooring',   l: 'Flooring',           kind: 'note' },
-    { k: 'lighting',   l: 'Other lighting',     kind: 'note' },
-    { k: 'electrical', l: 'Electrical',         kind: 'note' },
-    { k: 'finishing',  l: 'Other finishing',    kind: 'note' }
+    { k: 'filler',     l: 'Filler pieces',      kind: 'panel' }
   ];
   var EXTRA = {}; EXTRAS.forEach(function (c) { EXTRA[c.k] = c; });
 
@@ -86,7 +82,8 @@
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
     [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
     [/drawer.*top|top.*drawer/i, 'drawertop'],
-    [/drawer.*side|side.*drawer/i, 'drawerside'],
+    [/drawer.*bottom|bottom.*drawer/i, 'drawerbottom'],
+    [/drawer.*back|back.*drawer/i, 'drawerback'],
     [/plinth|kick\s*-?board|toe\s*-?kick|cornice|pelmet/i, 'plinthset'],
     [/end\s*(side\s*)?panel|exposed\s*(end|side)/i, 'endpanel'],
     [/slid/i, 'slidedoor'],
@@ -490,6 +487,7 @@
       '.fiqpc-cat.on{background:#2b2419;border-color:#2b2419;color:#fff}.fiqpc-cat.on svg{background:#fff;border-radius:12px}',
       '.fiqpc-room3d{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;line-height:0;border:1px solid #6f7b7a;background:#8e9a99}.fiqpc-roomimg{display:block;width:100%;height:auto;user-select:none}.fiqpc-hit{position:absolute;background:transparent;border:0;padding:0;cursor:pointer;border-radius:4px}.fiqpc-hit:hover{background:rgba(255,255,255,.07)}.fiqpc-room3d .lab{position:absolute;transform:translateX(-50%);font:800 14px/1 system-ui,sans-serif;color:#2b2419;background:rgba(255,255,255,.85);padding:6px 14px;border-radius:999px;white-space:nowrap;pointer-events:none}.fiqpc-room3d .lab.sel{background:#2b2419;color:#fff}.fiqpc-room3d .fiqpc-add{position:absolute;right:20px;bottom:18px;border:2px dashed #174E98;background:rgba(255,255,255,.92);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:12px 20px;line-height:1.2}',
       '.fiqpc-hpd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px;padding:14px 18px;border:2px solid #dbe5f8;border-radius:14px;background:#fff;font-size:16px;color:#061a33}.fiqpc-hpd>b{font-size:17px}.fiqpc-hpd span{color:#475f86}',
+      '.fiqpc-in{margin:6px 0 4px;padding:10px 14px;border-radius:12px;background:#e3f5ea;border:2px solid #2e9e5b;color:#14532d;font-size:16px;font-weight:800}',
       '.fiqpc-shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:18px}',
       '.fiqpc-shape{border:3px solid #dcd7c9;border-radius:18px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;color:#061a33;min-height:470px;background:linear-gradient(#f8f6f1 0,#ede9df 78%,#d9c29a 78%,#c9ad7c 100%)}.fiqpc-shape img{max-width:100%;width:auto;object-fit:contain}',
       '.fiqpc-shape:hover{border-color:#174E98;background:#f1f6ff}.fiqpc-shape b{font-size:17px}.fiqpc-shape small{font-weight:700;color:#475f86}',
@@ -515,8 +513,8 @@
       '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-30px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#2b2419;color:#fff}',
       '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
-      '.fiqpc-tile{cursor:pointer;position:relative;border:3px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#86d3a1;background:#fff}.fiqpc-tile.sel{border:4px solid #e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
-      '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#dcfce7;color:#166534}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
+      '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#2e9e5b;background:#f1fbf4}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
+      '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#2e9e5b;color:#fff;font-size:13px;padding:5px 12px}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
       '.fiqpc-tile output{font-size:26px!important}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
       '.fiqpc-stage .fiqpc-scene{background:none;min-height:0;padding:0 4px;align-items:flex-end}',
@@ -589,12 +587,12 @@
   }
   function closePC() { if (root) root.classList.remove('open'); saveNow(); lastSig = ''; setTimeout(refreshAll, 50); }
 
-  var PAIRS = { side: 1, drawerside: 1, topbottom: 1 };
+  var PAIRS = { side: 1, topbottom: 1 };
   function hpdOf(car) { var d = num(car && car.hpd, 0); if (d >= 1) return d; var h = ((SHAPES[car && car.shape] || SHAPES.tall).h || 240); return h > 200 ? 5 : (h > 140 ? 4 : 2); }
   function syncHinges(car) { if (car) car.comps.hinge = Math.max(0, Math.floor(num(car.comps.door))) * hpdOf(car); }
   function tileHtml(k, n, dis) {
     var c = COMP[k], has = n > 0, lim = c.max || 6;
-    var focus = ui.comp === k, badge = focus ? (has ? '<span class="bd sel">SELECTED</span>' : '<span class="bd warn">Not added yet</span>') : (has ? '<span class="bd ok">✓ Included</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
+    var focus = ui.comp === k, badge = has ? '<span class="bd ok">✓ Included</span>' : (focus ? '<span class="bd warn">Not added yet</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
   }
   function extraTilesHtml(p, dis) {
     return EXTRAS.map(function (e) {
@@ -643,8 +641,8 @@
       var idx = u.carcasses.indexOf(car) + 1, cat = ui.cat || 'panels', ci = CATS.find(function (c) { return c.k === cat; }) || CATS[0];
       detail = '<div style="margin-top:26px"><div class="fiqpc-unithead"><b style="font-size:22px">Carcass ' + idx + '</b>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
         '<div class="fiqpc-cats">' + CATS.map(function (c) { return '<button type="button" class="fiqpc-cat' + (c.k === cat ? ' on' : '') + '" data-a="cat" data-c="' + c.k + '">' + catIcon(c.k) + '<b>' + c.l + '</b></button>'; }).join('') + '</div>' +
-        '<div class="fiqpc-sub">' + esc(ci.t) + (cat === 'accessories' ? ' · for the whole room' : '') + '</div>' +
-        (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat; }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div>' + (cat === 'doors' && num(car.comps.door) > 0 ? '<div class="fiqpc-hpd"><b>Hinges per door</b><div class="fiqpc-step"><button type="button" data-a="hpd" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + hpdOf(car) + '</output><button type="button" class="p" data-a="hpd" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div><span>' + Math.floor(num(car.comps.door)) + ' door' + (num(car.comps.door) > 1 ? 's' : '') + ' × ' + hpdOf(car) + ' = <b>' + Math.floor(num(car.comps.hinge)) + ' hinges</b>, sent to the Estimator</span></div>' : '')) + '</div>';
+        '<div class="fiqpc-sub">' + esc(ci.t) + (cat === 'accessories' ? ' · for the whole room' : '') + '</div>' + (function () { var parts = COMPS.filter(function (c) { return Math.floor(num(car.comps[c.k])) > 0; }).map(function (c) { return Math.floor(num(car.comps[c.k])) + ' ' + c.l.toLowerCase(); }); return parts.length ? '<div class="fiqpc-in">✓ In this carcass: ' + esc(parts.join(', ')) + '</div>' : ''; })() +
+        (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat || (c.also && c.also.indexOf(cat) >= 0); }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div>' + (cat === 'doors' && num(car.comps.door) > 0 ? '<div class="fiqpc-hpd"><b>Hinges per door</b><div class="fiqpc-step"><button type="button" data-a="hpd" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + hpdOf(car) + '</output><button type="button" class="p" data-a="hpd" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div><span>' + Math.floor(num(car.comps.door)) + ' door' + (num(car.comps.door) > 1 ? 's' : '') + ' × ' + hpdOf(car) + ' = <b>' + Math.floor(num(car.comps.hinge)) + ' hinges</b>, sent to the Estimator</span></div>' : '')) + '</div>';
     }
     return '<section class="fiqpc-sec">' + head + scene + picker + detail + '</section>';
   }
@@ -687,7 +685,7 @@
     }
     if (a === 'pickcomp') {
       ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat;
-      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'drawerside' || ui.comp === 'topbottom') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); if (ui.comp === 'door') syncHinges(cc3); p.updatedAt = Date.now(); queueSave(); } }
+      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'topbottom') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); if (ui.comp === 'door') syncHinges(cc3); p.updatedAt = Date.now(); queueSave(); } }
       renderPC(); return;
     }
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
