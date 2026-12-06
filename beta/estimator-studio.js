@@ -283,7 +283,29 @@
       } else if (np > 0 && d.source.emptied) d.source.emptied = false;
     }
     if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList(), true); } } catch (x) { console.error('Estimator: Studio sync', x); } }
-    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs;
+    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Project Check hardware', x); }
+  }
+  // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
+  // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
+  var PC_HW = [['hinge', /hinge/i], ['led', /led\s*light|led\s*strip/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i]];
+  function syncPCHardware(e, job) {
+    var d = e && e.draft; if (!d || !d.followPC || !canWrite() || !d.sections || !d.sections.length) return;
+    if (typeof window.fiqProjectCheckForEstimator !== 'function') return;
+    var res = window.fiqProjectCheckForEstimator(e.projectId); if (!res || !res.items) return;
+    var need = {}; res.items.forEach(function (x) { if (!x.panel) need[x.key] = (need[x.key] || 0) + (Number(x.qty) || 0); });
+    var items = activeItems(function (i) { return i.category !== 'sheet' && i.category !== 'edging'; });
+    d.pcHw = d.pcHw || {};
+    PC_HW.forEach(function (m) {
+      var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0]; if (!it) return;
+      var want = need[key] || 0, line = null, sec = null;
+      d.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!line && l.type === 'item' && l.itemId === it.id) { line = l; sec = s; } }); });
+      var cur = line ? (Number(line.qty) || 0) : 0, last = d.pcHw[key] || 0;
+      if (cur !== last) return; // the person changed it: leave it alone
+      if (want === cur) { d.pcHw[key] = want; return; }
+      if (line) { if (want > 0) line.qty = want; else sec.lines = sec.lines.filter(function (x) { return x !== line; }); }
+      else if (want > 0) d.sections[0].lines.push(C.lineFromItem('item', it, { qty: want }));
+      d.pcHw[key] = want;
+    });
   }
   function importInto(e) {
     var p = jobById(e.projectId); if (!p || !canWrite() || !e.draft) return;

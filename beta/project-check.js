@@ -514,7 +514,7 @@
       '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-30px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#2b2419;color:#fff}',
       '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
-      '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#15803d;border-width:6px;background:#c9efd5}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
+      '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#15803d;border-width:6px;background:#fff}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
       '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#15803d;color:#fff;font-size:14px;padding:6px 14px;box-shadow:0 2px 6px rgba(21,128,61,.4)}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
       '.fiqpc-tile output{font-size:26px!important}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
@@ -804,7 +804,7 @@
       var us = unitsOfRoom(p, r.id); if (!us.length) return; var cmp = compare(p, us);
       cmp.rows.forEach(function (x) {
         var c = COMP[x.k]; if (!c) return;
-        if (c.kind === 'item') { if (x.exp > 0 && x.status !== 'ok') out.items.push({ room: r.name, key: x.k, label: c.l, qty: x.exp }); }
+        if (c.kind === 'item') { if (x.exp > 0) out.items.push({ room: r.name, key: x.k, label: c.l, qty: x.exp }); }
         else if (x.exp > x.found) out.items.push({ room: r.name, key: x.k, label: c.l + ' (not yet in cutting list)', qty: x.exp - x.found, panel: true });
       });
       EXTRAS.forEach(function (e) { var x = extraOf(p, r.id, e.k); if (x && x.state === 'yes') { var f = e.kind === 'panel' ? (foundCounts(cabs(p).filter(function (c) { return (c.roomId || null) === (r.id || null); })).by[e.k] || 0) : 0, q = Math.max(1, num(x.qty, 1)) - f; if (q > 0) out.items.push({ room: r.name, key: e.k, label: e.l, qty: q, note: x.note || '' }); } });
