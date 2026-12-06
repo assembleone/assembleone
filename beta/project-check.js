@@ -148,7 +148,13 @@
   // Cutting-list parts of the cabinets a unit is tied to (its own drawing; if none, every drawing in its room).
   function scopeCabs(p, unit) {
     if (unit.cabinetId) { var c = cabs(p).find(function (x) { return x.id === unit.cabinetId; }); return c ? [c] : []; }
-    return cabs(p).filter(function (c) { return (c.roomId || null) === (unit.roomId || null); });
+    return roomCabs(p, unit.roomId);
+  }
+  // Drawings of a room. If no drawing has been put in that room, the drawings with no room are used, so a drawing that was never given a room still counts.
+  function roomCabs(p, roomId) {
+    var r = roomId || null, own = cabs(p).filter(function (c) { return (c.roomId || null) === r; });
+    if (own.length || !r) return own;
+    return cabs(p).filter(function (c) { return !c.roomId; });
   }
   function foundCounts(cabList) {
     var out = {}, other = {};
@@ -190,8 +196,8 @@
     return { rows: rows, cabs: cabList, other: f.other, found: f.by };
   }
   function compareExtras(p, roomId) {
-    var d = peek(p), out = [], roomCabs = cabs(p).filter(function (c) { return (c.roomId || null) === (roomId || null); });
-    var f = foundCounts(roomCabs);
+    var d = peek(p), out = [], rc = roomCabs(p, roomId);
+    var f = foundCounts(rc);
     EXTRAS.forEach(function (e) {
       var x = extraOf(p, roomId, e.k), found = f.by[e.k] || 0;
       if (!x) { if (e.kind === 'panel' && (e.ask || found)) out.push({ k: e.k, label: e.l, status: found ? 'check' : 'check', exp: 0, found: found, note: found ? 'In the cutting list but not answered in Project Check' : 'Not answered yet. Is it needed?' }); return; }
@@ -851,7 +857,7 @@
         if (c.kind === 'item') { if (x.exp > 0) out.items.push({ room: r.name, key: x.k, label: c.l, qty: x.exp }); }
         else if (x.exp > x.found) out.items.push({ room: r.name, key: x.k, label: c.l + ' (not yet in cutting list)', qty: x.exp - x.found, panel: true });
       });
-      EXTRAS.forEach(function (e) { var x = extraOf(p, r.id, e.k); if (x && x.state === 'yes') { var f = e.kind === 'panel' ? (foundCounts(cabs(p).filter(function (c) { return (c.roomId || null) === (r.id || null); })).by[e.k] || 0) : 0, q = Math.max(1, num(x.qty, 1)) - f; if (q > 0) out.items.push({ room: r.name, key: e.k, label: e.l, qty: q, note: x.note || '' }); } });
+      EXTRAS.forEach(function (e) { var x = extraOf(p, r.id, e.k); if (x && x.state === 'yes') { var f = e.kind === 'panel' ? (foundCounts(roomCabs(p, r.id)).by[e.k] || 0) : 0, q = Math.max(1, num(x.qty, 1)) - f; if (q > 0) out.items.push({ room: r.name, key: e.k, label: e.l, qty: q, note: x.note || '' }); } });
     });
     return out;
   }
