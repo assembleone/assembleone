@@ -287,7 +287,7 @@
   }
   // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
   // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
-  var PC_HW = [['hinge', /hinge/i], ['led', /led\s*light|led\s*strip/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i]];
+  var PC_HW = [['hinge', /hinge/i], ['led', /led\s*light|led\s*strip/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i], ['tracktop', /top\s*track/i], ['trackbottom', /bottom\s*track|floor\s*track/i], ['softclose', /soft/i]];
   function syncPCHardware(e, job) {
     var d = e && e.draft; if (!d || !d.followPC || !canWrite() || !d.sections || !d.sections.length) return;
     if (typeof window.fiqProjectCheckForEstimator !== 'function') return;
