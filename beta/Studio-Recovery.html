@@ -14546,7 +14546,7 @@ document.addEventListener('click',function(e){
 // again with the final measurements before anything can go out.
 (function(){
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const isEstimate=c=>!!c&&c.stage==='estimate';
+ const isEstimate=c=>false;// Mads 6 Dec 2026: no Estimate / Quote accepted stage any more. The Quote Builder holds the quote; a design becomes a job when it is sent to Job Overview.
  window.fiqUnitIsEstimate=isEstimate;
  const unitLabel=(pr,c)=>{const room=(pr&&pr.rooms||[]).find(r=>r.id===c.roomId);return [room&&room.name,c.name].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||'this design'};
  // Which estimate designs a list of panels (or whole-job copies, or file rows) comes from.

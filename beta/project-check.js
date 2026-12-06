@@ -839,11 +839,42 @@
   window.fiqProjectCheck = { open: openPC, close: closePC, compare: function (jobId) { var p = jobById(jobId); return p ? roomList(p).map(function (r) { var us = unitsOfRoom(p, r.id); return { room: r.name, rows: us.length ? compare(p, us).rows.concat(compareExtras(p, r.id)) : [] }; }) : []; }, classify: classify };
   window.fiqProjectCheckForEstimator = forEstimator;
 
+  // ---------- The stop before Send to Job Overview ----------
+  // If Project Check was used for this room and panels it expects are not in the cutting list, "Send to Job Overview"
+  // is replaced by a clear stop. "Send anyway" is there on purpose: matching against a real drawing can be wrong, and
+  // the person must never be trapped. A room without Project Check is never stopped.
+  var sendAnyway = {};
+  function shortfalls(p, roomId) {
+    var us = unitsOfRoom(p, roomId || null); if (!us.length) return [];
+    return compare(p, us).rows.filter(function (r) { return r.exp && r.found != null && r.found < r.exp; }).map(function (r) { return { label: r.label, found: r.found, exp: r.exp }; });
+  }
+  function guardStrip() {
+    var box = document.getElementById('cuttingListReturnStrip'); if (!box || !box.querySelector('#panelCheckReturnBtn')) return;
+    var p = null, c = null, st = null;
+    try { p = typeof project === 'function' ? project() : null; c = typeof cabinet === 'function' ? cabinet() : null; st = (0, eval)('state'); } catch (e) { return; }
+    if (!p) return;
+    var roomId = (c && c.roomId) || (st && st.currentRoom) || '', key = p.id + '::' + roomId;
+    if (sendAnyway[key]) return;
+    var miss = shortfalls(p, roomId); if (!miss.length) return;
+    box.innerHTML = '<div class="fiq-edge-warning fiq-send-blocked" data-pc-stop><h4>Project Check: panels still missing</h4>' +
+      '<p>Your Project Check says these panels belong in this job, but they are not all in the cutting list yet. Add them in Drawing and check them in Panel Check before you send the job.</p>' +
+      miss.map(function (m) { return '<p><b>' + esc(m.label) + '</b> — ' + m.found + ' of ' + m.exp + ' found</p>'; }).join('') +
+      '<div class="fiq-edge-actions"><button type="button" class="btn primary" data-pc-stop-open>Open Project Check</button><button type="button" class="btn" data-pc-stop-anyway>Send anyway</button></div></div>';
+    box.querySelector('[data-pc-stop-open]').onclick = function () { openPC(p.id, roomId || null); };
+    box.querySelector('[data-pc-stop-anyway]').onclick = function () { sendAnyway[key] = true; try { if (typeof window.renderCutting === 'function') window.renderCutting(); } catch (e) { console.error(e); } };
+  }
+  function hookCutting() {
+    var prev = window.renderCutting; if (typeof prev !== 'function' || prev.__fiqPcStop) return;
+    var w = function () { var r = prev.apply(this, arguments); try { guardStrip(); } catch (e) { console.error('Project Check stop', e); } return r; }; w.__fiqPcStop = true;
+    window.renderCutting = w; try { (0, eval)('renderCutting = window.renderCutting'); } catch (e) { }
+  }
+  window.fiqProjectCheck.shortfalls = function (jobId, roomId) { var p = jobById(jobId); return p ? shortfalls(p, roomId) : []; };
+
   // ---------- Start-up ----------
   var pend = 0;
-  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; refreshAll(); }, 120); }
+  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; refreshAll(); try { hookCutting(); guardStrip(); } catch (e) { } }, 120); }
   function boot() {
-    ensureStyle(); load3d(); refreshAll();
+    ensureStyle(); load3d(); refreshAll(); try { hookCutting(); guardStrip(); } catch (e) { }
     try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); } catch (e) { setInterval(refreshAll, 1500); }
     setInterval(refreshAll, 2500);
   }
