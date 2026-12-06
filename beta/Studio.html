@@ -70,9 +70,11 @@
       var estimator='<script src="'+here+'estimator-core.js?beta=1&ts='+stamp+'"><\/script><script src="'+here+'estimator-studio.js?beta=1&ts='+stamp+'"><\/script>';
       // PROJECT CHECK (beta first version): its own file, adds one button next to Delete drawing and a card in Panel Check.
       var projectCheck='<script src="'+here+'project-check.js?beta=1&ts='+stamp+'"><\/script>';
+      // Simpler Panel Check: hides Panel checklist, Hardware & extras and Shopping List (they are replaced by the Quote Builder). Hide only; its own file.
+      var simplify='<script src="'+here+'studio-simplify.js?beta=1&ts='+stamp+'"><\/script>';
       // Beta write guard: Beta shares the live Firebase project, so live-data writes are refused (see beta-write-guard.js). Runs first.
       var guard='<script src="'+here+'beta-write-guard.js?beta=1&ts='+stamp+'"><\/script>';
-      html=html.slice(0,bodyClose)+guard+patch+hardening+snapshot+cloud+estimator+projectCheck+banner+retitle+html.slice(bodyClose);
+      html=html.slice(0,bodyClose)+guard+patch+hardening+snapshot+cloud+estimator+projectCheck+simplify+banner+retitle+html.slice(bodyClose);
       document.open();document.write(html);document.close();
     }catch(e){
       console.error(e);
