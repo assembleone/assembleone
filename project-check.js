@@ -584,7 +584,7 @@
   function ensureRoot() {
     if (root && document.body.contains(root)) return root;
     ensureStyle(); root = document.createElement('div'); root.id = 'fiqpc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Project Check');
-    root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePC(); if (e.key === 'Enter' && e.target && e.target.id === 'fiqpcNewRoom') { var b = root.querySelector('[data-a="roomsave"]'); if (b) b.click(); } });
+    root.addEventListener('click', anchorClick, true); root.addEventListener('wheel', anchorCancel, { passive: true }); root.addEventListener('touchmove', anchorCancel, { passive: true }); root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePC(); if (e.key === 'Enter' && e.target && e.target.id === 'fiqpcNewRoom') { var b = root.querySelector('[data-a="roomsave"]'); if (b) b.click(); } });
     document.body.appendChild(root); return root;
   }
   function openPC(jobId, roomId, cabinetId, from) {
@@ -675,6 +675,24 @@
     if (!units) return '';
     return '<div class="fiqpc-sum"><span class="fiqpc-pill">Whole job <i>' + units + ' unit' + (units === 1 ? '' : 's') + '</i></span><span class="fiqpc-pill">Carcasses <i>' + cars + '</i></span>' + COMPS.filter(function (c) { return tot[c.k]; }).map(function (c) { return '<span class="fiqpc-pill">' + esc(c.k === 'led' ? 'LED lights' : c.l) + ' <i>' + tot[c.k] + '</i></span>'; }).join('') + '</div>';
   }
+  var anchor = null, anchorTimers = [];
+  function anchorCancel() { anchor = null; anchorTimers.forEach(clearTimeout); anchorTimers = []; }
+  function anchorSel(el) { var s = '', at = ['data-a', 'data-k', 'data-d', 'data-c', 'data-u', 'data-s', 'data-r', 'data-i', 'data-id']; at.forEach(function (n) { var v = el.getAttribute(n); if (v !== null) s += '[' + n + '="' + String(v).replace(/"/g, '\\"') + '"]'; }); return s; }
+  function anchorClick(e) {
+    var t = e.target.closest && e.target.closest('[data-a]'); if (!t) return;
+    var w = root.querySelector('.win'); if (!w) return;
+    if (/^(close|room|roomadd|roomsave|help|closepick|addunit|shape)$/.test(t.getAttribute('data-a'))) { anchor = null; return; }
+    anchor = { sel: anchorSel(t), top: t.getBoundingClientRect().top };
+  }
+  function anchorApply() {
+    if (!anchor || !root) return; var w = root.querySelector('.win'); if (!w) return;
+    var el = null; try { el = root.querySelector(anchor.sel); } catch (e) { }
+    if (!el) return; var d = el.getBoundingClientRect().top - anchor.top; if (Math.abs(d) > 1) w.scrollTop += d;
+  }
+  function anchorSettle() {
+    if (!anchor) return; anchorApply(); anchorTimers.forEach(clearTimeout);
+    anchorTimers = [60, 250, 600, 1200, 2200].map(function (ms) { return setTimeout(anchorApply, ms); });
+  }
   function renderPC() {
     var p = curJob(); if (!root || !p) return;
     var dis = ro(), scroll = root.querySelector('.win'), top = scroll ? scroll.scrollTop : 0;
@@ -689,6 +707,7 @@
       (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet.</div>') +
       addUnit + '</div>' + modal + '</div>';
     var w = root.querySelector('.win'); if (w) w.scrollTop = top;
+    anchorSettle();
   }
 
   function onClick(e) {

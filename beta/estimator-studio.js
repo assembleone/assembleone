@@ -287,23 +287,24 @@
   }
   // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
   // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
-  var PC_HW = [['hinge', /hinge/i], ['led', /led\s*light|led\s*strip/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i], ['tracktop', /top\s*track/i], ['trackbottom', /bottom\s*track|floor\s*track/i], ['softclose', /soft/i], ['topwheels', /top\s*(wheel|roller)/i], ['bottomwheels', /bottom\s*(wheel|roller)/i]];
+  var PC_HW = [['hinge', /hinge/i], ['led', /^(?!.*(profile|channel|driver|transformer|sensor|switch)).*(\bled\b|light)/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i], ['tracktop', /top\s*track/i], ['trackbottom', /bottom\s*track|floor\s*track/i], ['softclose', /soft/i], ['topwheels', /top\s*(wheel|roller)/i], ['bottomwheels', /bottom\s*(wheel|roller)/i]];
   function syncPCHardware(e, job) {
     var d = e && e.draft; if (!d || !d.followPC || !canWrite() || !d.sections || !d.sections.length) return;
     if (typeof window.fiqProjectCheckForEstimator !== 'function') return;
     var res = window.fiqProjectCheckForEstimator(e.projectId); if (!res || !res.items) return;
-    var need = {}; res.items.forEach(function (x) { if (!x.panel) need[x.key] = (need[x.key] || 0) + (Number(x.qty) || 0); });
+    var need = {}, lab = {}; res.items.forEach(function (x) { if (!x.panel) { need[x.key] = (need[x.key] || 0) + (Number(x.qty) || 0); lab[x.key] = x.label || x.key; } });
     var items = activeItems(function (i) { return i.category !== 'sheet' && i.category !== 'edging'; });
     d.pcHw = d.pcHw || {};
     PC_HW.forEach(function (m) {
-      var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0]; if (!it) return;
+      var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0];
       var want = need[key] || 0, line = null, sec = null;
-      d.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!line && l.type === 'item' && l.itemId === it.id) { line = l; sec = s; } }); });
+      if (!it && !want && !d.pcHw[key]) return;
+      d.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!line && (it ? (l.type === 'item' && l.itemId === it.id) : (l.type === 'custom' && l.pcKey === key))) { line = l; sec = s; } }); });
       var cur = line ? (Number(line.qty) || 0) : 0, last = d.pcHw[key] || 0;
       if (cur !== last) return; // the person changed it: leave it alone
       if (want === cur) { d.pcHw[key] = want; return; }
       if (line) { if (want > 0) line.qty = want; else sec.lines = sec.lines.filter(function (x) { return x !== line; }); }
-      else if (want > 0) d.sections[0].lines.push(C.lineFromItem('item', it, { qty: want }));
+      else if (want > 0) d.sections[0].lines.push(it ? C.lineFromItem('item', it, { qty: want }) : C.lineFromItem('custom', null, { name: lab[key] || key, unit: 'each', qty: want, pcKey: key }));
       d.pcHw[key] = want;
     });
   }
