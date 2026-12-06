@@ -283,7 +283,29 @@
       } else if (np > 0 && d.source.emptied) d.source.emptied = false;
     }
     if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList(), true); } } catch (x) { console.error('Estimator: Studio sync', x); } }
-    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs;
+    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Project Check hardware', x); }
+  }
+  // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
+  // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
+  var PC_HW = [['hinge', /hinge/i], ['led', /led\s*light|led\s*strip/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i], ['tracktop', /top\s*track/i], ['trackbottom', /bottom\s*track|floor\s*track/i], ['softclose', /soft/i], ['topwheels', /top\s*(wheel|roller)/i], ['bottomwheels', /bottom\s*(wheel|roller)/i]];
+  function syncPCHardware(e, job) {
+    var d = e && e.draft; if (!d || !d.followPC || !canWrite() || !d.sections || !d.sections.length) return;
+    if (typeof window.fiqProjectCheckForEstimator !== 'function') return;
+    var res = window.fiqProjectCheckForEstimator(e.projectId); if (!res || !res.items) return;
+    var need = {}; res.items.forEach(function (x) { if (!x.panel) need[x.key] = (need[x.key] || 0) + (Number(x.qty) || 0); });
+    var items = activeItems(function (i) { return i.category !== 'sheet' && i.category !== 'edging'; });
+    d.pcHw = d.pcHw || {};
+    PC_HW.forEach(function (m) {
+      var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0]; if (!it) return;
+      var want = need[key] || 0, line = null, sec = null;
+      d.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!line && l.type === 'item' && l.itemId === it.id) { line = l; sec = s; } }); });
+      var cur = line ? (Number(line.qty) || 0) : 0, last = d.pcHw[key] || 0;
+      if (cur !== last) return; // the person changed it: leave it alone
+      if (want === cur) { d.pcHw[key] = want; return; }
+      if (line) { if (want > 0) line.qty = want; else sec.lines = sec.lines.filter(function (x) { return x !== line; }); }
+      else if (want > 0) d.sections[0].lines.push(C.lineFromItem('item', it, { qty: want }));
+      d.pcHw[key] = want;
+    });
   }
   function importInto(e) {
     var p = jobById(e.projectId); if (!p || !canWrite() || !e.draft) return;
@@ -344,7 +366,7 @@
     var sc2 = document.querySelector('#fiqxEst .fiqx-body'); if (sc2 && top) sc2.scrollTop = top;
   }
   function topBar(p, e, extra) {
-    return '<div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">' + esc(jobTitle(p)) + '</span>' + (e ? statusChip(e) : '') +
+    return '<div class="fiqx-top"><h2>Quote Builder</h2><span class="fiqx-sub">' + esc(jobTitle(p)) + '</span>' + (e ? statusChip(e) : '') +
       '' + '<span class="fiqx-sp"></span>' + (extra || '') +
       '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="site">Site measurements</button><button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button>' +
       '<button class="fiqx-btn" data-act="close">Close</button></div>';
@@ -1088,7 +1110,7 @@
     var rows = function (q) { q = String(q || '').toLowerCase(); return list.filter(function (p) { return !q || (String(p.customer || '') + ' ' + String(p.name || '') + ' ' + String(p.address || '')).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
       var n = jobEstimates(p.id).length;
       return '<button class="fiqx-item" data-act="pickjob" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.customer || p.name || 'Untitled job') + '</strong> <span class="fiqx-sub">' + esc(p.name && p.customer ? p.name : '') + (p.id === cur ? ' · open now' : '') + '</span></span><span class="fiqx-sub">' + (n ? n + ' estimate' + (n === 1 ? '' : 's') : 'no estimates') + ' ›</span></button>'; }).join('') || '<p class="fiqx-sub">No matching jobs.</p>'; };
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Estimator</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-sp"></span>' +
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Quote Builder</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-sp"></span>' +
       '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
       '<input class="fiqx-in wide" id="fiqxJobSearch" placeholder="Search customer, job or address" style="margin-bottom:10px"><div class="fiqx-list" id="fiqxJobList">' + rows('') + '</div>' +
       (list.length ? '' : '<p class="fiqx-sub">Create a job first (New Job, or a site measurement from Mobile), then estimate it here.</p>') + '</div></div></div></div>';
@@ -1114,7 +1136,7 @@
       '<rect x="820" y="563" width="141" height="422" rx="36" fill="#3fae06"/></svg>';
   }
   function setEstimatorLabel(el) {
-    el.textContent = ''; el.insertAdjacentHTML('beforeend', calcIconSvg()); el.appendChild(document.createTextNode('Estimator'));
+    el.textContent = ''; el.insertAdjacentHTML('beforeend', calcIconSvg()); el.appendChild(document.createTextNode('Quote Builder'));
   }
   function addHeaderButton() {
     var old = document.getElementById('fiqxHeaderEstimator'); if (old) old.remove();
@@ -1139,8 +1161,8 @@
     if (!btn) {
       ensureStyle();
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-btn fiqx-sidebar-est'; btn.setAttribute('data-fiqx-sidebar-est', '1');
-      btn.title = 'Estimator: how many sheets and what it costs'; btn.setAttribute('aria-label', 'Estimator');
-      btn.innerHTML = '<span class="nav-colour-icon">' + calcIconSvg().replace('width="1.1em" height="1.25em"', 'width="30" height="34"').replace('margin-right:0.4em;', '') + '</span><span class="nav-word">Estimator</span>';
+      btn.title = 'Quote Builder: how many sheets and what it costs'; btn.setAttribute('aria-label', 'Quote Builder');
+      btn.innerHTML = '<span class="nav-colour-icon">' + calcIconSvg().replace('width="1.1em" height="1.25em"', 'width="30" height="34"').replace('margin-right:0.4em;', '') + '</span><span class="nav-word">Quote Builder</span>';
     }
     if (btn.previousElementSibling !== cut) cut.parentNode.insertBefore(btn, cut.nextSibling);
   }
@@ -1155,7 +1177,7 @@
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest && ev.target.closest('button,a,[role="button"]'); if (!el) return;
     if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est') || el.hasAttribute('data-fiqx-sidebar-est')) return; // these buttons have their own handlers
-    if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side') && /^\W*estimator\s*$/i.test(String(el.textContent || '').trim()))) {
+    if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side') && /^\W*(estimator|quote\s*builder)\s*$/i.test(String(el.textContent || '').trim()))) {
       ev.preventDefault(); ev.stopImmediatePropagation(); openPicker();
     }
   }, true);
@@ -1176,7 +1198,7 @@
       ensureStyle();
       btn = document.createElement('button'); btn.className = 'btn'; btn.id = 'fiqxStudioEstimatorBtn'; btn.type = 'button';
       btn.setAttribute('data-fiqx-from-studio', '1'); setEstimatorLabel(btn);
-      btn.title = 'Open the Estimator for this job. The panels come with it; nothing in the design changes.';
+      btn.title = 'Open the Quote Builder for this job. The panels come with it; nothing in the design changes.';
       site.parentNode.insertBefore(btn, site.nextSibling);
     } else if (btn.previousElementSibling !== site) site.parentNode.insertBefore(btn, site.nextSibling);
     if (btn.hidden === show) btn.hidden = !show;
@@ -1203,7 +1225,7 @@
   // in the customer card (Jobs tab and Site Measurements tab). Added to the screen, never into the job itself.
   function jobEstBtn(pid, extraClass) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'fiqx-job-est-btn' + (extraClass ? ' ' + extraClass : '');
-    b.setAttribute('data-fiqx-job-est', pid); setEstimatorLabel(b); b.title = 'Open the Estimator for this job. The panels come with it; nothing in the design changes.'; return b;
+    b.setAttribute('data-fiqx-job-est', pid); setEstimatorLabel(b); b.title = 'Open the Quote Builder for this job. The panels come with it; nothing in the design changes.'; return b;
   }
   // Site Measurements tab: one button that goes straight to the drawing (Start design / Continue design).
   // The Estimate tab already covers estimating, so the duplicate Estimator button is swapped out here.

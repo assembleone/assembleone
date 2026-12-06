@@ -40,7 +40,9 @@
       var sizeCheck='<script src="panel-size-check.js?build=97&ts='+stamp+'"><\/script>';
       // Drawing "+ Custom Part" (Mads, 18 Nov 2026): type or say your own part name; works exactly like Side / Top / Bottom / Back. Its own file; the core is untouched.
       var customPart='<script src="studio-custom-part.js?build=100&ts='+stamp+'"><\/script>';
-      html=html.slice(0,bodyClose)+patch+hardening+snapshot+cloud+estimator+academy+header+stageChoice+sizeCheck+customPart+html.slice(bodyClose);
+      // Project Check (Mads, 6 Dec 2026): its own file adds a PROJECT CHECK button next to Delete drawing and a card in Panel Check; pc-3d.js (the 3D pictures) is loaded by it on demand.
+      var projectCheck='<script src="project-check.js?build=101&ts='+stamp+'"><\/script>';
+      html=html.slice(0,bodyClose)+patch+hardening+snapshot+cloud+estimator+projectCheck+academy+header+stageChoice+sizeCheck+customPart+html.slice(bodyClose);
       document.open();document.write(html);document.close();
     }catch(e){
       console.error(e);
