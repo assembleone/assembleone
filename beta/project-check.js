@@ -541,8 +541,8 @@
       '.fiqpc-bdg.ok{background:#14532d;border-color:#4ade80;color:#dcfce7}.fiqpc-bdg.check{background:#78350f;border-color:#fbbf24;color:#fef3c7}.fiqpc-bdg.missing{background:#7f1d1d;border-color:#f87171;color:#fee2e2}',
       '.fiqpc-stage .fiqpc-car .no{display:none}.fiqpc-stage .fiqpc-car{text-align:center}',
       '.fiqpc-side{flex:0 1 280px;min-width:230px;background:#101f38;border:2px solid #1d3a66;border-radius:14px;padding:6px}',
-      '.fiqpc-side .sr img{width:60px;height:46px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}.fiqpc-side .sr{display:grid;grid-template-columns:62px 1fr auto 26px;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid #1d3a66}.fiqpc-side .sr:last-child{border:0}',
-      '.fiqpc-side .sr svg{width:34px!important;height:38px!important}.fiqpc-side .sr b{font-size:14px;color:#fff}.fiqpc-side .sr .n{font-weight:900;font-size:14px}',
+      '.fiqpc-side .sr img{width:60px;height:46px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}.fiqpc-side .sr{display:grid;grid-template-columns:62px minmax(0,1fr) 66px 26px;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid #1d3a66}.fiqpc-side .sr:last-child{border:0}',
+      '.fiqpc-side .sr svg{width:34px!important;height:38px!important}.fiqpc-side .sr b{font-size:14px;color:#fff}.fiqpc-side .sr .n{font-weight:900;font-size:14px;text-align:right;white-space:nowrap}.fiqpc-side .sr .nt{grid-column:2/-1}.fiqpc-side .sr .ic{justify-self:center}',
       '.fiqpc-side .sr .n.ok{color:#4ade80}.fiqpc-side .sr .n.check{color:#fbbf24}.fiqpc-side .sr .n.missing{color:#f87171}.fiqpc-side .sr .n.info,.fiqpc-side .sr .n.none{color:#9db4d8}',
       '.fiqpc-side .sr .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}',
       '.fiqpc-side .sr .ic.ok{background:#15803d}.fiqpc-side .sr .ic.check{background:#d97706}.fiqpc-side .sr .ic.missing{background:#b91c1c}.fiqpc-side .sr .ic.info{background:#2563eb}.fiqpc-side .sr .ic.none{background:#64748b}',
@@ -789,7 +789,7 @@
     var out = []; COMPS.forEach(function (k) { var n = Math.max(0, Math.floor(num(car.comps && car.comps[k.k]))); if (!n) return; var s = cs[k.k] || 'ok'; out.push({ k: k.k, label: k.l, exp: n, found: s === 'ok' ? n : null, status: s, note: s === 'ok' ? '' : (s === 'missing' ? 'Not in the cutting list' : 'Needs checking'), one: true }); }); return out;
   }
   function sideRow(r) {
-    var ico = COMP[r.k] || EXTRA[r.k] ? iconSvg(r.k) : '', num_ = r.status === 'none' ? 'Not needed' : (r.one ? (r.status === 'ok' ? 'x' + r.exp : 'x' + r.exp) : (r.found === null ? 'Noted' : r.found + ' / ' + r.exp));
+    var ico = COMP[r.k] || EXTRA[r.k] ? iconSvg(r.k) : '', num_ = r.status === 'none' ? 'Not needed' : (r.one ? (r.status === 'ok' ? 'x' + r.exp : 'x' + r.exp) : (r.found === null ? (r.exp ? '\u00d7 ' + r.exp : 'Noted') : r.found + ' / ' + r.exp));
     if (!r.one && r.exp === 0 && r.status === 'check') num_ = r.found + ' / 0';
     return '<div class="sr">' + ico + '<b>' + esc(r.label) + '</b><span class="n ' + r.status + '">' + num_ + '</span><span class="ic ' + r.status + '">' + statIcon(r.status) + '</span>' + (r.note && r.status !== 'ok' ? '<span class="nt">' + esc(r.note) + '</span>' : '') + '</div>';
   }

@@ -297,6 +297,10 @@
     d.pcHw = d.pcHw || {};
     PC_HW.forEach(function (m) {
       var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0];
+      // A hinge line in the price list is found by its category too (it may be called "soft closing"), when it is the only one there.
+      if (!it && key === 'hinge') { var hs = items.filter(function (i) { return i.category === 'hinges'; }); if (hs.length === 1) it = hs[0]; }
+      // The price list now has a matching line: move the count from the plain Project Check line onto it.
+      if (it) d.sections.forEach(function (s) { var keep = (s.lines || []).filter(function (l) { return !(l.type === 'custom' && l.pcKey === key); }); if (keep.length !== (s.lines || []).length) { s.lines = keep; d.pcHw[key] = 0; } });
       var want = need[key] || 0, line = null, sec = null;
       if (!it && !want && !d.pcHw[key]) return;
       d.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!line && (it ? (l.type === 'item' && l.itemId === it.id) : (l.type === 'custom' && l.pcKey === key))) { line = l; sec = s; } }); });
@@ -525,13 +529,21 @@
       '<button class="fiqx-btn fiqx-lg" data-act="togglesheets">' + (open ? 'HIDE' : 'SHOW') + '</button></div>' +
       (open ? '<div class="fiqx-pbody" id="fiqxSettingsBody">' + (ro ? settingsBodyHtml(v, true) : '') + '</div>' : '') + '</div>';
   }
+  // Items counted in Project Check that have no matching price-list line yet: shown with their count so nothing seems missing.
+  function pcLinesHtml(v) {
+    var rows = []; (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'custom' && l.pcKey) rows.push(l); }); });
+    if (!rows.length) return '';
+    return '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">From Project Check</div><div class="fiqx-sub">Counted in Project Check. Change the count there. Type a price in the table below, or add the item to your price list.</div>' +
+      rows.map(function (l) { return '<div class="fiqx-ai-row"><div class="fiqx-ai-name">' + esc(l.name) + '<span class="fiqx-sub">' + (l.unitCost !== null && l.unitCost !== undefined ? money(l.unitCost) + ' / ' + esc(l.unit || 'each') : '<span class="fiqx-ovr">no price</span>') + '</span></div><div class="fiqx-ai-step"><span class="fiqx-ai-n on">' + (Number(l.qty) || 0) + '</span></div></div>'; }).join('') + '</div>';
+  }
   function quickItemsHtml(v, ro) {
     if (ro) return '';
+    var pcBlock = pcLinesHtml(v);
     var items = activeItems(function (i) { return i.category !== 'sheet' && i.category !== 'edging'; });
-    if (!items.length) return '<div class="fiqx-ai"><div class="fiqx-ai-h">Items from your price list</div><div class="fiqx-sub">Nothing here yet. Open the <a href="#" data-act="pricelist">Price list</a> and add your lights, hinges, drawers and handles once. They will appear here with a + button.</div></div>';
+    if (!items.length) return pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h">Items from your price list</div><div class="fiqx-sub">Nothing here yet. Open the <a href="#" data-act="pricelist">Price list</a> and add your lights, hinges, drawers and handles once. They will appear here with a + button.</div></div>';
     var qty = {};
     (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'item' && l.itemId) qty[l.itemId] = (qty[l.itemId] || 0) + (Number(l.qty) || 0); }); });
-    var html = '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items from your price list</div><div class="fiqx-sub">Press + for each one you need. Press − to take one off.</div>';
+    var html = pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items from your price list</div><div class="fiqx-sub">Press + for each one you need. Press − to take one off.</div>';
     C.CATEGORIES.forEach(function (c) {
       var rows = items.filter(function (i) { return i.category === c[0]; }); if (!rows.length) return;
       html += '<div class="fiqx-ai-h">' + esc(c[1]) + '</div>' + rows.map(function (i) {
