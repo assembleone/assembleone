@@ -26,14 +26,12 @@
   // kind 'item'   : bought-in item; checked against Hardware & extras (or drawer-box panels).
   var COMPS = [
     { k: 'side',       l: 'Sides',          kind: 'panel', max: 6, cat: 'panels' },
-    { k: 'top',        l: 'Tops',           kind: 'panel', max: 3, cat: 'panels' },
-    { k: 'bottom',     l: 'Bottoms',        kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'topbottom',  l: 'Top & bottom',   kind: 'panel', max: 6, cat: 'panels' },
     { k: 'back',       l: 'Backs',          kind: 'panel', max: 3, cat: 'panels' },
     { k: 'shelf',      l: 'Shelves',        kind: 'panel', max: 12, cat: 'panels' },
     { k: 'divider',    l: 'Dividers',       kind: 'panel', max: 4, cat: 'panels' },
     { k: 'endpanel',   l: 'End side panels', kind: 'panel', max: 2, cat: 'panels' },
-    { k: 'plinthb',    l: 'Bottom plinths',  kind: 'panel', max: 3, cat: 'panels' },
-    { k: 'plinthtop',  l: 'Top plinths',     kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'plinthset',  l: 'Plinth',          kind: 'panel', max: 2, cat: 'panels' },
     { k: 'drawer',     l: 'Drawer boxes',   kind: 'item',  max: 8, cat: 'drawers', hw: /runner|drawer/i },
     { k: 'drawerfront',l: 'Drawer fronts',  kind: 'panel', max: 8, cat: 'drawers' },
     { k: 'drawertop',  l: 'Drawer top panels', kind: 'panel', max: 3, cat: 'drawers' },
@@ -89,8 +87,7 @@
     [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
     [/drawer.*top|top.*drawer/i, 'drawertop'],
     [/drawer.*side|side.*drawer/i, 'drawerside'],
-    [/(bottom|base|lower|floor).*(plinth|kick)|(plinth|kick).*(bottom|base|lower)/i, 'plinthb'],
-    [/(top|upper).*(plinth|cornice|pelmet)|(plinth|cornice|pelmet).*(top|upper)/i, 'plinthtop'],
+    [/plinth|kick\s*-?board|toe\s*-?kick|cornice|pelmet/i, 'plinthset'],
     [/end\s*(side\s*)?panel|exposed\s*(end|side)/i, 'endpanel'],
     [/slid/i, 'slidedoor'],
     [/led.*profile|alu.*profile|aluminium.*profile/i, 'ledprofile'],
@@ -103,8 +100,8 @@
     [/shel(f|ves)/i, 'shelf'],
     [/divider|partition|upright/i, 'divider'],
     [/back/i, 'back'],
-    [/\btop\b|roof/i, 'top'],
-    [/bottom|\bbase\b|floor/i, 'bottom'],
+    [/\btop\b|roof/i, 'topbottom'],
+    [/bottom|\bbase\b|floor/i, 'topbottom'],
     [/side|gable|\bend\b|left|right/i, 'side']
   ];
   function classify(name) { var n = String(name || ''); for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(n)) return RULES[i][1]; return null; }
@@ -114,6 +111,12 @@
   function data(p) {
     if (!p.projectCheck || typeof p.projectCheck !== 'object') p.projectCheck = { v: 1, units: [], extras: {} };
     var d = p.projectCheck; if (!Array.isArray(d.units)) d.units = []; if (!d.extras || typeof d.extras !== 'object') d.extras = {};
+    d.units.forEach(function (u) { (u.carcasses || []).forEach(function (c) {
+      var m = c.comps || (c.comps = {});
+      if (m.topbottom === undefined && (m.top !== undefined || m.bottom !== undefined)) m.topbottom = num(m.top) + num(m.bottom);
+      if (m.plinthset === undefined && (m.plinthb !== undefined || m.plinthtop !== undefined)) m.plinthset = (num(m.plinthb) > 0 ? 1 : 0) + (num(m.plinthtop) > 0 ? 1 : 0);
+      delete m.top; delete m.bottom; delete m.plinthb; delete m.plinthtop;
+    }); });
     return d;
   }
   function rooms(p) { return Array.isArray(p.rooms) ? p.rooms : []; }
@@ -123,7 +126,7 @@
   function newCarcass(unit, base, shape) {
     var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : 0; });
     // a new carcass comes with its box already on: 2 sides, top, bottom, back. Everything else starts at zero.
-    if (!base) { comps.side = 2; comps.top = 1; comps.bottom = 1; comps.back = 1; }
+    if (!base) { comps.side = 2; comps.topbottom = 2; comps.back = 1; }
     return { id: nid('car'), shape: base ? (base.shape || 'tall') : (shape || 'tall'), comps: comps };
   }
   function newUnit(p, roomId, cabinetId, kind) {
@@ -322,8 +325,8 @@
     // frame boards
     var sideC = fillOf('side', 'f');
     g.push(n('side') ? rect(0, yl, T, H - yl, sideC) + rect(W - T, yr, T, H - yr, sideC) : ghost(0, yl, T, H - yl) + ghost(W - T, yr, T, H - yr));
-    g.push(n('top') ? poly([[T, topAt(T)], [W - T, topAt(W - T)], [W - T, topAt(W - T) + T], [T, topAt(T) + T]], fillOf('top')) : '');
-    g.push(n('bottom') ? rect(T, H - T, W - 2 * T, T, fillOf('bottom')) : ghost(T, H - T, W - 2 * T, T));
+    g.push((n('top') || n('topbottom')) ? poly([[T, topAt(T)], [W - T, topAt(W - T)], [W - T, topAt(W - T) + T], [T, topAt(T) + T]], fillOf('top')) : '');
+    g.push((n('bottom') || n('topbottom')) ? rect(T, H - T, W - 2 * T, T, fillOf('bottom')) : ghost(T, H - T, W - 2 * T, T));
     // doors (hinged) and sliding doors, see-through so the inside still reads
     var ndo = n('door');
     for (var m = 0; m < ndo; m++) {
@@ -586,7 +589,7 @@
   }
   function closePC() { if (root) root.classList.remove('open'); saveNow(); lastSig = ''; setTimeout(refreshAll, 50); }
 
-  var PAIRS = { side: 1, drawerside: 1 };
+  var PAIRS = { side: 1, drawerside: 1, topbottom: 1 };
   function hpdOf(car) { var d = num(car && car.hpd, 0); if (d >= 1) return d; var h = ((SHAPES[car && car.shape] || SHAPES.tall).h || 240); return h > 200 ? 5 : (h > 140 ? 4 : 2); }
   function syncHinges(car) { if (car) car.comps.hinge = Math.max(0, Math.floor(num(car.comps.door))) * hpdOf(car); }
   function tileHtml(k, n, dis) {
@@ -684,7 +687,7 @@
     }
     if (a === 'pickcomp') {
       ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat;
-      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'drawerside') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); if (ui.comp === 'door') syncHinges(cc3); p.updatedAt = Date.now(); queueSave(); } }
+      if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'drawerside' || ui.comp === 'topbottom') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); if (ui.comp === 'door') syncHinges(cc3); p.updatedAt = Date.now(); queueSave(); } }
       renderPC(); return;
     }
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
