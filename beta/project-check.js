@@ -172,13 +172,8 @@
         else if (found === 0) { row.status = 'missing'; row.note = 'Not in the cutting list'; }
         else { row.status = 'check'; row.note = found < exp ? 'Only ' + found + ' of ' + exp + ' found' : found + ' found, ' + exp + ' expected'; }
       } else {
-        var h = hwFind(cabList, c.hw), boxes = c.k === 'drawer' ? (f.by.drawer || 0) : 0;
-        row.found = h ? (h.done ? (num(h.qty) || 1) : 0) : (boxes ? boxes : 0);
-        if (c.k === 'drawer' && boxes && !(h && h.done)) { row.status = 'ok'; row.note = 'Drawer parts in the cutting list'; row.found = exp; }
-        else if (!h) { row.status = 'missing'; row.note = 'Not in Hardware & extras'; }
-        else if (!h.done) { row.status = 'check'; row.note = 'In Hardware & extras but not ticked yet'; }
-        else if (num(h.qty) && num(h.qty) !== exp) { row.status = 'check'; row.found = num(h.qty); row.note = num(h.qty) + ' in Hardware & extras, ' + exp + ' expected'; }
-        else { row.found = exp; }
+        // bought-in items are not checked here: they go to the Quote Builder
+        row.status = 'info'; row.found = null; row.note = 'Goes to the Quote Builder';
       }
       rows.push(row);
     });
@@ -396,8 +391,14 @@
     else s += '<path d="M6 36 L32 48 L58 36 L58 44 L32 58 L6 44Z" fill="#e8e1d1"/><path d="M6 36 L32 24 L58 36 L32 48Z" fill="#fbf8f1"/><path d="M14 18 L32 8 L50 18 L32 28Z" fill="' + b + '"/>';
     return s + '</svg>';
   }
-  function iconSvg(k) { return pic(k, 'fiqpc-ico') || iconSvgFallback(k); }
-  function catIcon(k) { return pic('cat:' + k, 'fiqpc-ico') || catIconFallback(k); }
+  function hingeSvg() {
+    return '<svg class="fiqpc-ico" viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hinge"><defs><linearGradient id="fpcH1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f5"/><stop offset="1" stop-color="#aeb7c2"/></linearGradient><linearGradient id="fpcH2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#8e98a5"/></linearGradient></defs>' +
+      '<rect x="8" y="30" width="52" height="50" rx="6" fill="url(#fpcH1)" stroke="#6b7684" stroke-width="2.5"/><circle cx="22" cy="42" r="4.5" fill="#6b7684"/><circle cx="22" cy="68" r="4.5" fill="#6b7684"/><rect x="34" y="50" width="20" height="10" rx="5" fill="#d7dce3" stroke="#6b7684" stroke-width="2"/>' +
+      '<path d="M56 46 H98 V64 H56Z" fill="url(#fpcH1)" stroke="#6b7684" stroke-width="2.5"/><circle cx="66" cy="55" r="4" fill="#6b7684"/><circle cx="88" cy="55" r="4" fill="#6b7684"/>' +
+      '<circle cx="118" cy="55" r="34" fill="url(#fpcH2)" stroke="#5b6572" stroke-width="3"/><circle cx="118" cy="55" r="24" fill="#cfd5dd" stroke="#6b7684" stroke-width="2.5"/><circle cx="118" cy="55" r="9" fill="#8a94a1" stroke="#5b6572" stroke-width="2"/></svg>';
+  }
+  function iconSvg(k) { if (k === 'hinge') return hingeSvg(); return pic(k, 'fiqpc-ico') || iconSvgFallback(k); }
+  function catIcon(k) { if (k === 'hardware') return hingeSvg(); return pic('cat:' + k, 'fiqpc-ico') || catIconFallback(k); }
   function projectCheckIcon() {
     return '<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:6px" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10 L14 5 L24 10 L24 24 L14 29 L4 24 Z"/><path d="M4 10 L14 15 L24 10 M14 15 L14 29"/><path d="M19 19 l3 3 l6 -7" stroke="#2f7d16" stroke-width="2.6"/></svg>';
   }
@@ -513,8 +514,8 @@
       '.fiqpc-rm .fiqpc-car .no{position:absolute;left:50%;transform:translateX(-50%);bottom:-30px;margin:0;font-size:14px;font-weight:800;color:#3b3328;background:rgba(255,255,255,.85);padding:5px 14px;border-radius:999px;white-space:nowrap}',
       '.fiqpc-rm .fiqpc-car.sel .no{background:#2b2419;color:#fff}',
       '.fiqpc-chip{position:absolute;left:18px;top:14px;z-index:4;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #174E98;border-radius:999px;padding:7px 16px;font-size:15px;color:#061a33;box-shadow:0 2px 8px rgba(0,0,0,.12)}.fiqpc-chip .dot{width:14px;height:14px;border-radius:4px;background:#1f6fe0}.fiqpc-chip span:last-child{color:#475f86;font-weight:600}',
-      '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#2e9e5b;background:#f1fbf4}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
-      '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#2e9e5b;color:#fff;font-size:13px;padding:5px 12px}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
+      '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#15803d;border-width:6px;background:#c9efd5}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
+      '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#15803d;color:#fff;font-size:14px;padding:6px 14px;box-shadow:0 2px 6px rgba(21,128,61,.4)}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
       '.fiqpc-tile output{font-size:26px!important}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
       '.fiqpc-stage .fiqpc-scene{background:none;min-height:0;padding:0 4px;align-items:flex-end}',
