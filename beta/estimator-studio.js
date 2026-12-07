@@ -1178,7 +1178,8 @@
       btn.title = 'Quote Builder: how many sheets and what it costs'; btn.setAttribute('aria-label', 'Quote Builder');
       btn.innerHTML = '<span class="nav-colour-icon">' + calcIconSvg().replace('width="1.1em" height="1.25em"', 'width="30" height="34"').replace('margin-right:0.4em;', '') + '</span><span class="nav-word">Quote Builder</span>';
     }
-    if (btn.previousElementSibling !== cut) cut.parentNode.insertBefore(btn, cut.nextSibling);
+    // 7 Dec 2026 (Jo): Quote Builder now sits ABOVE Cutting List, so Cutting List is the last step before Academy.
+    if (btn.nextElementSibling !== cut) cut.parentNode.insertBefore(btn, cut);
   }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-fiqx-sidebar-est]'); if (!b) return;
