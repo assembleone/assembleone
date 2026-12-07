@@ -845,6 +845,36 @@
     e.preventDefault(); openPC(null, undefined, undefined, t.id === 'projectCheckBtn' ? 'design' : 'panelcheck');
   });
 
+  // ---------- Deleting a drawing also removes the Project Check that belonged to it ----------
+  // "Delete drawing" removes the picture and its panels. The Project Check furniture it was checked against would
+  // otherwise stay behind and show 0 of 4 forever. We only act after the person pressed Delete drawing, saw the drawing
+  // really go (not cancelled, not replaced), and only for furniture that has no other drawing left to be checked against.
+  function hasPic(c) { return !!(c && (c.drawing || c.hasStoredDrawing)); }
+  function dropForDeletedDrawing(p, c) {
+    var d = peek(p); if (!d || !d.units || !d.units.length) return;
+    var gone = [];
+    d.units = d.units.filter(function (u) {
+      var sc = scopeCabs(p, u);
+      var mine = sc.indexOf(c) >= 0 && !sc.some(function (x) { return x !== c && hasPic(x); });
+      if (mine) gone.push(u); return !mine;
+    });
+    if (!gone.length) return;
+    gone.forEach(function (u) { Object.keys(selCar).forEach(function (k) { if (selCar[k] && selCar[k].u === u.id) delete selCar[k]; }); });
+    saveNow(); refreshAll();
+    try { if (typeof toast === 'function') toast('Project Check for this drawing removed too (' + gone.length + ' furniture).'); } catch (e) { }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#deleteDrawingBtn'); if (!b) return;
+    var p = null, c = null; try { p = typeof project === 'function' ? project() : null; c = typeof cabinet === 'function' ? cabinet() : null; } catch (x) { return; }
+    if (!p || !c || !c.drawing) return;
+    var pid = p.id, cid = c.id, t0 = Date.now();
+    var iv = setInterval(function () {
+      var pj = jobById(pid), cb = pj && cabs(pj).find(function (x) { return x.id === cid; });
+      if (!cb || Date.now() - t0 > 60000) { clearInterval(iv); return; }
+      if (!hasPic(cb)) { clearInterval(iv); try { dropForDeletedDrawing(pj, cb); } catch (er) { console.error('Project Check: delete drawing', er); } }
+    }, 400);
+  }, true);
+
   // ---------- For the Estimator later (nothing in the Estimator changes today) ----------
   // Returns what Project Check knows the job needs that is NOT already in the cutting list.
   function forEstimator(jobId) {
