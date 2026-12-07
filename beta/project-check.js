@@ -875,6 +875,46 @@
     }, 400);
   }, true);
 
+  // ---------- A Delete room button on the site-room screen ----------
+  // A room that came from a site visit opens its own screen (photos, measurement, notes) which had no way to delete the room.
+  // This adds one, with a clear warning first. It does exactly what the normal Delete room does (the room is remembered as
+  // deleted so the phone cannot bring it back, wardrobes in it become unassigned) and also removes the Project Check furniture
+  // that was planned for that room.
+  var lastSiteRoom = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-open-studio-room]'); if (!b) return;
+    try { var p = typeof project === 'function' ? project() : null; lastSiteRoom = { pid: p && p.id, rid: b.getAttribute('data-open-studio-room'), at: Date.now() }; } catch (x) { }
+  }, true);
+  function siteRoomTarget() {
+    var p = null; try { p = typeof project === 'function' ? project() : null; } catch (x) { } if (!p) return null;
+    if (lastSiteRoom && lastSiteRoom.pid === p.id && Date.now() - lastSiteRoom.at < 600000) { var r = rooms(p).find(function (x) { return x.id === lastSiteRoom.rid; }); if (r) return { p: p, r: r }; }
+    return rooms(p).length === 1 ? { p: p, r: rooms(p)[0] } : null;
+  }
+  function deleteSiteRoom() {
+    var t = siteRoomTarget(); if (!t) return; var p = t.p, r = t.r;
+    var canEdit = !(window.fiqEditor && window.fiqEditor.role && window.fiqEditor.role !== 'editor');
+    if (!canEdit) { alert('Another Studio page is open and is the one that can make changes. Close the other page, reload this one, then try again.'); return; }
+    var nu = unitsOfRoom(p, r.id).length;
+    if (!confirm('Delete room "' + (r.name || 'Room') + '"?\n\nThis also deletes its site measurement, photos and notes from this job' + (nu ? ', and the Project Check furniture planned for it' : '') + '.\n\nThis cannot be undone.')) return;
+    p.deletedRoomIds = Array.from(new Set((p.deletedRoomIds || []).concat([r.id])));
+    cabs(p).forEach(function (c) { if (c.roomId === r.id) c.roomId = ''; });
+    p.rooms = rooms(p).filter(function (x) { return x.id !== r.id; });
+    var d = peek(p); if (d) { d.units = d.units.filter(function (u) { return u.roomId !== r.id; }); if (d.extras) delete d.extras[r.id]; }
+    saveNow();
+    try { if (typeof closeSiteRoomDetails === 'function') closeSiteRoomDetails(); else { var m = document.getElementById('siteRoomDetailsModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } } } catch (x) { }
+    try { if (typeof renderAll === 'function') renderAll(); } catch (x) { } refreshAll();
+    try { if (typeof toast === 'function') toast('Room deleted.'); } catch (x) { }
+  }
+  function injectSiteRoomDelete() {
+    var m = document.getElementById('siteRoomDetailsModal'); if (!m || !m.classList.contains('open')) return;
+    var dlg = m.querySelector('.site-room-dialog'); if (!dlg || dlg.querySelector('#fiqDelSiteRoom')) return;
+    if (!siteRoomTarget()) return;
+    var row = document.createElement('div'); row.style.cssText = 'padding:12px 18px 16px;display:flex;justify-content:flex-end';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'fiqDelSiteRoom'; b.className = 'btn danger'; b.textContent = 'Delete room'; b.onclick = deleteSiteRoom;
+    row.appendChild(b); dlg.appendChild(row);
+  }
+  try { new MutationObserver(function () { try { injectSiteRoomDelete(); } catch (e) { } }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] }); } catch (e) { }
+
   // ---------- For the Estimator later (nothing in the Estimator changes today) ----------
   // Returns what Project Check knows the job needs that is NOT already in the cutting list.
   function forEstimator(jobId) {
