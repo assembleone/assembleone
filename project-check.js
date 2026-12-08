@@ -129,8 +129,8 @@
   function rooms(p) { return Array.isArray(p.rooms) ? p.rooms : []; }
   function cabs(p) { return Array.isArray(p.cabinets) ? p.cabinets : []; }
   function roomName(p, id) { var r = rooms(p).find(function (x) { return x.id === id; }); return r ? r.name : (id ? 'Room' : 'No room'); }
-  var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 }, slopedr: { l: 'Sloped carcass, other way', sub: 'slopes the other way', h: 140, h2: 240 }, tallslim: { l: 'Tall slim carcass', sub: 'about 240 cm high, 30 cm wide', h: 240, w: 30 }, lowslim: { l: 'Low slim carcass', sub: 'about 100 cm high, 30 cm wide', h: 100, w: 30 } };
-  var SHAPE_KEYS = ['tall', 'low', 'sloped', 'slopedr', 'tallslim', 'lowslim'];
+  var SHAPES = { tall: { l: 'Tall carcass', sub: 'about 240 cm high', h: 240 }, low: { l: 'Low carcass', sub: 'about 100 cm high', h: 100 }, sloped: { l: 'Sloped carcass', sub: 'for sloping ceilings', h: 240, h2: 140 }, slopedr: { l: 'Sloped carcass, other way', sub: 'slopes the other way', h: 140, h2: 240 }, tallslim: { l: 'Tall slim carcass', sub: 'about 240 cm high, 30 cm wide', h: 240, w: 30 }, lowslim: { l: 'Low slim carcass', sub: 'about 100 cm high, 30 cm wide', h: 100, w: 30 }, tallmid: { l: 'Tall medium carcass', sub: 'about 240 cm high, 60 cm wide', h: 240, w: 60 }, lowmid: { l: 'Low medium carcass', sub: 'about 100 cm high, 60 cm wide', h: 100, w: 60 } };
+  var SHAPE_KEYS = ['tall', 'tallmid', 'tallslim', 'low', 'lowmid', 'lowslim', 'sloped', 'slopedr'];
   function newCarcass(unit, base, shape) {
     var comps = {}; COMPS.forEach(function (c) { comps[c.k] = base ? num(base.comps[c.k]) : 0; });
     // a new carcass comes with its box already on: 2 sides, top, bottom, back. Everything else starts at zero.
@@ -366,7 +366,7 @@
     return carcassSvgFallback(o);
   }
   function carcassPersp(o) {
-    if (D3.api) { try { var r = D3.api.carcassPersp({ shape: o.shape, comps: o.comps }, 560, 700); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round({ tall: 400, sloped: 380, slopedr: 380, tallslim: 400, low: 190, lowslim: 190 }[o.shape] || 380) + 'px;max-height:none">'; } catch (e) { console.error('Project Check 3D', e); } }
+    if (D3.api) { try { var r = D3.api.carcassPersp({ shape: o.shape, comps: o.comps }, 560, 700); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round({ tall: 400, sloped: 380, slopedr: 380, tallslim: 400, tallmid: 400, low: 190, lowslim: 190, lowmid: 190 }[o.shape] || 380) + 'px;max-height:none">'; } catch (e) { console.error('Project Check 3D', e); } }
     return carcassSvgFallback({ shape: o.shape, comps: o.comps, px: 1.05 });
   }
   function pic(k, cls) { if (D3.api && D3.api.has(k)) { try { var r = D3.api.icon(k); if (r) return '<img class="' + cls + '" alt="" draggable="false" src="' + r.url + '">'; } catch (e) { console.error('Project Check 3D icon', e); } } return null; }
@@ -635,7 +635,7 @@
     }).join('');
   }
   function shapePickerHtml(u) {
-    return '<div class="fiqpc-modal" data-a="closepick"><div class="card" data-nobubble><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1"><h3>Add a carcass</h3><div class="fiqpc-sub">Pick the starting shape. You add the parts afterwards.</div></div><button type="button" class="fiqpc-btn" data-a="closepick">Close</button></div><div class="fiqpc-shapes">' + SHAPE_KEYS.map(function (k) { var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shape" data-a="shape" data-s="' + k + '" data-u="' + u.id + '">' + carcassPersp({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1, shelf: (k === 'tall' || k === 'tallslim') ? 4 : (/^sloped/.test(k) ? 2 : 1) } }) + '<b>' + esc(sh.l) + '</b><small>' + esc(sh.sub) + '</small></button>'; }).join('') + '</div></div></div>';
+    return '<div class="fiqpc-modal" data-a="closepick"><div class="card" data-nobubble><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1"><h3>Add a carcass</h3><div class="fiqpc-sub">Pick the starting shape. You add the parts afterwards.</div></div><button type="button" class="fiqpc-btn" data-a="closepick">Close</button></div><div class="fiqpc-shapes">' + SHAPE_KEYS.map(function (k) { var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shape" data-a="shape" data-s="' + k + '" data-u="' + u.id + '">' + carcassPersp({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1, shelf: /^tall/.test(k) ? 4 : (/^sloped/.test(k) ? 2 : 1) } }) + '<b>' + esc(sh.l) + '</b><small>' + esc(sh.sub) + '</small></button>'; }).join('') + '</div></div></div>';
   }
   function unitHtml(p, u, dis) {
     var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
@@ -655,7 +655,7 @@
     if (roomObj) {
       scene = shapes + '<div class="fiqpc-room3d" data-u="' + u.id + '"><img class="fiqpc-roomimg" alt="" draggable="false" src="' + roomObj.url + '">' + roomObj.rects.map(function (r, i) {
         var c = u.carcasses[i], on = sel && car && c.id === car.id, pc = function (v) { return (v * 100).toFixed(2) + '%'; };
-        return '<button type="button" class="fiqpc-hit' + (on ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="left:' + pc(r.x) + ';top:' + pc(r.y) + ';width:' + pc(r.w) + ';height:' + pc(r.h) + '"></button><span class="lab' + (on ? ' sel' : '') + '" style="left:' + pc(r.cx) + ';top:' + pc(Math.min(.96, r.footY + .045)) + '">' + (on ? '✓ ' : '') + (/slim$/.test(c.shape) ? '' : 'Carcass ') + (i + 1) + '</span>';
+        return '<button type="button" class="fiqpc-hit' + (on ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="left:' + pc(r.x) + ';top:' + pc(r.y) + ';width:' + pc(r.w) + ';height:' + pc(r.h) + '"></button><span class="lab' + (on ? ' sel' : '') + '" style="left:' + pc(r.cx) + ';top:' + pc(Math.min(.96, r.footY + .045)) + '">' + (on ? '✓ ' : '') + (/(slim|mid)$/.test(c.shape) ? '' : 'Carcass ') + (i + 1) + '</span>';
       }).join('') + addBtn + '</div>';
     } else {
       var hMax = 0, nC = u.carcasses.length; u.carcasses.forEach(function (c) { var sh = SHAPES[c.shape] || SHAPES.tall; hMax = Math.max(hMax, sh.h, sh.h2 || 0); });
