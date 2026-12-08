@@ -2576,6 +2576,16 @@ async function finishDesignToCard(projectId){
  if(!window.fiqJobCustomerName(p))throw new Error('Customer name required.');
  const selection={currentProject:state.currentProject,currentCabinet:state.currentCabinet,currentPart:state.currentPart,currentRoom:state.currentRoom,screen:state.screen};
  if(typeof ensureCustomerForProject==='function')ensureCustomerForProject(p);
+ // 8 Dec 2026 (Jo): pressing Send to Job Overview is always the owner's deliberate choice,
+ // so a job that started as a site visit from the phone leaves New Project here, even when
+ // the design was opened straight from the Drawing instead of Start Design.
+ p.isNewFromSite=false;
+ // A unit with panels but no room is linked to the room it belongs to: the room open when
+ // sending, or the job's only room. With several rooms and none open it stays unlinked and
+ // still shows as the job's General card, so nothing is ever hidden.
+ {const rooms=(p.rooms||[]).filter(r=>r&&r.name);
+  const target=rooms.find(r=>r.id===selection.currentRoom)||(rooms.length===1?rooms[0]:null);
+  if(target)(p.cabinets||[]).forEach(c=>{if(!c.roomId&&(c.parts||[]).length)c.roomId=target.id});}
  if(typeof window.fiqMarkJobOverviewCards==='function')window.fiqMarkJobOverviewCards(p);
  if(await save()!==true)throw new Error('The design could not be saved.');
  // Keep all job content in the existing record used by its card and Customer Library.
