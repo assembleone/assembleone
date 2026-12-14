@@ -640,7 +640,7 @@
   function unitHtml(p, u, dis) {
     var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
     var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
-    var ushape = (u.carcasses[0] && u.carcasses[0].shape) || 'tall';
+    var ushape = (car && car.shape) || 'tall';
     var shapes = dis ? '' : '<div class="fiqpc-shapes"><b>What are you building?</b>' + SHAPE_KEYS.map(function (k) {
       var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shp' + (k === ushape ? ' on' : '') + '" data-a="ushape" data-u="' + u.id + '" data-s="' + k + '">' + carcassSvg({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1 }, px: .3 }) + '<span>' + esc(sh.l.replace(' carcass', '')) + '</span></button>';
     }).join('') + '</div>';
@@ -754,7 +754,7 @@
     else if (a === 'addslideparts' && car) { car.comps.tracktop = Math.max(1, num(car.comps.tracktop)); car.comps.trackbottom = Math.max(1, num(car.comps.trackbottom)); car.comps.softclose = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.softclose)); car.comps.topwheels = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.topwheels)); car.comps.bottomwheels = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.bottomwheels)); }
     else if (a === 'hpd' && car) { car.hpd = Math.max(1, Math.min(8, hpdOf(car) + num(t.getAttribute('data-d')))); syncHinges(car); }
     else if (a === 'addcar' && u) { var sh0 = (u.carcasses[0] && u.carcasses[0].shape) || 'tall'; var nc0 = newCarcass(u, null, sh0); u.carcasses.push(nc0); ui.unitId = u.id; ui.carId = nc0.id; }
-    else if (a === 'ushape' && u) { u.carcasses.forEach(function (c) { c.shape = t.getAttribute('data-s'); }); ui.unitId = u.id; }
+    else if (a === 'ushape' && u) { /* change only the selected carcass, so a big and a small carcass can sit in the same row */ var tc = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0]; if (tc) { tc.shape = t.getAttribute('data-s'); ui.carId = tc.id; } ui.unitId = u.id; }
     else if (a === 'delunit' && u) { d.units = d.units.filter(function (x) { return x !== u; }); var rest = unitsOfRoom(p, ui.roomId); ui.unitId = rest.length ? rest[0].id : null; ui.carId = rest.length && rest[0].carcasses.length ? rest[0].carcasses[0].id : null; ui.pickShape = null; }
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
