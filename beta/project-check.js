@@ -1102,6 +1102,8 @@
     var can = document.getElementById('drawingCanvas'); if (!can) return;
     var ids = {}, s = st(), p = litKey && s && jobById(s.currentProject), c = p && cabs(p).find(function (x) { return x.id === s.currentCabinet; });
     if (c) (c.parts || []).forEach(function (pt) { if (classify(pt.name) === litKey) ids[pt.id] = String(pt.code || '').replace('P-', '') || '•'; });
+    // working on one panel of this kind (it is selected): light only that panel, so only one number shows (15 Dec 2026, Jo)
+    if (s && s.currentPart && ids[s.currentPart]) { var only = {}; only[s.currentPart] = ids[s.currentPart]; ids = only; }
     var pins = can.querySelectorAll('.pin');
     for (var i = 0; i < pins.length; i++) { var code = ids[pins[i].getAttribute('data-id')], on = !!code; if (on && pins[i].getAttribute('data-fiqpc-code') !== code) pins[i].setAttribute('data-fiqpc-code', code); if (pins[i].classList.contains('fiqpc-lit') !== on) pins[i].classList.toggle('fiqpc-lit', on); }
   }
