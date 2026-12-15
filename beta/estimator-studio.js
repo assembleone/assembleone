@@ -634,22 +634,43 @@
     refreshSummary(e);
   }
 
-  // Price per room (15 Dec 2026, Jo): so the customer can be told what each room costs. Each room gets the share of the
-  // total that matches its share of the panel area (from its drawings: every drawing of the same room counts once, in that
-  // room). The rooms add up exactly to the total. Nothing to fill in. Panels on a drawing with no room are shown in red.
+  // Per room (15 Dec 2026, Jo): each room worked out on its own, the same way as the whole job (same sheet size and
+  // settings, same prices): its own sheets, edging and items, plus its share of labour and other costs by panel area,
+  // markup and tax. Several drawings of the same room count in that room. Room by room can need a few more sheets than
+  // the job together (offcuts cannot be shared between rooms); that is shown, never hidden.
   function roomSplitHtml(v, r) {
-    var secs = ((v && v.sections) || []).map(function (s) {
-      var a = 0; (s.lines || []).forEach(function (l) { if (l.type === 'panel') a += (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1); });
-      return { name: s.name || 'Room', noRoom: !s.roomId, area: a };
-    }).filter(function (x) { return x.area > 0; });
-    if (!secs.length || (secs.length === 1 && !secs[0].noRoom)) return '';
-    var tot = secs.reduce(function (t, x) { return t + x.area; }, 0), base = r.taxSet ? r.suggestedTotal : r.subtotal, used = 0;
-    var rows = secs.map(function (x, i) {
-      var amtR = i === secs.length - 1 ? Math.round((base - used) * 100) / 100 : Math.round(base * x.area / tot * 100) / 100; used += amtR;
-      return '<div class="l"' + (x.noRoom ? ' style="color:#b91c1c"' : '') + '><span>' + (x.noRoom ? 'No room <span class="fiqx-sub">(put these drawings in a room)</span>' : esc(x.name)) + ' <span class="fiqx-sub">' + Math.round(x.area / tot * 100) + '%</span></span><span><strong>' + money(amtR) + '</strong></span></div>';
+    var d = v.derived || { sheets: {}, edging: {} }, pl = priceList(), pf = packFn();
+    var allow = 1 + Math.max(0, Number(v.inputs && v.inputs.allowancePct) || 0) / 100, mk = Math.max(0, Number(v.inputs && v.inputs.markupPct) || 0) / 100;
+    var cfgs = {}; Object.keys(d.sheets || {}).forEach(function (id) { if (d.sheets[id] && d.sheets[id].cfg) cfgs[id] = d.sheets[id].cfg; });
+    var rooms = ((v && v.sections) || []).map(function (s) {
+      var area = 0, items = 0, miss = false;
+      (s.lines || []).forEach(function (l) {
+        if (l.type === 'panel') area += (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1);
+        else { var q = Math.max(0, Number(l.qty) || 0); if (l.unitCost === null || l.unitCost === undefined) { if (q) miss = true; } else items += Number(l.unitCost) * q; }
+      });
+      var sub = {}; Object.keys(v).forEach(function (k) { sub[k] = v[k]; }); sub.sections = [s]; sub.pcSheets = null; sub.sheetCfg = cfgs;
+      var sd = {}, ed = {}; try { sd = C.sheetDemand(sub, pl, pf) || {}; ed = C.edgingDemand(sub) || {}; } catch (e) { }
+      var sheets = [], mat = items;
+      Object.keys(sd).forEach(function (id) { var n = Math.ceil((Number(sd[id].count) || 0) * allow - 1e-9); if (!n) return; var g = d.sheets[id] || {}; sheets.push({ id: id, name: g.name || sd[id].label || 'Sheet', n: n }); if (g.unitCost === null || g.unitCost === undefined) miss = true; else mat += Number(g.unitCost) * n; });
+      Object.keys(ed).forEach(function (id) { var m = Math.ceil((Number(ed[id]) || 0) * allow * 10 - 1e-9) / 10, g = d.edging[id] || {}; if (!m) return; if (g.unitCost === null || g.unitCost === undefined) miss = true; else mat += Number(g.unitCost) * m; });
+      return { name: s.name || 'Room', noRoom: !s.roomId, area: area, sheets: sheets, mat: mat, miss: miss, lines: (s.lines || []).length };
+    }).filter(function (x) { return x.area > 0 || x.mat > 0; });
+    if (!rooms.length || (rooms.length === 1 && !rooms[0].noRoom)) return '';
+    var totA = rooms.reduce(function (t, x) { return t + x.area; }, 0) || 1, lab = Number(r.labourCharged) || 0, oth = Number(r.otherCosts) || 0, rate = r.taxSet ? (Number(r.taxRate) || 0) / 100 : 0;
+    var jobSheets = {}; Object.keys(d.sheets || {}).forEach(function (id) { var g = d.sheets[id]; jobSheets[id] = g.override !== null && g.override !== undefined ? Number(g.override) : g.count; });
+    var roomSheets = {}, sumPrice = 0;
+    var rows = rooms.map(function (x) {
+      var share = x.area / totA, subtotal = x.mat * (1 + mk) + (lab + oth) * share, price = Math.round(subtotal * (1 + rate) * 100) / 100; sumPrice += price;
+      x.sheets.forEach(function (sh) { roomSheets[sh.id] = (roomSheets[sh.id] || 0) + sh.n; });
+      var sheetTxt = x.sheets.length ? x.sheets.map(function (sh) { return esc(matName(sh.name)) + ': <b>' + plural(sh.n, 'sheet') + '</b>'; }).join('<br>') : 'No sheets';
+      return '<div style="padding:8px 0;border-top:1px solid #dbe5f8' + (x.noRoom ? ';color:#b91c1c' : '') + '"><div class="l" style="margin:0"><span><strong>' + (x.noRoom ? 'No room' : esc(x.name)) + '</strong></span><span><strong>' + money(price) + (x.miss ? ' *' : '') + '</strong></span></div>' +
+        '<div class="fiqx-sub" style="margin-top:2px">' + sheetTxt + '</div>' + (x.noRoom ? '<div class="fiqx-sub" style="color:#b91c1c">Put these drawings in a room.</div>' : '') + '</div>';
     });
-    return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 6px">PRICE PER ROOM</h3>' + rows.join('') +
-      '<div class="fiqx-sub" style="margin-top:4px">' + (r.taxSet ? 'Including tax.' : 'Before tax.') + ' Shared out by panel area, adds up to the total.</div></div>';
+    var more = Object.keys(roomSheets).some(function (id) { return (roomSheets[id] || 0) > (jobSheets[id] || 0); });
+    return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 4px">PER ROOM</h3>' + rows.join('') +
+      '<div class="fiqx-sub" style="margin-top:6px;border-top:1px solid #dbe5f8;padding-top:6px">' + (r.taxSet ? 'Prices include tax. ' : 'Prices before tax. ') + 'Each room is worked out on its own: its own sheets, edging and items, plus its share of labour by panel area.' +
+      (more ? ' Room by room needs a few more sheets than the whole job together (offcuts are shared when it is all made at once), so the rooms add up to ' + money(Math.round(sumPrice * 100) / 100) + '.' : '') +
+      (rooms.some(function (x) { return x.miss; }) ? ' * Some prices are missing.' : '') + '</div></div>';
   }
   function summaryHtml(v, r, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', notes = (v.derived && v.derived.notes) || {};
