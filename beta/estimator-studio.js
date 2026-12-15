@@ -634,43 +634,56 @@
     refreshSummary(e);
   }
 
-  // Per room (15 Dec 2026, Jo): each room worked out on its own, the same way as the whole job (same sheet size and
-  // settings, same prices): its own sheets, edging and items, plus its share of labour and other costs by panel area,
-  // markup and tax. Several drawings of the same room count in that room. Room by room can need a few more sheets than
-  // the job together (offcuts cannot be shared between rooms); that is shown, never hidden.
-  function roomSplitHtml(v, r) {
-    var d = v.derived || { sheets: {}, edging: {} }, pl = priceList(), pf = packFn();
-    var allow = 1 + Math.max(0, Number(v.inputs && v.inputs.allowancePct) || 0) / 100, mk = Math.max(0, Number(v.inputs && v.inputs.markupPct) || 0) / 100;
+  // Per design (15 Dec 2026, Jo): one short line per drawing (= one wardrobe): its own sheets, the days it takes to
+  // build and any extra cost (both typed here), and its price. Sheets are worked out for that design on its own, the
+  // same way as the whole job (same sheet size, settings and prices). Days and extras feed the job total: the job's
+  // labour days become the sum of the design days, and each design's extra is one of the job's other costs.
+  function designSplitHtml(v, r, ro) {
+    var e0 = currentEst(), job = e0 && jobById(e0.projectId), cabNames = {}; ((job && job.cabinets) || []).forEach(function (c) { cabNames[c.id] = c.name || 'Design'; });
+    var d = v.derived || { sheets: {}, edging: {} }, pl = priceList(), pf = packFn(), inp = v.inputs || {}, des = inp.designs || {};
+    var allow = 1 + Math.max(0, Number(inp.allowancePct) || 0) / 100, mk = Math.max(0, Number(inp.markupPct) || 0) / 100, rate = Number(inp.dayRate) || 0, tax = r.taxSet ? (Number(r.taxRate) || 0) / 100 : 0;
     var cfgs = {}; Object.keys(d.sheets || {}).forEach(function (id) { if (d.sheets[id] && d.sheets[id].cfg) cfgs[id] = d.sheets[id].cfg; });
-    var rooms = ((v && v.sections) || []).map(function (s) {
-      var area = 0, items = 0, miss = false;
-      (s.lines || []).forEach(function (l) {
-        if (l.type === 'panel') area += (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1);
-        else { var q = Math.max(0, Number(l.qty) || 0); if (l.unitCost === null || l.unitCost === undefined) { if (q) miss = true; } else items += Number(l.unitCost) * q; }
-      });
-      var sub = {}; Object.keys(v).forEach(function (k) { sub[k] = v[k]; }); sub.sections = [s]; sub.pcSheets = null; sub.sheetCfg = cfgs;
-      var sd = {}, ed = {}; try { sd = C.sheetDemand(sub, pl, pf) || {}; ed = C.edgingDemand(sub) || {}; } catch (e) { }
-      var sheets = [], mat = items;
-      Object.keys(sd).forEach(function (id) { var n = Math.ceil((Number(sd[id].count) || 0) * allow - 1e-9); if (!n) return; var g = d.sheets[id] || {}; sheets.push({ id: id, name: g.name || sd[id].label || 'Sheet', n: n }); if (g.unitCost === null || g.unitCost === undefined) miss = true; else mat += Number(g.unitCost) * n; });
-      Object.keys(ed).forEach(function (id) { var m = Math.ceil((Number(ed[id]) || 0) * allow * 10 - 1e-9) / 10, g = d.edging[id] || {}; if (!m) return; if (g.unitCost === null || g.unitCost === undefined) miss = true; else mat += Number(g.unitCost) * m; });
-      return { name: s.name || 'Room', noRoom: !s.roomId, area: area, sheets: sheets, mat: mat, miss: miss, lines: (s.lines || []).length };
-    }).filter(function (x) { return x.area > 0 || x.mat > 0; });
-    if (!rooms.length || (rooms.length === 1 && !rooms[0].noRoom)) return '';
-    var totA = rooms.reduce(function (t, x) { return t + x.area; }, 0) || 1, lab = Number(r.labourCharged) || 0, oth = Number(r.otherCosts) || 0, rate = r.taxSet ? (Number(r.taxRate) || 0) / 100 : 0;
-    var jobSheets = {}; Object.keys(d.sheets || {}).forEach(function (id) { var g = d.sheets[id]; jobSheets[id] = g.override !== null && g.override !== undefined ? Number(g.override) : g.count; });
-    var roomSheets = {}, sumPrice = 0;
-    var rows = rooms.map(function (x) {
-      var share = x.area / totA, subtotal = x.mat * (1 + mk) + (lab + oth) * share, price = Math.round(subtotal * (1 + rate) * 100) / 100; sumPrice += price;
-      x.sheets.forEach(function (sh) { roomSheets[sh.id] = (roomSheets[sh.id] || 0) + sh.n; });
-      var sheetTxt = x.sheets.length ? x.sheets.map(function (sh) { return esc(matName(sh.name)) + ': <b>' + plural(sh.n, 'sheet') + '</b>'; }).join('<br>') : 'No sheets';
-      return '<div style="padding:8px 0;border-top:1px solid #dbe5f8' + (x.noRoom ? ';color:#b91c1c' : '') + '"><div class="l" style="margin:0"><span><strong>' + (x.noRoom ? 'No room' : esc(x.name)) + '</strong></span><span><strong>' + money(price) + (x.miss ? ' *' : '') + '</strong></span></div>' +
-        '<div class="fiqx-sub" style="margin-top:2px">' + sheetTxt + '</div>' + (x.noRoom ? '<div class="fiqx-sub" style="color:#b91c1c">Put these drawings in a room.</div>' : '') + '</div>';
+    var groups = {}, order = [], itemCost = 0, totA = 0;
+    ((v && v.sections) || []).forEach(function (s) { (s.lines || []).forEach(function (l) {
+      if (l.type !== 'panel') { var q = Math.max(0, Number(l.qty) || 0); if (l.unitCost !== null && l.unitCost !== undefined) itemCost += Number(l.unitCost) * q; return; }
+      var k = (l.src && l.src.unitId) || '_hand'; if (!groups[k]) { groups[k] = { id: k, lines: [], area: 0 }; order.push(k); }
+      var a = (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1); groups[k].lines.push(l); groups[k].area += a; totA += a;
+    }); });
+    if (order.length < 2) return '';
+    totA = totA || 1;
+    var designExtraTotal = 0; order.forEach(function (k) { designExtraTotal += Number((des[k] || {}).extra) || 0; });
+    var otherShared = Math.max(0, (Number(r.otherCosts) || 0) - designExtraTotal), anyDays = order.some(function (k) { return (des[k] || {}).days !== null && (des[k] || {}).days !== undefined && (des[k] || {}).days !== ''; });
+    var jobSheets = 0, designSheets = 0; Object.keys(d.sheets || {}).forEach(function (id) { var g = d.sheets[id]; jobSheets += g.override !== null && g.override !== undefined ? Number(g.override) : (Number(g.count) || 0); });
+    var rows = order.map(function (k, n) {
+      var g = groups[k], share = g.area / totA, sub = {}; Object.keys(v).forEach(function (x) { sub[x] = v[x]; }); sub.sections = [{ id: 'x', lines: g.lines }]; sub.pcSheets = null; sub.sheetCfg = cfgs;
+      var sd = {}, ed = {}; try { sd = C.sheetDemand(sub, pl, pf) || {}; ed = C.edgingDemand(sub) || {}; } catch (x) { }
+      var mat = itemCost * share, miss = false, nSheets = 0, parts = [];
+      Object.keys(sd).forEach(function (id) { var cnt = Math.ceil((Number(sd[id].count) || 0) * allow - 1e-9); if (!cnt) return; nSheets += cnt; var gg = d.sheets[id] || {}, mm = String(gg.name || sd[id].label || '').match(/\d+(\.\d+)?\s*mm/i); parts.push((mm ? mm[0].replace(/\s+/, ' ') : matName(gg.name || '')) + ': ' + cnt); if (gg.unitCost === null || gg.unitCost === undefined) miss = true; else mat += Number(gg.unitCost) * cnt; });
+      Object.keys(ed).forEach(function (id) { var m = Math.ceil((Number(ed[id]) || 0) * allow * 10 - 1e-9) / 10, gg = d.edging[id] || {}; if (!m) return; if (gg.unitCost === null || gg.unitCost === undefined) miss = true; else mat += Number(gg.unitCost) * m; });
+      designSheets += nSheets;
+      var dd = des[k] || {}, days = Number(dd.days) || 0, extra = Number(dd.extra) || 0;
+      var labour = anyDays ? days * rate : (Number(r.labourCharged) || 0) * share;
+      var price = Math.round((mat * (1 + mk) + labour + extra + otherShared * share) * (1 + tax) * 100) / 100;
+      var nm = k === '_hand' ? 'Added by hand' : (cabNames[k] || ('Design ' + (n + 1))), dis = ro || k === '_hand' ? ' disabled' : '';
+      return '<div class="fiqx-dz" style="padding:8px 0;border-top:1px solid #dbe5f8"><div class="fiqx-dzh" style="display:flex;justify-content:space-between;gap:8px;font-size:16px"><b>' + esc(nm) + '</b><b>' + money(price) + (miss ? ' *' : '') + '</b></div>' +
+        '<div class="fiqx-dzr" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:4px;font-weight:700"><span title="' + esc(parts.join(', ')) + '">' + plural(nSheets, 'sheet') + (parts.length > 1 ? ' <span class="fiqx-sub">(' + esc(parts.join(' · ')) + ')</span>' : '') + '</span>' +
+        '<label>Days <input class="fiqx-in num" inputmode="decimal" style="width:54px" data-dd="' + esc(k) + '" value="' + esc(dd.days === null || dd.days === undefined ? '' : amt(dd.days)) + '"' + dis + '></label>' +
+        '<label>Extra ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" style="width:70px" data-dx="' + esc(k) + '" value="' + esc(dd.extra === null || dd.extra === undefined ? '' : amt(dd.extra)) + '"' + dis + '></label></div></div>';
     });
-    var more = Object.keys(roomSheets).some(function (id) { return (roomSheets[id] || 0) > (jobSheets[id] || 0); });
-    return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 4px">PER ROOM</h3>' + rows.join('') +
-      '<div class="fiqx-sub" style="margin-top:6px;border-top:1px solid #dbe5f8;padding-top:6px">' + (r.taxSet ? 'Prices include tax. ' : 'Prices before tax. ') + 'Each room is worked out on its own: its own sheets, edging and items, plus its share of labour by panel area.' +
-      (more ? ' Room by room needs a few more sheets than the whole job together (offcuts are shared when it is all made at once), so the rooms add up to ' + money(Math.round(sumPrice * 100) / 100) + '.' : '') +
-      (rooms.some(function (x) { return x.miss; }) ? ' * Some prices are missing.' : '') + '</div></div>';
+    return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 6px">PER DESIGN</h3>' + rows.join('') +
+      (designSheets > jobSheets ? '<div class="fiqx-sub" style="margin-top:6px">Built separately: ' + designSheets + ' sheets. Whole job: ' + jobSheets + '.</div>' : '') + '</div>';
+  }
+  function setDesign(e, k, field, val) {
+    var inp = e.draft.inputs || (e.draft.inputs = {}), des = inp.designs || (inp.designs = {}), dd = des[k] || (des[k] = {});
+    dd[field] = val;
+    // labour = the sum of the design days (once any design has days)
+    var keys = Object.keys(des), anyDays = keys.some(function (x) { return des[x].days !== null && des[x].days !== undefined; });
+    if (anyDays) inp.labourDays = keys.reduce(function (t, x) { return t + (Number(des[x].days) || 0); }, 0);
+    // each design extra is one of the job's other costs
+    var oc = inp.otherCosts || (inp.otherCosts = []), job = jobById(e.projectId), nm = ((job && job.cabinets) || []).find(function (c) { return c.id === k; });
+    var row = oc.find(function (o) { return o && o.design === k; });
+    if (field === 'extra') { if (Number(val) > 0) { if (!row) { row = { label: '', amount: null, design: k }; oc.push(row); } row.amount = val; row.label = 'Extra: ' + ((nm && nm.name) || 'Design'); } else if (row) oc.splice(oc.indexOf(row), 1); }
+    var lab = document.querySelector('#fiqxEst [data-ib="labourDays"]'); if (lab && document.activeElement !== lab) lab.value = amt(inp.labourDays);
   }
   function summaryHtml(v, r, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', notes = (v.derived && v.derived.notes) || {};
@@ -689,16 +702,18 @@
       (taxUnset ? '<div class="fiqx-red" style="text-align:right">Type a tax rate. 0 is fine.</div>' : '') +
       '<div class="l"><span>' + taxName + '</span><span>' + (r.taxSet ? money(r.taxAmount) : '—') + '</span></div>' +
       '<div class="fiqx-total"><span>SUGGESTED CUSTOMER TOTAL</span><b>' + (r.taxSet ? money(r.suggestedTotal) : '—') + '</b></div>' + (incomplete ? '<div class="fiqx-red" style="margin:-4px 0 8px">Incomplete: some prices or sheet materials are missing.</div>' : '') +
-      roomSplitHtml(v, r) +
+      designSplitHtml(v, r, ro) +
       '<div class="l fiqx-profit"><span>ESTIMATED PROFIT</span><span style="color:#0b4a24">' + money(r.profit) + ' <span class="fiqx-sub">(' + r.marginPct.toFixed(1) + '%)</span></span></div>';
   }
   function refreshSummary(e) {
     pageCur = C.currencyOf(e);
     var el = document.getElementById('fiqxSummary'); if (!el) return;
     var active = document.activeElement, inSum = !!(active && el.contains(active)), key = inSum && active.getAttribute && active.getAttribute('data-ib'), pos = inSum && active.selectionStart;
+    var dKey = inSum && active.getAttribute && (active.getAttribute('data-dd') ? ['data-dd', active.getAttribute('data-dd')] : active.getAttribute('data-dx') ? ['data-dx', active.getAttribute('data-dx')] : null);
     var r = C.compute(e.draft);
     el.innerHTML = summaryHtml(e.draft, r, false);
     if (key) { var again = el.querySelector('[data-ib="' + key + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) {} } }
+    if (dKey) { var again2 = el.querySelector('[' + dKey[0] + '="' + dKey[1] + '"]'); if (again2) { again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (x) {} } }
     var lab = document.getElementById('fiqxLabourTotal'); if (lab) lab.textContent = money(r.labourCharged);
     var w = document.getElementById('fiqxWarn'); if (w) w.innerHTML = warningsHtml(jobById(e.projectId), e.draft, false);
     // Save is only possible with a tax rate; say so right beside the button.
@@ -723,7 +738,9 @@
     } else if ((a = t.getAttribute('data-ib'))) {
       e.draft.inputs[a] = a === 'taxLabel' ? t.value : numOrNull(t.value);
       if (a === 'allowancePct') refreshDerived(e);
-    } else if ((a = t.getAttribute('data-ob'))) { var p2 = a.split('|'), o = e.draft.inputs.otherCosts[Number(p2[0])]; if (o) o[p2[1]] = p2[1] === 'amount' ? numOrNull(t.value) : t.value; }
+    } else if ((a = t.getAttribute('data-dd'))) { setDesign(e, a, 'days', numOrNull(t.value)); }
+    else if ((a = t.getAttribute('data-dx'))) { setDesign(e, a, 'extra', numOrNull(t.value)); }
+    else if ((a = t.getAttribute('data-ob'))) { var p2 = a.split('|'), o = e.draft.inputs.otherCosts[Number(p2[0])]; if (o) o[p2[1]] = p2[1] === 'amount' ? numOrNull(t.value) : t.value; }
     else if ((a = t.getAttribute('data-gb'))) { var p3 = a.split('|'), g = (e.draft.derived[p3[0]] || {})[p3[1]]; if (g) g[p3[2]] = numOrNull(t.value); refreshDerived(e); }
     else if ((a = t.getAttribute('data-cfg'))) { setCfg(e, a, t); refreshDerived(e); }
     else if ((a = t.getAttribute('data-sb'))) { var s = e.draft.sections.find(function (x) { return x.id === a.split('|')[0]; }); if (s) s.name = t.value; }
