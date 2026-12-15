@@ -518,6 +518,7 @@
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
       '.fiqpc-pill i{font-style:normal;color:' + C_BLUE + '}',
       '#screen-mark .quick-main .fiq-cp-btn{display:none!important}',
+      '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
       '.fiqpc-lift{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-lift>span{font-weight:800;font-size:13px}.fiqpc-lift b{min-width:54px;text-align:center}',
       '#screen-mark .quick-main-btn.fiqpc-qbtn{color:#0b4bd6;white-space:nowrap}.fiqpc-qn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900}',
       '#fiqpcQuickList{position:absolute;z-index:2147481000;box-sizing:border-box;max-height:60vh;overflow:auto;background:#fff;border:1px solid #c9d3e3;border-radius:12px;box-shadow:0 14px 34px rgba(11,37,69,.22);padding:10px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#061a33}',
@@ -658,7 +659,7 @@
     var scene = '', roomObj = null;
     if (D3.api && D3.api.room) {
       try {
-        roomObj = D3.api.room({ w: 1180, h: 540, dpr: window.devicePixelRatio || 1, carcasses: u.carcasses.map(function (c) { var on = sel && car && c.id === car.id; return { id: c.id, shape: c.shape, comps: c.comps, on: !!c.on, under: !!c.under, lift: (c.on || c.under) ? 0 : num(c.lift), open: !!(ui.open && ui.open[c.id]), stat: (on && ui.comp) ? (function () { var o = {}; o[ui.comp] = 'sel'; return o; })() : null }; }) });
+        roomObj = D3.api.room({ w: 1180, h: 540, dpr: window.devicePixelRatio || 1, carcasses: u.carcasses.map(function (c) { var on = sel && car && c.id === car.id; return { id: c.id, shape: c.shape, comps: c.comps, on: !!c.on, under: !!c.under, lift: (c.on || c.under) ? 0 : num(c.lift), pos: c.pos ? { x: num(c.pos.x), y: num(c.pos.y) } : null, open: !!(ui.open && ui.open[c.id]), stat: (on && ui.comp) ? (function () { var o = {}; o[ui.comp] = 'sel'; return o; })() : null }; }) });
         ui.roomObj = ui.roomObj || {}; ui.roomObj[u.id] = roomObj;
       } catch (e) { console.error('Project Check room 3D', e); roomObj = null; }
     }
@@ -666,7 +667,7 @@
       scene = shapes + '<div class="fiqpc-room3d" data-u="' + u.id + '"><img class="fiqpc-roomimg" alt="" draggable="false" src="' + roomObj.url + '">' + roomObj.rects.map(function (r, i) {
         var c = u.carcasses[i], on = sel && car && c.id === car.id, pc = function (v) { return (v * 100).toFixed(2) + '%'; };
         return '<button type="button" class="fiqpc-hit' + (on ? ' sel' : '') + '" data-a="selcar" data-u="' + u.id + '" data-c="' + c.id + '" aria-label="Carcass ' + (i + 1) + '" style="left:' + pc(r.x) + ';top:' + pc(r.y) + ';width:' + pc(r.w) + ';height:' + pc(r.h) + '"></button><span class="lab' + (on ? ' sel' : '') + '" style="left:' + pc(r.cx) + ';top:' + pc(Math.min(.96, r.footY + .045)) + '">' + (on ? '✓ ' : '') + (/(slim|mid)$/.test(c.shape) ? '' : 'Carcass ') + (i + 1) + '</span>';
-      }).join('') + addBtn + '</div>';
+      }).join('') + addBtn + '</div>' + (dis ? '' : '<div class="fiqpc-draghint">Drag a carcass in the picture to move it. It snaps to the floor, on top of others and against its neighbours.</div>');
     } else {
       var hMax = 0, nC = u.carcasses.length; u.carcasses.forEach(function (c) { var sh = SHAPES[c.shape] || SHAPES.tall; hMax = Math.max(hMax, sh.h, sh.h2 || 0); });
       var SPX = Math.max(.8, Math.min(2.4, 340 / Math.max(100, hMax), 640 / (Math.max(1, nC) * 92 + 40)));
@@ -680,7 +681,7 @@
     var picker = '', detail = '';
     if (sel && car) {
       var idx = u.carcasses.indexOf(car) + 1, cat = ui.cat || 'panels', ci = CATS.find(function (c) { return c.k === cat; }) || CATS[0];
-      detail = '<div style="margin-top:26px"><div class="fiqpc-unithead"><b style="font-size:22px">Carcass ' + idx + '</b>' + (dis ? '' : (idx > 1 ? '<button type="button" class="fiqpc-btn sm" data-a="mvl" title="Move this carcass one place to the left">&#9664; Move left</button>' : '') + (idx < u.carcasses.length ? '<button type="button" class="fiqpc-btn sm" data-a="mvr" title="Move this carcass one place to the right">Move right &#9654;</button>' : '') + (idx > 1 && (car.under || num(u.carcasses[idx - 2].lift) > 0) ? '<button type="button" class="fiqpc-btn sm" data-a="under" title="Stand on the floor underneath the lifted carcass(es) to its left">' + (car.under ? 'Back in the row' : 'Put under carcass ' + (idx - 1)) + '</button>' : '') + (idx > 1 && !car.under ? '<button type="button" class="fiqpc-btn sm" data-a="stack">' + (car.on ? 'Stand on the floor' : 'Put on top of carcass ' + (idx - 1)) + '</button>' : '') + (car.on || car.under ? '' : '<span class="fiqpc-lift"><span>Lift off the floor</span><button type="button" class="fiqpc-btn sm" data-a="lift" data-d="-10" aria-label="Lower 10 cm">&minus;</button><b>' + Math.round(num(car.lift)) + ' cm</b><button type="button" class="fiqpc-btn sm" data-a="lift" data-d="10" aria-label="Lift 10 cm">+</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm" data-a="liftalign" title="Lift it so its top lines up with the tallest carcass in this unit, e.g. a box over a door">Line up the top</button>' : '') + (num(car.lift) > 0 ? '<button type="button" class="fiqpc-btn sm" data-a="liftfloor">Back on the floor</button>' : '') + '</span>') + '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
+      detail = '<div style="margin-top:26px"><div class="fiqpc-unithead"><b style="font-size:22px">Carcass ' + idx + '</b>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
         '<div class="fiqpc-cats">' + CATS.map(function (c) { return '<button type="button" class="fiqpc-cat' + (c.k === cat ? ' on' : '') + '" data-a="cat" data-c="' + c.k + '">' + catIcon(c.k) + '<b>' + c.l + '</b></button>'; }).join('') + '</div>' +
         '<div class="fiqpc-sub">' + esc(ci.t) + (cat === 'accessories' ? ' · for the whole room' : '') + '</div>' + (function () { var parts = COMPS.filter(function (c) { return Math.floor(num(car.comps[c.k])) > 0; }).map(function (c) { return Math.floor(num(car.comps[c.k])) + ' ' + c.l.toLowerCase(); }); return (parts.length ? '<div class="fiqpc-in">✓ In this carcass: ' + esc(parts.join(', ')) + '</div>' : '') + remindersHtml(car, dis) + ((num(car.comps.door) > 0 || num(car.comps.slidedoor) > 0) ? '<div class="fiqpc-tip">Tip: click the doors in the picture to open or close them' + (num(car.comps.slidedoor) > 0 ? ' (sliding doors slide)' : '') + '.</div>' : ''); })() +
         (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat || (c.also && c.also.indexOf(cat) >= 0); }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div>' + (cat === 'doors' && num(car.comps.door) > 0 ? '<div class="fiqpc-hpd"><b>Hinges per door</b><div class="fiqpc-step"><button type="button" data-a="hpd" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + hpdOf(car) + '</output><button type="button" class="p" data-a="hpd" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div><span>' + Math.floor(num(car.comps.door)) + ' door' + (num(car.comps.door) > 1 ? 's' : '') + ' × ' + hpdOf(car) + ' = <b>' + Math.floor(num(car.comps.hinge)) + ' hinges</b>, sent to the Quote Builder</span></div>' : '')) + '</div>';
@@ -853,6 +854,78 @@
     ensureStyle(); var b = document.createElement('button'); b.type = 'button'; b.id = 'projectCheckBtn'; b.className = del.className.replace(/\b(danger|delete|red)\b/g, '').trim(); b.title = 'Project Check: remember everything the job needs';
     b.innerHTML = projectCheckIcon() + 'PROJECT CHECK'; del.after(b);
   }
+
+
+  // ---------- Drag carcasses in the room picture (15 Dec 2026, Jo) ----------
+  // Replaces the Move / Put on top / Lift / Put under buttons. Press a carcass in the 3D room picture and drag it; on
+  // release it snaps: onto the floor or the top of a carcass under it, tight against a neighbour, or (left in the air,
+  // e.g. over a door) with its top lined up with the carcasses beside it. Positions are saved in cm as carcass.pos.
+  // Picture only: parts, counts and Panel Check are unchanged. A tap without moving still selects, as before.
+  var SNAP = 20, GAP = 0.4, drag = null, justDragged = 0;
+  function overlapX(a, b) { return Math.min(a.x + a.W, b.x + b.W) - Math.max(a.x, b.x); }
+  function overlapY(a, b) { return Math.min(a.y + a.H, b.y + b.H) - Math.max(a.y, b.y); }
+  function snapBox(m, others) {
+    var x = m.x, y = Math.max(0, m.y), best = null;
+    others.forEach(function (o) { [o.x + o.W + GAP, o.x - m.W - GAP, o.x, o.x + o.W - m.W].forEach(function (cx) { var dd = Math.abs(cx - x); if (dd < SNAP && (!best || dd < best.d)) best = { d: dd, x: cx }; }); });
+    if (best) x = best.x;
+    var b = { x: x, y: y, W: m.W, H: m.H };
+    if (y < SNAP) y = 0;
+    else {
+      var sup = null, top = null;
+      others.forEach(function (o) { if (overlapX(b, o) > 5) { var t = o.y + o.H, dd = Math.abs(t - y); if (dd < SNAP && (!sup || dd < sup.d)) sup = { d: dd, y: t }; } });
+      if (sup) y = sup.y;
+      else { others.forEach(function (o) { var t = o.y + o.H - m.H, dd = Math.abs(t - y); if (dd < SNAP && (!top || dd < top.d)) top = { d: dd, y: t }; }); if (top) y = Math.max(0, top.y); }
+    }
+    b.y = y;
+    // dropped onto another carcass: move to the nearest free spot (beside it, or on top if that is the shorter move)
+    var clash = function (q) { return others.find(function (o) { return overlapX(q, o) > 2 && overlapY(q, o) > 2; }); };
+    for (var k = 0; k < 12; k++) {
+      var hit = clash(b); if (!hit) break;
+      var cands = [{ x: hit.x + hit.W + GAP, y: b.y }, { x: hit.x - b.W - GAP, y: b.y }, { x: b.x, y: hit.y + hit.H }].map(function (c) { return { x: c.x, y: c.y, W: b.W, H: b.H }; });
+      var free = cands.filter(function (c) { return !clash(c); }), pool = free.length ? free : [cands[2]];
+      pool.sort(function (p1, p2) { return (Math.abs(p1.x - b.x) + Math.abs(p1.y - b.y)) - (Math.abs(p2.x - b.x) + Math.abs(p2.y - b.y)); });
+      b.x = pool[0].x; b.y = pool[0].y;
+    }
+    return { x: b.x, y: b.y };
+  }
+  function dropCarcass(uid, cid, dxCm, dyCm, ro3) {
+    var p = curJob(); if (!p || !canWrite()) return;
+    var u = data(p).units.find(function (x) { return x.id === uid; }); if (!u) return;
+    var boxes = {}; (ro3.rects || []).forEach(function (r) { if (r && r.id && isFinite(r.X)) boxes[r.id] = { x: r.X, y: r.Y, W: r.W, H: r.H }; });
+    if (!boxes[cid]) return;
+    // first drag in this unit: every carcass keeps the place it is drawn at now, then only the dragged one moves
+    u.carcasses.forEach(function (c) { var bx = boxes[c.id]; if (bx) c.pos = { x: Math.round(bx.x * 10) / 10, y: Math.round(bx.y * 10) / 10 }; delete c.on; delete c.lift; delete c.under; });
+    var m = boxes[cid], others = Object.keys(boxes).filter(function (k) { return k !== cid; }).map(function (k) { return boxes[k]; });
+    var sp = snapBox({ x: m.x + dxCm, y: m.y + dyCm, W: m.W, H: m.H }, others), car = u.carcasses.find(function (c) { return c.id === cid; });
+    car.pos = { x: Math.round(sp.x * 10) / 10, y: Math.round(sp.y * 10) / 10 };
+    var minX = Math.min.apply(null, u.carcasses.map(function (c) { return c.pos ? c.pos.x : 0; }));
+    if (minX) u.carcasses.forEach(function (c) { if (c.pos) c.pos.x = Math.round((c.pos.x - minX) * 10) / 10; });
+    ui.unitId = uid; ui.carId = cid; p.updatedAt = Date.now(); queueSave(); renderPC();
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var hb = e.target.closest && e.target.closest('.fiqpc-room3d .fiqpc-hit'); if (!hb || e.button > 0 || !canWrite()) return;
+    var box = hb.closest('.fiqpc-room3d'), uid = box.getAttribute('data-u'), ro3 = ui.roomObj && ui.roomObj[uid];
+    if (!ro3 || !ro3.toCm) return;
+    drag = { hb: hb, box: box, uid: uid, cid: hb.getAttribute('data-c'), ro3: ro3, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 7) return;
+    if (!drag.moved) { drag.moved = true; drag.hb.classList.add('fiqpc-dragging'); try { drag.hb.setPointerCapture(drag.pid); } catch (x) { } }
+    drag.hb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; e.preventDefault();
+  }, true);
+  function endDrag(e, cancel) {
+    if (!drag || (e && e.pointerId !== drag.pid)) return;
+    var d0 = drag; drag = null; if (!d0.moved) return;
+    justDragged = Date.now(); d0.hb.style.transform = ''; d0.hb.classList.remove('fiqpc-dragging'); if (cancel) return;
+    var rr = d0.box.getBoundingClientRect(), a0 = d0.ro3.toCm((d0.sx - rr.left) / rr.width, (d0.sy - rr.top) / rr.height), a1 = d0.ro3.toCm((e.clientX - rr.left) / rr.width, (e.clientY - rr.top) / rr.height);
+    if (!a0 || !a1) return;
+    try { dropCarcass(d0.uid, d0.cid, a1.x - a0.x, a1.y - a0.y, d0.ro3); } catch (x) { console.error('Project Check drag', x); }
+  }
+  document.addEventListener('pointerup', function (e) { endDrag(e, false); }, true);
+  document.addEventListener('pointercancel', function (e) { endDrag(e, true); }, true);
+  document.addEventListener('click', function (e) { if (Date.now() - justDragged < 250 && e.target.closest && e.target.closest('.fiqpc-room3d')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
   // ---------- Project Check click list in Drawing (15 Dec 2026, Jo) ----------
   // Takes the place of "+ Custom Part" on the quick row (that button is only hidden, its code is untouched; typed names
