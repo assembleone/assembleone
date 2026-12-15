@@ -547,7 +547,7 @@
       '.fiqpc-room3d .lab{display:none!important}.fiqpc-room3d .fiqpc-hit.sel{background:rgba(96,165,250,.26)!important;box-shadow:0 0 0 3px #60a5fa,0 0 24px 6px rgba(96,165,250,.75);border-radius:3px}.fiqpc-room3d .fiqpc-hit:hover:not(.sel){box-shadow:0 0 0 2px rgba(255,255,255,.7)}',  /* no number labels in the room picture: the chosen carcass lights up instead (15 Dec 2026, Jo) */
       '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
       '.fiqpc-lift{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-lift>span{font-weight:800;font-size:13px}.fiqpc-lift b{min-width:54px;text-align:center}',
-      '#screen-mark .quick-main-btn.fiqpc-qbtn{color:#0b4bd6;white-space:nowrap}.fiqpc-qn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900}',
+      '#screen-mark .quick-main-btn.fiqpc-qbtn{color:#0b4bd6;white-space:nowrap}.fiqpc-qn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900}.fiqpc-qn.ok{background:#15803d}.fiqpc-qn.over{background:#d97706}',
       '#fiqpcQuickList{position:absolute;z-index:2147481000;box-sizing:border-box;max-height:60vh;overflow:auto;background:#fff;border:1px solid #c9d3e3;border-radius:12px;box-shadow:0 14px 34px rgba(11,37,69,.22);padding:10px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#061a33}',
       '#fiqpcQuickList .fiqpc-ql-t{font-weight:800;font-size:14px;margin:0 2px 8px}#fiqpcQuickList .fiqpc-ql-h{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin:10px 2px 5px}#fiqpcQuickList .fiqpc-ql-empty{font-size:13px;color:#475569;line-height:1.4;padding:2px}',
       '#fiqpcQuickList .fiqpc-ql-i{display:flex;align-items:center;gap:8px;width:100%;border:1.5px solid #dbe5f8;background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 5px;cursor:pointer;text-align:left;font:inherit;color:#061a33}#fiqpcQuickList .fiqpc-ql-i:hover{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}',
@@ -1137,7 +1137,19 @@
       btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (pcBox) closeList(); else openList(btn); });
       var chosen = qm.querySelector('.chosen-parts'); if (chosen) qm.insertBefore(btn, chosen); else qm.appendChild(btn);
     }
-    var n = todoCount(curRows()), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : '');
+    // Count down (15 Dec 2026, Jo): with a name chosen the button shows that name and how many are still left on this
+    // drawing, going down with every dot placed; otherwise "Project Check" with the number of names still to draw.
+    var rows = curRows(), n = todoCount(rows), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : '');
+    try {
+      var s0 = st(), pj = s0 && jobById(s0.currentProject), cb = pj && cabs(pj).find(function (x) { return x.id === s0.currentCabinet; });
+      var sp = cb && s0.currentPart && (cb.parts || []).find(function (x) { return x.id === s0.currentPart; });
+      var chosen = String((sp && sp.name) || s0.lastChosenPartName || '').trim(), ck = chosen && classify(chosen);
+      var row = ck && rows && rows.find(function (r) { return r.k === ck; });
+      if (row) {
+        var f = row.found || 0, left = row.exp - f, nm = DRAW_NAME[row.k] || row.label;
+        label = esc(nm) + (left > 0 ? ' <span class="fiqpc-qn">' + left + ' left</span>' : left === 0 ? ' <span class="fiqpc-qn ok">✓</span>' : ' <span class="fiqpc-qn over">' + (-left) + ' too many</span>');
+      }
+    } catch (e) { }
     if (btn.getAttribute('data-l') !== label) { btn.innerHTML = label; btn.setAttribute('data-l', label); }
     if (!scr.classList.contains('active') && scr.offsetParent === null) closeList();
   }
