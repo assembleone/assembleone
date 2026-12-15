@@ -151,7 +151,9 @@
   // Cutting-list parts of the cabinets a unit is tied to (its own drawing; if none, every drawing in its room).
   function scopeCabs(p, unit) {
     if (unit.cabinetId) { var c = cabs(p).find(function (x) { return x.id === unit.cabinetId; }); return c ? [c] : []; }
-    return roomCabs(p, unit.roomId);
+    var rc = roomCabs(p, unit.roomId);
+    if (!rc.length && cabs(p).length === 1) return cabs(p);   // one drawing in the job: that is the one (15 Dec 2026)
+    return rc;
   }
   // Drawings of a room. If no drawing has been put in that room, the drawings with no room are used, so a drawing that was never given a room still counts.
   function roomCabs(p, roomId) {
@@ -175,14 +177,10 @@
   function expectedOf(unit) { var e = {}; unit.carcasses.forEach(function (c) { COMPS.forEach(function (k) { var n = Math.max(0, Math.floor(num(c.comps && c.comps[k.k]))); if (n) e[k.k] = (e[k.k] || 0) + n; }); }); return e; }
 
   // status: ok (green) | check (amber) | missing (red) | info (not checkable) | none (confirmed not needed)
-  function compare(p, units) {
-    // Group the units by the drawings they are checked against, so one drawing is counted once.
-    var rows = [], expAll = {}, cabSet = {};
-    units.forEach(function (u) { var e = expectedOf(u); Object.keys(e).forEach(function (k) { expAll[k] = (expAll[k] || 0) + e[k]; }); scopeCabs(p, u).forEach(function (c) { cabSet[c.id] = c; }); });
-    var cabList = Object.keys(cabSet).map(function (id) { return cabSet[id]; });
-    var f = foundCounts(cabList);
+  function rowsFrom(expAll, foundBy) {
+    var rows = [];
     COMPS.forEach(function (c) {
-      var exp = expAll[c.k] || 0, found = f.by[c.k] || 0;
+      var exp = expAll[c.k] || 0, found = foundBy[c.k] || 0;
       if (!exp && !(c.kind === 'panel' && found)) return;
       var row = { k: c.k, label: c.l, exp: exp, found: found, status: 'ok', note: '' };
       if (c.kind === 'panel') {
@@ -196,7 +194,30 @@
       }
       rows.push(row);
     });
-    return { rows: rows, cabs: cabList, other: f.other, found: f.by };
+    return rows;
+  }
+  // Furniture is checked only against its own drawing(s) (15 Dec 2026, Jo): two wardrobes in one room never mix.
+  // Furniture that shares the same drawing(s) is checked together, so one drawing is counted once.
+  function compare(p, units) {
+    var groups = {}, order = [], unitKey = {};
+    units.forEach(function (u) {
+      var cl = scopeCabs(p, u), key = cl.map(function (c) { return c.id; }).sort().join(',') || ('none:' + u.id);
+      if (!groups[key]) { groups[key] = { units: [], cabs: cl }; order.push(key); }
+      groups[key].units.push(u); unitKey[u.id] = key;
+    });
+    var expT = {}, foundT = {}, other = {}, cabSet = {}, unitRows = {}, pools = {};
+    order.forEach(function (key) {
+      var g = groups[key], e = {};
+      g.units.forEach(function (u) { var x = expectedOf(u); Object.keys(x).forEach(function (k) { e[k] = (e[k] || 0) + x[k]; }); });
+      var f = foundCounts(g.cabs); g.cabs.forEach(function (c) { cabSet[c.id] = c; });
+      var gr = rowsFrom(e, f.by); g.units.forEach(function (u) { unitRows[u.id] = gr; });
+      Object.keys(e).forEach(function (k) { expT[k] = (expT[k] || 0) + e[k]; });
+      Object.keys(f.by).forEach(function (k) { foundT[k] = (foundT[k] || 0) + f.by[k]; });
+      Object.keys(f.other).forEach(function (k) { other[k] = (other[k] || 0) + f.other[k]; });
+    });
+    var cabList = Object.keys(cabSet).map(function (id) { return cabSet[id]; });
+    return { rows: rowsFrom(expT, foundT), cabs: cabList, other: other, found: foundT, unitRows: unitRows,
+      pool: function (uid) { var k = unitKey[uid]; return pools[k] || (pools[k] = {}); } };
   }
   function compareExtras(p, roomId) {
     var d = peek(p), out = [], rc = roomCabs(p, roomId);
@@ -214,8 +235,8 @@
     return out;
   }
   // Per carcass: which of its components are covered. Found pieces are handed out carcass by carcass in order.
-  function carcassStatus(unit, rows) {
-    var left = {}, byK = {}; rows.forEach(function (r) { byK[r.k] = r; left[r.k] = Math.max(0, r.found || 0); if (r.status === 'ok') left[r.k] = Math.max(left[r.k], r.exp); });
+  function carcassStatus(unit, rows, shared) {
+    var left = shared && shared.left ? shared.left : {}, byK = {}, fresh = !(shared && shared.left); rows.forEach(function (r) { byK[r.k] = r; if (fresh) { left[r.k] = Math.max(0, r.found || 0); if (r.status === 'ok') left[r.k] = Math.max(left[r.k], r.exp); } }); if (shared) shared.left = left;
     return unit.carcasses.map(function (c) {
       var o = {};
       COMPS.forEach(function (k) {
@@ -518,7 +539,7 @@
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
       '.fiqpc-pill i{font-style:normal;color:' + C_BLUE + '}',
       '#screen-mark .quick-main .fiq-cp-btn{display:none!important}',
-      '.fiqpc-room3d .fiqpc-rsz{position:absolute;z-index:6;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);touch-action:none}.fiqpc-rsz-w{cursor:ew-resize}.fiqpc-rsz-h{cursor:ns-resize}.fiqpc-size{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-size input{width:64px;padding:3px 5px;font:inherit;border:1.5px solid #a5b4d3;border-radius:7px}',
+      '.fiqpc-ghost{position:absolute;z-index:7;pointer-events:none;border:3px solid #2563eb;background:rgba(37,99,235,.22);border-radius:3px;box-shadow:0 0 18px rgba(37,99,235,.6)}.fiqpc-ghost::after{content:attr(data-size);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b2545;color:#fff;font:800 13px/1.2 Inter,Segoe UI,Arial,sans-serif;padding:4px 9px;border-radius:999px;white-space:nowrap}.fiqpc-room3d .fiqpc-rsz{position:absolute;z-index:6;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);touch-action:none}.fiqpc-rsz-w{cursor:ew-resize}.fiqpc-rsz-h{cursor:ns-resize}.fiqpc-size{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-size input{width:64px;padding:3px 5px;font:inherit;border:1.5px solid #a5b4d3;border-radius:7px}',
       '.fiqpc-room3d .lab{display:none!important}.fiqpc-room3d .fiqpc-hit.sel{background:rgba(96,165,250,.26)!important;box-shadow:0 0 0 3px #60a5fa,0 0 24px 6px rgba(96,165,250,.75);border-radius:3px}.fiqpc-room3d .fiqpc-hit:hover:not(.sel){box-shadow:0 0 0 2px rgba(255,255,255,.7)}',  /* no number labels in the room picture: the chosen carcass lights up instead (15 Dec 2026, Jo) */
       '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
       '.fiqpc-lift{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-lift>span{font-weight:800;font-size:13px}.fiqpc-lift b{min-width:54px;text-align:center}',
@@ -761,7 +782,7 @@
     if (a === 'roomsave') {
       var inp2 = root.querySelector('#fiqpcNewRoom'), nm = inp2 ? inp2.value.trim() : ''; if (!nm) return;
       if (!Array.isArray(p.rooms)) p.rooms = []; var r = { id: nid('room'), name: nm }; p.rooms.push(r); ui.roomId = r.id; ui.unitId = null; ui.carId = null; ui.addingRoom = false;
-    } else if (a === 'addunit') { var nu = newUnit(p, ui.roomId, ui.cabinetId && (cabs(p).find(function (c) { return c.id === ui.cabinetId; }) || {}).roomId === ui.roomId ? ui.cabinetId : null); ui.unitId = nu.id; ui.carId = null; ui.pickShape = nu.id; }
+    } else if (a === 'addunit') { var nu = newUnit(p, ui.roomId, ui.cabinetId && cabs(p).some(function (c) { return c.id === ui.cabinetId; }) ? ui.cabinetId : null); ui.unitId = nu.id; ui.carId = null; ui.pickShape = nu.id; }
     else if (a === 'shape' && u) { var nc = newCarcass(u, null, t.getAttribute('data-s')); u.carcasses.push(nc); ui.unitId = u.id; ui.carId = nc.id; ui.pickShape = null; }
     else if (a === 'adddrawerparts' && car) { var ndr = Math.floor(num(car.comps.drawer)); ['drawerfront', 'drawerbottom', 'drawerback'].forEach(function (k) { car.comps[k] = Math.max(num(car.comps[k]), ndr); }); car.comps.drawertop = Math.max(1, num(car.comps.drawertop)); }
     else if (a === 'addslideparts' && car) { car.comps.tracktop = Math.max(1, num(car.comps.tracktop)); car.comps.trackbottom = Math.max(1, num(car.comps.trackbottom)); car.comps.softclose = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.softclose)); car.comps.topwheels = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.topwheels)); car.comps.bottomwheels = Math.max(Math.floor(num(car.comps.slidedoor)), num(car.comps.bottomwheels)); }
@@ -825,8 +846,8 @@
       cmp.rows.concat(ex).forEach(function (x) { if (counts[x.status] !== undefined) counts[x.status]++; });
       var scenes = '', thumbs = '', side = null, selTitle = '', num = 0;
       us.forEach(function (u) {
-        var cs = carcassStatus(u, cmp.rows);
-        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + (u.cabinetId ? '' : ' · checked against all drawings in this room') + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
+        var cs = carcassStatus(u, cmp.unitRows[u.id] || cmp.rows, cmp.pool(u.id));
+        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + ' · ' + (function () { var cl = scopeCabs(p, u); return cl.length ? 'drawing: ' + esc(cl.map(function (c) { return c.name || 'Drawing'; }).join(', ')) : 'no drawing yet'; })() + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
           num++; var w = worst(cs[i]), on = sel && sel.c === c.id;
           if (on) { side = carRows(u, c, cs[i]); selTitle = u.name + ' · Carcass ' + (i + 1); }
           thumbs += '<button type="button" class="fiqpc-th' + (on ? ' on' : '') + ' ' + w + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ shape: c.shape, comps: c.comps, stat: cs[i], px: 0.3 }) + '</button>';
@@ -915,6 +936,34 @@
     ui.unitId = uid; ui.carId = cid; p.updatedAt = Date.now(); queueSave(); renderPC();
   }
 
+
+  // Live preview (15 Dec 2026): while dragging, a blue outline shows exactly where the carcass will snap / what size it
+  // will be, so nothing jumps on release. cm -> screen uses the dragged carcass's own drawn size (the wall plane faces the camera).
+  function prepPreview(dg) {
+    try {
+      var boxes = {}; (dg.ro3.rects || []).forEach(function (r) { if (r && r.id && isFinite(r.X)) boxes[r.id] = { x: r.X, y: r.Y, W: r.W, H: r.H, r: r }; });
+      var m = boxes[dg.cid]; if (!m) return;
+      var bb = dg.box.getBoundingClientRect(); if (!bb.width) return;
+      dg.boxes = boxes; dg.m = m; dg.bb = bb;
+      dg.pxW = (m.r.w * bb.width) / m.W; dg.pxH = (m.r.h * bb.height) / m.H;   // pixels per cm across / up
+      dg.others = Object.keys(boxes).filter(function (k) { return k !== dg.cid; }).map(function (k) { return boxes[k]; });
+      if (dg.rsz) dg.others = dg.others.filter(function (o) { return !(dg.rsz === 'h' && overlapX(m, o) > 5 && Math.abs(o.y - (m.y + m.H)) < 1.5); });
+    } catch (x) { dg.m = null; }
+  }
+  function showPreview(dg, e) {
+    if (!dg.m || !dg.pxW || !dg.pxH) return false;
+    var a0 = dg.ro3.toCm((dg.sx - dg.bb.left) / dg.bb.width, (dg.sy - dg.bb.top) / dg.bb.height), a1 = dg.ro3.toCm((e.clientX - dg.bb.left) / dg.bb.width, (e.clientY - dg.bb.top) / dg.bb.height);
+    if (!a0 || !a1) return false;
+    var m = dg.m, nx = m.x, ny = m.y, nw = m.W, nh = m.H, best = null;
+    if (dg.rsz === 'w') { var right = m.x + m.W + (a1.x - a0.x); dg.others.forEach(function (o) { [o.x - GAP, o.x + o.W].forEach(function (v) { var dd = Math.abs(v - right); if (dd < SNAP && (!best || dd < best.d)) best = { d: dd, v: v }; }); }); if (best) right = best.v; nw = Math.max(10, Math.min(400, right - m.x)); }
+    else if (dg.rsz === 'h') { var top = m.y + m.H + (a1.y - a0.y); dg.others.forEach(function (o) { [o.y + o.H, o.y].forEach(function (v) { var dd = Math.abs(v - top); if (dd < SNAP && (!best || dd < best.d)) best = { d: dd, v: v }; }); }); if (best) top = best.v; nh = Math.max(10, Math.min(400, top - m.y)); }
+    else { var sp = snapBox({ x: m.x + (a1.x - a0.x), y: m.y + (a1.y - a0.y), W: m.W, H: m.H }, dg.others); nx = sp.x; ny = sp.y; }
+    if (!dg.ghost) { dg.ghost = document.createElement('div'); dg.ghost.className = 'fiqpc-ghost'; dg.box.appendChild(dg.ghost); if (dg.rsz) dg.hb.style.visibility = 'hidden'; else dg.hb.style.opacity = '0'; }
+    var left = m.r.x * dg.bb.width + (nx - m.x) * dg.pxW, bottom = (m.r.y + m.r.h) * dg.bb.height - (ny - m.y) * dg.pxH;
+    dg.ghost.style.left = left + 'px'; dg.ghost.style.top = (bottom - nh * dg.pxH) + 'px'; dg.ghost.style.width = (nw * dg.pxW) + 'px'; dg.ghost.style.height = (nh * dg.pxH) + 'px';
+    dg.ghost.setAttribute('data-size', Math.round(nw) + ' × ' + Math.round(nh) + ' cm');
+    return true;
+  }
   function resizeCarcass(uid, cid, which, dxCm, dyCm, ro3) {
     var p = curJob(); if (!p || !canWrite()) return;
     var u = data(p).units.find(function (x) { return x.id === uid; }); if (!u) return;
@@ -936,23 +985,25 @@
   }
   document.addEventListener('pointerdown', function (e) {
     var rz = e.target.closest && e.target.closest('.fiqpc-room3d .fiqpc-rsz');
-    if (rz && e.button <= 0 && canWrite()) { var rb = rz.closest('.fiqpc-room3d'), ru = rb.getAttribute('data-u'), rro = ui.roomObj && ui.roomObj[ru]; if (rro && rro.toCm) { drag = { hb: rz, box: rb, uid: ru, cid: rz.getAttribute('data-c'), ro3: rro, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, rsz: rz.getAttribute('data-rsz') }; e.preventDefault(); e.stopPropagation(); } return; }
+    if (rz && e.button <= 0 && canWrite()) { var rb = rz.closest('.fiqpc-room3d'), ru = rb.getAttribute('data-u'), rro = ui.roomObj && ui.roomObj[ru]; if (rro && rro.toCm) { drag = { hb: rz, box: rb, uid: ru, cid: rz.getAttribute('data-c'), ro3: rro, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, rsz: rz.getAttribute('data-rsz') }; prepPreview(drag); e.preventDefault(); e.stopPropagation(); } return; }
     var hb = e.target.closest && e.target.closest('.fiqpc-room3d .fiqpc-hit'); if (!hb || e.button > 0 || !canWrite()) return;
     var box = hb.closest('.fiqpc-room3d'), uid = box.getAttribute('data-u'), ro3 = ui.roomObj && ui.roomObj[uid];
     if (!ro3 || !ro3.toCm) return;
     drag = { hb: hb, box: box, uid: uid, cid: hb.getAttribute('data-c'), ro3: ro3, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
+    prepPreview(drag);
   }, true);
   document.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.pid) return;
     var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 7) return;
     if (!drag.moved) { drag.moved = true; drag.hb.classList.add('fiqpc-dragging'); try { drag.hb.setPointerCapture(drag.pid); } catch (x) { } }
-    drag.hb.style.transform = drag.rsz === 'w' ? 'translate(' + dx + 'px,0)' : drag.rsz === 'h' ? 'translate(0,' + dy + 'px)' : 'translate(' + dx + 'px,' + dy + 'px)'; e.preventDefault();
+    if (!showPreview(drag, e)) drag.hb.style.transform = drag.rsz === 'w' ? 'translate(' + dx + 'px,0)' : drag.rsz === 'h' ? 'translate(0,' + dy + 'px)' : 'translate(' + dx + 'px,' + dy + 'px)';
+    e.preventDefault();
   }, true);
   function endDrag(e, cancel) {
     if (!drag || (e && e.pointerId !== drag.pid)) return;
     var d0 = drag; drag = null; if (!d0.moved) return;
-    justDragged = Date.now(); d0.hb.style.transform = ''; d0.hb.classList.remove('fiqpc-dragging'); if (cancel) return;
+    justDragged = Date.now(); d0.hb.style.transform = ''; d0.hb.classList.remove('fiqpc-dragging'); if (d0.ghost) d0.ghost.remove(); d0.hb.style.opacity = ''; d0.hb.style.visibility = ''; if (cancel) return;
     var rr = d0.box.getBoundingClientRect(), a0 = d0.ro3.toCm((d0.sx - rr.left) / rr.width, (d0.sy - rr.top) / rr.height), a1 = d0.ro3.toCm((e.clientX - rr.left) / rr.width, (e.clientY - rr.top) / rr.height);
     if (!a0 || !a1) return;
     try { if (d0.rsz) resizeCarcass(d0.uid, d0.cid, d0.rsz, a1.x - a0.x, a1.y - a0.y, d0.ro3); else dropCarcass(d0.uid, d0.cid, a1.x - a0.x, a1.y - a0.y, d0.ro3); } catch (x) { console.error('Project Check drag', x); }
