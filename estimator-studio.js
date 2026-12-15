@@ -286,7 +286,11 @@
       } else if (np > 0 && d.source.emptied) d.source.emptied = false;
     }
     if (d.source && canWrite()) { try { var df = C.diffAgainstJob(d, job); if (df.stale) { C.applyUpdate(d, job, priceList(), true); } } catch (x) { console.error('Estimator: Studio sync', x); } }
-    var pcs = pcSheetsFor(job); if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Project Check hardware', x); }
+    // Designs taken out of the quote (customer does not want them) stay out, whatever Studio does (15 Dec 2026, Jo).
+    var off = d.offDesigns || {}, anyOff = Object.keys(off).length > 0;
+    if (anyOff) (d.sections || []).forEach(function (sec) { sec.lines = (sec.lines || []).filter(function (l) { return !(l.type === 'panel' && l.src && off[l.src.unitId]); }); });
+    // Panel Check's sheet count is for the whole job, so with a design out the sheets are worked out here instead.
+    var pcs = pcSheetsFor(job); if (anyOff) d.pcSheets = null; else if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Project Check hardware', x); }
   }
   // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
   // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
@@ -668,7 +672,8 @@
       var k = (l.src && l.src.unitId) || '_hand'; if (!groups[k]) { groups[k] = { id: k, lines: [], area: 0 }; order.push(k); }
       var a = (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1); groups[k].lines.push(l); groups[k].area += a; totA += a;
     }); });
-    if (order.length < 2) return '';
+    var offs = v.offDesigns || {}, offHtml = Object.keys(offs).length ? '<div style="margin-top:8px;font-weight:700">Taken out: ' + Object.keys(offs).map(function (k) { return esc(offs[k] || 'Design') + (ro ? '' : ' <a href="#" data-act="putdesign" data-k="' + esc(k) + '">Put back</a>'); }).join(' · ') + '</div>' : '';
+    if (order.length < 2) return offHtml ? '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd">' + offHtml + '</div>' : '';
     var free = 0, freeMiss = false; ((v && v.sections) || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type !== 'panel' && !l.design && (Number(l.qty) || 0) > 0) { if (l.unitCost === null || l.unitCost === undefined) freeMiss = true; else free += Number(l.unitCost) * Number(l.qty); } }); });
     totA = totA || 1;
     var designExtraTotal = 0; order.forEach(function (k) { designExtraTotal += Number((des[k] || {}).extra) || 0; });
@@ -685,14 +690,15 @@
       var labour = days * rate;
       var price = Math.round((mat * (1 + mk) + labour + extra + otherShared * share) * (1 + tax) * 100) / 100;
       var nm = k === '_hand' ? 'Added by hand' : (cabNames[k] || ('Design ' + (n + 1))), dis = ro || k === '_hand' ? ' disabled' : '';
-      return '<div class="fiqx-dz" style="padding:8px 0;border-top:1px solid #dbe5f8"><div class="fiqx-dzh" style="display:flex;justify-content:space-between;gap:8px;font-size:16px"><b>' + esc(nm) + '</b><b>' + money(price) + (miss ? ' *' : '') + '</b></div>' +
+      var rmBtn = ro || k === '_hand' ? '' : '<button type="button" class="fiqx-x" title="Take out of the quote" aria-label="Take ' + esc(nm) + ' out of the quote" data-act="rmdesign" data-k="' + esc(k) + '" data-name="' + esc(nm) + '" style="margin-left:6px">×</button>';
+      return '<div class="fiqx-dz" style="padding:8px 0;border-top:1px solid #dbe5f8"><div class="fiqx-dzh" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px"><b>' + esc(nm) + '</b><span><b>' + money(price) + (miss ? ' *' : '') + '</b>' + rmBtn + '</span></div>' +
         '<div style="margin-top:2px;font-weight:700">' + plural(nSheets, 'sheet') + (parts.length > 1 ? ' <span class="fiqx-sub">(' + esc(parts.join(' · ')) + ')</span>' : '') + '</div>' +
         '<div class="fiqx-dzr" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:4px;font-weight:700">' +
         '<label>Days <input class="fiqx-in num" inputmode="decimal" style="width:54px" data-dd="' + esc(k) + '" value="' + esc(dd.days === null || dd.days === undefined ? '' : amt(dd.days)) + '"' + dis + '></label>' +
         '<label>Transport ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" style="width:70px" data-dx="' + esc(k) + '" value="' + esc(dd.extra === null || dd.extra === undefined ? '' : amt(dd.extra)) + '"' + dis + '></label></div></div>';
     });
     return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 6px">PER DESIGN</h3>' + rows.join('') +
-      (designSheets > jobSheets ? '<div class="fiqx-sub" style="margin-top:6px">Built separately: ' + designSheets + ' sheets. Whole job: ' + jobSheets + '.</div>' : '') + '</div>';
+      (designSheets > jobSheets ? '<div class="fiqx-sub" style="margin-top:6px">Built separately: ' + designSheets + ' sheets. Whole job: ' + jobSheets + '.</div>' : '') + offHtml + '</div>';
   }
   function setDesign(e, k, field, val) {
     var inp = e.draft.inputs || (e.draft.inputs = {}), des = inp.designs || (inp.designs = {}), dd = des[k] || (des[k] = {});
@@ -853,6 +859,27 @@
         if (gone) gone.lines.filter(function (l) { return l.type !== 'panel'; }).forEach(function (l) { rest[0].lines.push(l); });
         e.draft.sections = rest;
       });
+      case 'rmdesign': {
+        var dk = b.getAttribute('data-k'), dn = b.getAttribute('data-name') || 'this design';
+        if (!window.confirm('Take ' + dn + ' out of this quote?\n\nThe drawing is not changed. You can put it back.')) return;
+        return mutate(function () {
+          var d = e.draft; d.offDesigns = d.offDesigns || {}; d.offDesigns[dk] = dn; d.source = d.source || {}; d.source.dropped = d.source.dropped || {};
+          (d.sections || []).forEach(function (sec) { sec.lines = (sec.lines || []).filter(function (l) { var out = l.type === 'panel' && l.src && l.src.unitId === dk; if (out) d.source.dropped[l.src.srcId] = l.src.fp; return !out; }); });
+          var inp = d.inputs || {}; if (inp.designs) delete inp.designs[dk];
+          if (inp.otherCosts) inp.otherCosts = inp.otherCosts.filter(function (o) { return !(o && o.design === dk); });
+          inp.labourDays = Object.keys(inp.designs || {}).reduce(function (t, x) { return t + (Number((inp.designs[x] || {}).days) || 0); }, 0);
+          d.pcSheets = null; C.syncDerived(d, priceList(), packFn());
+        });
+      }
+      case 'putdesign': {
+        var pk = b.getAttribute('data-k');
+        return mutate(function () {
+          var d = e.draft, job = jobById(e.projectId); if (d.offDesigns) delete d.offDesigns[pk];
+          if (d.source && d.source.dropped && job) C.studioPanels(job).forEach(function (sp) { if (sp.unitId === pk) delete d.source.dropped[sp.srcId]; });
+          if (!Object.keys(d.offDesigns || {}).length) delete d.offDesigns;
+          refreshFromPC(e); C.syncDerived(d, priceList(), packFn());
+        });
+      }
       case 'addother': return mutate(function () { e.draft.inputs.otherCosts.push({ label: '', amount: null }); });
       case 'rmother': return mutate(function () { e.draft.inputs.otherCosts.splice(Number(b.getAttribute('data-k')), 1); });
       case 'mk': if (!canWrite()) return; e.draft.inputs.markupPct = Math.max(0, (Number(e.draft.inputs.markupPct) || 0) + Number(b.getAttribute('data-d'))); refreshSummary(e); return persist();
