@@ -89,6 +89,8 @@
     [/top\s*track|upper\s*track|head\s*track/i, 'tracktop'],
     [/bottom\s*track|floor\s*track|lower\s*track/i, 'trackbottom'],
     [/soft\s*-?\s*clos/i, 'softclose'],
+    [/splash\s*-?\s*back/i, null],        // a splashback is not a carcass back (15 Dec 2026)
+    [/\bbase\s+side\b/i, 'side'],          // "Base side" is a side, not a bottom (15 Dec 2026)
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
     [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
     [/drawer.*top|top.*drawer/i, 'drawertop'],
@@ -515,6 +517,13 @@
       '.fiqpc-sum{display:flex;gap:8px;flex-wrap:wrap}',
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
       '.fiqpc-pill i{font-style:normal;color:' + C_BLUE + '}',
+      '#screen-mark .quick-main .fiq-cp-btn{display:none!important}',
+      '#screen-mark .quick-main-btn.fiqpc-qbtn{color:#0b4bd6;white-space:nowrap}.fiqpc-qn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900}',
+      '#fiqpcQuickList{position:absolute;z-index:2147481000;box-sizing:border-box;max-height:60vh;overflow:auto;background:#fff;border:1px solid #c9d3e3;border-radius:12px;box-shadow:0 14px 34px rgba(11,37,69,.22);padding:10px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#061a33}',
+      '#fiqpcQuickList .fiqpc-ql-t{font-weight:800;font-size:14px;margin:0 2px 8px}#fiqpcQuickList .fiqpc-ql-h{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin:10px 2px 5px}#fiqpcQuickList .fiqpc-ql-empty{font-size:13px;color:#475569;line-height:1.4;padding:2px}',
+      '#fiqpcQuickList .fiqpc-ql-i{display:flex;align-items:center;gap:8px;width:100%;border:1.5px solid #dbe5f8;background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 5px;cursor:pointer;text-align:left;font:inherit;color:#061a33}#fiqpcQuickList .fiqpc-ql-i:hover{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}',
+      '#fiqpcQuickList .fiqpc-ql-i b{flex:1;font-size:14px}#fiqpcQuickList .fiqpc-ql-i .n{font-weight:900;font-size:13px}#fiqpcQuickList .fiqpc-ql-i .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:900;background:#64748b}',
+      '#fiqpcQuickList .missing .ic{background:#b91c1c}#fiqpcQuickList .missing .n{color:#b91c1c}#fiqpcQuickList .check .ic{background:#d97706}#fiqpcQuickList .check .n{color:#b45309}#fiqpcQuickList .ok{opacity:.6}#fiqpcQuickList .ok .ic{background:#15803d}#fiqpcQuickList .ok .n{color:#15803d}',
       /* Panel Check card */
       '.fiqpc-card.dark{background:#0b1b33;border-color:#1d3a66;color:#eaf1ff}.fiqpc-card.dark .sub{color:#9db4d8}',
       '.fiqpc-card.dark h3{color:#fff}',
@@ -836,7 +845,66 @@
     ensureStyle(); var b = document.createElement('button'); b.type = 'button'; b.id = 'projectCheckBtn'; b.className = del.className.replace(/\b(danger|delete|red)\b/g, '').trim(); b.title = 'Project Check: remember everything the job needs';
     b.innerHTML = projectCheckIcon() + 'PROJECT CHECK'; del.after(b);
   }
-  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } }
+
+  // ---------- Project Check click list in Drawing (15 Dec 2026, Jo) ----------
+  // Takes the place of "+ Custom Part" on the quick row (that button is only hidden, its code is untouched; typed names
+  // still go in Chosen Parts). The button shows how many Project Check panels are still to draw for the open drawing.
+  // Pressing it opens a small list: still-missing first, done ones greyed below. Tapping a name runs Studio's own
+  // setPartName, exactly like Side / Top / Bottom / Back: the selected panel is renamed, or the next dot gets the name.
+  var DRAW_NAME = { side: 'Side', topbottom: 'Top / Bottom', back: 'Back', shelf: 'Shelf', divider: 'Divider', endpanel: 'End side panel',
+    plinthset: 'Plinth', drawerfront: 'Drawer front', drawertop: 'Drawer top panel', drawerbottom: 'Drawer bottom', drawerback: 'Drawer back',
+    drawerplinth: 'Drawer plinth', door: 'Door', slidedoor: 'Sliding door', infill: 'Infill', cover: 'Cover panel', filler: 'Filler panel' };
+  function namesRows(p, cabId) {
+    var c = cabs(p).find(function (x) { return x.id === cabId; }); if (!c) return null;
+    var d = peek(p); if (!d) return null;
+    var us = d.units.filter(function (u) { return scopeCabs(p, u).some(function (x) { return x.id === cabId; }); });
+    if (!us.length) return null;
+    var rows = compare(p, us).rows.filter(function (r) { return COMP[r.k] && COMP[r.k].kind === 'panel' && r.exp > 0; });
+    try { rows = rows.concat(compareExtras(p, us[0].roomId || null).filter(function (r) { return r.exp > 0; })); } catch (e) { }
+    return rows.filter(function (r) { return DRAW_NAME[r.k]; });
+  }
+  function todoCount(rows) { return (rows || []).filter(function (r) { return r.status !== 'ok'; }).length; }
+  function curRows() { var s = st(), p = s && jobById(s.currentProject); return p && s.currentCabinet ? namesRows(p, s.currentCabinet) : null; }
+  var pcBox = null;
+  function closeList() { if (pcBox) { pcBox.remove(); pcBox = null; } var b = document.getElementById('fiqpcQuickBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+  function listHtml(rows) {
+    if (!rows) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">No Project Check furniture is tied to this drawing or its room yet. Add it in Project Check (next to Delete drawing), then the list shows here.</div>';
+    if (!rows.length) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">Project Check has no panels for this drawing yet.</div>';
+    var todo = rows.filter(function (r) { return r.status !== 'ok'; }), done = rows.filter(function (r) { return r.status === 'ok'; });
+    function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
+    return '<div class="fiqpc-ql-t">' + (todo.length ? 'Still to draw: tap one, then place the dot' : 'Everything is drawn ✓') + '</div>' + todo.map(li).join('') +
+      (done.length ? '<div class="fiqpc-ql-h">Done</div>' + done.map(li).join('') : '');
+  }
+  function openList(btn) {
+    closeList(); var rows = curRows();
+    pcBox = document.createElement('div'); pcBox.id = 'fiqpcQuickList'; pcBox.innerHTML = listHtml(rows);
+    document.body.appendChild(pcBox);
+    var r = btn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 24), left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+    pcBox.style.width = w + 'px'; pcBox.style.left = (left + window.scrollX) + 'px'; pcBox.style.top = (r.bottom + 6 + window.scrollY) + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    pcBox.addEventListener('click', function (e) {
+      var it = e.target.closest && e.target.closest('[data-pcname]'); if (!it) return;
+      if (!canWrite()) return;
+      try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Project Check list', x); }
+      closeList();
+    });
+  }
+  document.addEventListener('mousedown', function (e) { if (pcBox && !pcBox.contains(e.target) && !(e.target.closest && e.target.closest('#fiqpcQuickBtn'))) closeList(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeList(); });
+  function injectQuickBtn() {
+    var scr = document.getElementById('screen-mark'), qm = scr && scr.querySelector('.panel-form .quick-main'); if (!qm) return;
+    var btn = document.getElementById('fiqpcQuickBtn');
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fiqpcQuickBtn'; btn.className = 'quick-main-btn fiqpc-qbtn';
+      btn.setAttribute('aria-expanded', 'false'); btn.title = 'Project Check list: tap a name for the next panel';
+      btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (pcBox) closeList(); else openList(btn); });
+      var chosen = qm.querySelector('.chosen-parts'); if (chosen) qm.insertBefore(btn, chosen); else qm.appendChild(btn);
+    }
+    var n = todoCount(curRows()), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : '');
+    if (btn.getAttribute('data-l') !== label) { btn.innerHTML = label; btn.setAttribute('data-l', label); }
+    if (!scr.classList.contains('active') && scr.offsetParent === null) closeList();
+  }
+  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } try { injectQuickBtn(); } catch (e) { console.error('Project Check list', e); } }
   document.addEventListener('click', function (e) {
     var sl = e.target.closest && e.target.closest('[data-pc-sel]');
     if (sl) { var rk = sl.getAttribute('data-pc-r'), cid = sl.getAttribute('data-pc-sel'); if (!cid || (selCar[rk] && selCar[rk].c === cid)) delete selCar[rk]; else selCar[rk] = { u: sl.getAttribute('data-pc-u'), c: cid }; lastSig = ''; refreshAll(); return; }
