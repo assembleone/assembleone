@@ -7141,6 +7141,8 @@ main{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 </style>
 
 <style id="fiq-auth-gate-style">
+/* iPhone: the strip by the clock takes the page colour, so keep it navy while the sign-in / "Checking your account" screen shows (15 Dec 2026) */
+html:has(body.fiq-locked),body.fiq-locked{background:#061a33!important}
 body.fiq-locked > *:not(#fiqAuthGate):not(script):not(style){display:none!important}
 .fiq-auth-gate{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#061a33,#173657);display:flex;align-items:center;justify-content:center;padding:20px}
 .fiq-auth-card{width:min(420px,100%);background:#fff;border-radius:20px;padding:32px 28px;box-shadow:0 30px 70px rgba(0,0,0,.35)}
