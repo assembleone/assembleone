@@ -1034,10 +1034,11 @@
       if (!first) { var nm = DRAW_NAME[k]; if (nm && typeof window.setPartName === 'function') window.setPartName(nm); }
       saveNow(); var ra = (0, eval)('renderAll'); if (typeof ra === 'function') ra(); (0, eval)('show')('mark');
     } catch (e) { console.error('Project Check: open drawing', e); return; }
-    lightUp(k);
+    lightUp(null);   // one highlight only: Studio's own selected panel (15 Dec 2026, Jo)
     setTimeout(function () { var stg = document.getElementById('drawingStage'); if (stg) stg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
     var label = (COMP[k] || EXTRA[k] || {}).l || 'panels', rest = total - (best ? best.n : 0);
-    try { (0, eval)('toast')(best ? (best.n + ' ' + label.toLowerCase() + ' lit up in ' + (cab.name || 'this drawing') + (rest > 0 ? ', ' + rest + ' more in another drawing' : '')) : (label + ': none drawn yet. The name is ready, place the dots.')); } catch (e) { }
+    var codes = best ? (cab.parts || []).filter(function (pt) { return classify(pt.name) === k; }).map(function (pt) { return String(pt.code || '').replace('P-', ''); }) : [];
+    try { (0, eval)('toast')(best ? (label + ' here: ' + codes.join(', ') + (codes.length > 1 ? ' (tap a dot to go to the next one)' : '') + (rest > 0 ? '. ' + rest + ' more in another drawing' : '')) : (label + ': none drawn yet. The name is ready, place the dots.')); } catch (e) { }
   }
   document.addEventListener('click', function (e) {
     var row = e.target.closest && e.target.closest('[data-fiqpc-card] [data-pc-go]'); if (!row) return;
@@ -1085,9 +1086,8 @@
     btn.setAttribute('aria-expanded', 'true');
     pcBox.addEventListener('click', function (e) {
       var it = e.target.closest && e.target.closest('[data-pcname]'); if (!it) return;
-      if (!canWrite()) { lightUp(it.getAttribute('data-k')); closeList(); return; }
+      if (!canWrite()) { closeList(); return; }
       try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Project Check list', x); }
-      lightUp(it.getAttribute('data-k'));
       closeList();
     });
   }
