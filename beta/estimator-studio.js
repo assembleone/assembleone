@@ -945,20 +945,23 @@
 
   // ---------- Material Price List ----------
   function openPriceList() {
-    var o = overlay('fiqxPL'); o.style.zIndex = 99996; renderPriceList();
+    plNew = []; var o = overlay('fiqxPL'); o.style.zIndex = 99996; renderPriceList();
     loadAdmins(true).then(function () { if (document.getElementById('fiqxPL')) renderPriceList(); });
   }
   function browserPricesRaw() { try { return localStorage.getItem('fiq_supplier_prices_v1'); } catch (e) { return null; } }
   function fixUrl(v) { v = String(v || '').trim(); if (!v) return ''; if (/^https?:\/\/\S+$/i.test(v)) return v; if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)) return 'https://' + v; return ''; }
   var plMoreOpen = false;
+  // Items added since the price list was opened stay at the top (newest first) so they are easy to fill in (15 Dec 2026, Jo).
+  var plNew = [];
   document.addEventListener('toggle', function (ev) { var t = ev.target; if (t && t.id === 'fiqxPLmore') plMoreOpen = t.open; }, true);
   function renderPriceList() {
     var o = document.getElementById('fiqxPL'); if (!o) return;
     var pl = priceList(), edit = canEditPrices(), dis = edit ? '' : ' disabled'; pageCur = C.currencyCode(pl.currency);
     var raw = browserPricesRaw(), pending = raw ? C.importBrowserPrices(raw, pl.items, who()).items.length : 0;
-    var rows = pl.items.slice().sort(function (a, b) { return (a.archived - b.archived) || String(a.category).localeCompare(b.category) || String(a.name).localeCompare(b.name); }).map(function (i) {
+    var newRank = function (i) { var k = plNew.indexOf(i.id); return k < 0 ? -1 : k; };
+    var rows = pl.items.slice().sort(function (a, b) { return (newRank(b) - newRank(a)) || (a.archived - b.archived) || String(a.category).localeCompare(b.category) || String(a.name).localeCompare(b.name); }).map(function (i) {
       var b = function (f) { return ' data-pl="' + esc(i.id) + '|' + f + '"'; };
-      return '<tr' + (i.archived ? ' style="opacity:.5"' : '') + '><td><select class="fiqx-in"' + b('category') + dis + '>' + C.CATEGORIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === i.category ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></td>' +
+      return '<tr' + (i.archived ? ' style="opacity:.5"' : plNew.indexOf(i.id) >= 0 ? ' style="background:#eef4ff"' : '') + '><td><select class="fiqx-in"' + b('category') + dis + '>' + C.CATEGORIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === i.category ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></td>' +
         '<td><input class="fiqx-in wide" value="' + esc(i.name) + '"' + b('name') + dis + '>' + (i.category === 'sheet' ? '<div class="fiqx-sheetrow" style="margin-top:6px;white-space:nowrap">Sheet: <input class="fiqx-in num" style="width:62px" title="Thickness mm" aria-label="Sheet thickness mm" value="' + esc(amt(i.sheet && i.sheet.thickness)) + '"' + b('sheet.thickness') + dis + '> mm &nbsp;<input class="fiqx-in num" style="width:72px" title="Sheet length mm" aria-label="Sheet length mm" value="' + esc(amt(i.sheet && i.sheet.w)) + '"' + b('sheet.w') + dis + '> \u00d7 <input class="fiqx-in num" style="width:72px" title="Sheet width mm" aria-label="Sheet width mm" value="' + esc(amt(i.sheet && i.sheet.h)) + '"' + b('sheet.h') + dis + '></div>' : '') + '</td>' +
         '<td><select class="fiqx-in"' + b('unit') + dis + '>' + C.UNITS.map(function (u) { return '<option' + (u === i.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></td>' +
         '<td><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.cost)) + '"' + b('cost') + dis + '></td>' +
@@ -970,7 +973,7 @@
       (edit ? '' : '<span class="fiqx-chip fiqx-muted">View only: the company owner or an administrator can edit</span>') + '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(sym()) + '</span><select class="fiqx-in" data-plcur="1" aria-label="Price list currency"' + dis + '>' + C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === pageCur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' + '<button class="fiqx-btn" data-plact="sheets">Custom sheets…</button><button class="fiqx-btn" data-plact="close">Close</button></div>' +
       '<div class="fiqx-body single"><div>' +
       (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' in your Shopping List. <button class="fiqx-btn" data-plact="import">Copy them in</button></div>' : '') +
-      '<div class="fiqx-card"><table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th>' + '<th>Supplier</th><th>Link to order</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="' + 7 + '" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
+      '<div class="fiqx-card">' + (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-bottom:8px">+ Add item</button>' : '') + '<table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th>' + '<th>Supplier</th><th>Link to order</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="' + 7 + '" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
       (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-top:8px">+ Add item</button>' : '') + '</div>' +
       '<details class="fiqx-more" id="fiqxPLmore"' + (plMoreOpen ? ' open' : '') + '><summary>Settings: new-estimate markup and tax, who can edit</summary>' +
       (isOwner() && fsFns() ? '<div class="fiqx-card"><h3>Who can edit prices</h3><p class="fiqx-sub">Tick who else can change prices.</p>' +
@@ -1011,7 +1014,13 @@
     if (act === 'close') { var o = document.getElementById('fiqxPL'); if (o) o.remove(); if (view) render(); return; }
     if (act === 'sheets') return openSheetManager();
     if (!canEditPrices()) return;
-    if (act === 'add') { writePriceList(function (pl) { pl.items.push(C.makeItem({ category: 'hardware', name: 'New item', unit: 'each' }, who())); }); return renderPriceList(); }
+    if (act === 'add') {
+      var made = null; writePriceList(function (pl) { made = C.makeItem({ category: 'hardware', name: 'New item', unit: 'each' }, who()); pl.items.push(made); });
+      if (made && made.id) plNew.push(made.id); renderPriceList();
+      var nm = made && document.querySelector('#fiqxPL [data-pl="' + made.id + '|name"]');
+      if (nm) { try { nm.scrollIntoView({ block: 'center' }); } catch (x) { } nm.focus(); try { nm.select(); } catch (x) { } }
+      return;
+    }
     if (act === 'delete') {
       var did = b.getAttribute('data-id'), dit = priceList().items.find(function (i) { return i.id === did; });
       if (!dit || !confirm('Delete "' + (dit.name || 'this item') + '" from your price list?\n\nSaved estimates are not changed. This cannot be undone.')) return;
