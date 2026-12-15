@@ -416,7 +416,6 @@
     var nameCell = l.type === 'custom'
       ? '<input class="fiqx-in" value="' + esc(l.name) + '" placeholder="Item name"' + b('name') + dis + '> <select class="fiqx-in" data-s="' + esc(sec.id) + '|' + esc(l.id) + '|unit"' + dis + '>' + C.UNITS.map(function (u) { return '<option' + (u === l.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select>'
       : '<select class="fiqx-in" data-s="' + esc(sec.id) + '|' + esc(l.id) + '|itemId"' + dis + '>' + itemOptions(l.itemId, l.type === 'sheets' ? function (i) { return i.category === 'sheet'; } : function (i) { return i.category !== 'sheet'; }) + '</select>';
-    var dl = designList(currentEst() && currentEst().draft); if (dl.length > 1) nameCell += '<div style="margin-top:4px"><select class="fiqx-in' + (l.design ? '' : ' fiqx-need') + '" data-s="' + esc(sec.id) + '|' + esc(l.id) + '|design"' + dis + '><option value="">Which design?…</option>' + dl.map(function (d) { return '<option value="' + esc(d.id) + '"' + (l.design === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select></div>';
     return '<tr><td>' + { sheets: 'Sheets', item: 'Price list item', custom: 'Custom item' }[l.type] + '</td><td colspan="2">' + nameCell + '</td>' +
       '<td><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(l.qty)) + '"' + b('qty') + dis + '> <span class="fiqx-sub">' + esc(l.unit || '') + '</span></td>' +
       '<td>' + cost + '</td><td>' + total + '</td><td>' + x + '</td></tr>';
@@ -535,7 +534,7 @@
   function pcLinesHtml(v) {
     var rows = []; (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'custom' && l.pcKey) rows.push(l); }); });
     if (!rows.length) return '';
-    return '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">From Project Check</div><div class="fiqx-sub">Counted in Project Check. Change the count there. Type a price in the table below, or add the item to your price list.</div>' +
+    return '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">From Project Check</div><div class="fiqx-sub">Counted in Project Check. Add it to your <a href=\"#\" data-act=\"pricelist\">Price list</a> to give it a price.</div>' +
       rows.map(function (l) { return '<div class="fiqx-ai-row"><div class="fiqx-ai-name">' + esc(l.name) + '<span class="fiqx-sub">' + (l.unitCost !== null && l.unitCost !== undefined ? money(l.unitCost) + ' / ' + esc(l.unit || 'each') : '<span class="fiqx-ovr">no price</span>') + '</span></div><div class="fiqx-ai-step"><span class="fiqx-ai-n on">' + (Number(l.qty) || 0) + '</span></div></div>'; }).join('') + '</div>';
   }
   function quickItemsHtml(v, ro) {
@@ -560,13 +559,15 @@
   }
   function extrasCardHtml(p, e, v, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', extra = [], first = (v.sections || [])[0];
-    (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type !== 'panel') extra.push(lineRow(s, l, ro)); }); });
+    // Price-list items are counted with the + / − buttons and Project Check items show above them, so the table only
+    // lists lines typed by hand before (so they can still be seen and removed). New things go in the price list.
+    (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type !== 'panel' && l.type !== 'item' && !(l.type === 'custom' && l.pcKey)) extra.push(lineRow(s, l, ro)); }); });
     var secAttr = first ? ' data-sec="' + esc(first.id) + '"' : '';
     var dm = designList(v).length > 1, looseOc = (i.otherCosts || []).some(function (o) { return o && !o.design; });
     var r = ro ? (v.results || C.compute(v)) : C.compute(v);
     return '<div class="fiqx-card fiqx-extras"><h3 class="fiqx-h">ADDITIONAL COSTS</h3>' + quickItemsHtml(v, ro) +
       (extra.length ? '<div style="overflow-x:auto"><table class="fiqx-t"><thead><tr><th>Type</th><th colspan="2">Item</th><th>Qty</th><th>Unit cost</th><th>Total</th><th></th></tr></thead><tbody>' + extra.join('') + '</tbody></table></div>' : '') +
-      (ro ? '' : '<div class="fiqx-row" style="margin:6px 0 12px"><button class="fiqx-btn fiqx-lg" data-act="add" data-type="item"' + secAttr + '>+ Price list item</button><button class="fiqx-btn fiqx-lg" data-act="add" data-type="custom"' + secAttr + '>+ Custom item</button><button class="fiqx-btn" data-act="add" data-type="sheets"' + secAttr + '>+ Extra sheets</button></div>') +
+      (ro ? '' : '<div class="fiqx-sub" style="margin:6px 0 12px">Need something that is not here? Add it to your <a href="#" data-act="pricelist">Price list</a> and it appears with a + button.</div>') +
       (dm ? '<div class="fiqx-row" style="margin-top:8px">Day rate ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.dayRate)) + '" data-ib="dayRate"' + dis + '> per day <span class="fiqx-sub">(days go in each design)</span></div>' :
       '<div class="fiqx-sub" style="margin-top:8px">Labour</div><div class="fiqx-row"><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.labourDays)) + '" data-ib="labourDays"' + dis + '> days × ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.dayRate)) + '" data-ib="dayRate"' + dis + '> per day <strong id="fiqxLabourTotal">' + money(r.labourCharged) + '</strong></div>') +
       (dm && !looseOc ? '' : '<div class="fiqx-sub" style="margin-top:12px">Transport and other costs</div><table class="fiqx-t"><tbody>' + (i.otherCosts || []).map(function (o, k) {
@@ -662,7 +663,7 @@
     var cfgs = {}; Object.keys(d.sheets || {}).forEach(function (id) { if (d.sheets[id] && d.sheets[id].cfg) cfgs[id] = d.sheets[id].cfg; });
     var groups = {}, order = [], itemCost = 0, totA = 0, hw = {};
     ((v && v.sections) || []).forEach(function (s) { (s.lines || []).forEach(function (l) {
-      if (l.type !== 'panel') { var q = Math.max(0, Number(l.qty) || 0), c = l.unitCost !== null && l.unitCost !== undefined ? Number(l.unitCost) * q : 0, nop = !(l.unitCost !== null && l.unitCost !== undefined) && q > 0; if (l.design) { var h = hw[l.design] || (hw[l.design] = { cost: 0, miss: false }); h.cost += c; if (nop) h.miss = true; } else itemCost += c; return; }
+      if (l.type !== 'panel') { var q = Math.max(0, Number(l.qty) || 0), c = l.unitCost !== null && l.unitCost !== undefined ? Number(l.unitCost) * q : 0, nop = !(l.unitCost !== null && l.unitCost !== undefined) && q > 0; if (false) { var h = hw[l.design] || (hw[l.design] = { cost: 0, miss: false }); h.cost += c; if (nop) h.miss = true; } else itemCost += c; return; }
       var k = (l.src && l.src.unitId) || '_hand'; if (!groups[k]) { groups[k] = { id: k, lines: [], area: 0 }; order.push(k); }
       var a = (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1); groups[k].lines.push(l); groups[k].area += a; totA += a;
     }); });
@@ -684,13 +685,12 @@
       var price = Math.round((mat * (1 + mk) + labour + extra + otherShared * share) * (1 + tax) * 100) / 100;
       var nm = k === '_hand' ? 'Added by hand' : (cabNames[k] || ('Design ' + (n + 1))), dis = ro || k === '_hand' ? ' disabled' : '';
       return '<div class="fiqx-dz" style="padding:8px 0;border-top:1px solid #dbe5f8"><div class="fiqx-dzh" style="display:flex;justify-content:space-between;gap:8px;font-size:16px"><b>' + esc(nm) + '</b><b>' + money(price) + (miss ? ' *' : '') + '</b></div>' +
-        '<div style="margin-top:2px;font-weight:700">' + plural(nSheets, 'sheet') + (parts.length > 1 ? ' <span class="fiqx-sub">(' + esc(parts.join(' · ')) + ')</span>' : '') + (h0.cost || h0.miss ? ' · Hardware ' + money(Math.round(h0.cost * 100) / 100) + (h0.miss ? ' *' : '') : '') + '</div>' +
+        '<div style="margin-top:2px;font-weight:700">' + plural(nSheets, 'sheet') + (parts.length > 1 ? ' <span class="fiqx-sub">(' + esc(parts.join(' · ')) + ')</span>' : '') + '</div>' +
         '<div class="fiqx-dzr" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:4px;font-weight:700">' +
         '<label>Days <input class="fiqx-in num" inputmode="decimal" style="width:54px" data-dd="' + esc(k) + '" value="' + esc(dd.days === null || dd.days === undefined ? '' : amt(dd.days)) + '"' + dis + '></label>' +
         '<label>Transport ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" style="width:70px" data-dx="' + esc(k) + '" value="' + esc(dd.extra === null || dd.extra === undefined ? '' : amt(dd.extra)) + '"' + dis + '></label></div></div>';
     });
     return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 6px">PER DESIGN</h3>' + rows.join('') +
-      (free || freeMiss ? '<div class="fiqx-sub" style="margin-top:6px">Items with no design picked are shared out.</div>' : '') +
       (designSheets > jobSheets ? '<div class="fiqx-sub" style="margin-top:6px">Built separately: ' + designSheets + ' sheets. Whole job: ' + jobSheets + '.</div>' : '') + '</div>';
   }
   function setDesign(e, k, field, val) {
