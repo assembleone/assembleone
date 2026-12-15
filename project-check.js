@@ -164,7 +164,8 @@
   function foundCounts(cabList) {
     var out = {}, other = {};
     cabList.forEach(function (c) { (c.parts || []).forEach(function (pt) {
-      var q = Math.max(0, num(pt.qty, 1)); if (!(String(pt.name || '').trim() || pt.length || pt.width)) return;
+      // count a panel exactly like Studio does (fiqGroupQty): an empty quantity is 1, and each copy placed counts (15 Dec 2026)
+      var q = Math.max(1, Number(pt.qty) || 1, 1 + ((pt.copies) || []).length); if (!(String(pt.name || '').trim() || pt.length || pt.width)) return;
       var k = classify(pt.name); if (k) out[k] = (out[k] || 0) + q; else other[String(pt.name || 'Unnamed').trim()] = (other[String(pt.name || 'Unnamed').trim()] || 0) + q;
     }); });
     return { by: out, other: other };
