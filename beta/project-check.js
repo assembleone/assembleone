@@ -540,6 +540,7 @@
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
       '.fiqpc-pill i{font-style:normal;color:' + C_BLUE + '}',
       '#screen-mark .quick-main .fiq-cp-btn{display:none!important}',
+      '#drawingCanvas .pin.fiqpc-lit{opacity:1!important;width:44px!important;height:44px!important;min-width:44px!important;background:#22c55e!important;border:4px solid #fff!important;z-index:9!important;box-shadow:0 0 0 7px rgba(34,197,94,.35),0 0 22px 8px rgba(34,197,94,.65),0 4px 13px rgba(0,0,0,.28)!important;animation:fiqpcLit 1.1s ease-in-out infinite}@keyframes fiqpcLit{0%,100%{box-shadow:0 0 0 6px rgba(34,197,94,.35),0 0 16px 6px rgba(34,197,94,.55),0 4px 13px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 12px rgba(34,197,94,.18),0 0 30px 12px rgba(34,197,94,.75),0 4px 13px rgba(0,0,0,.28)}}',
       '.fiqpc-ghost{position:absolute;z-index:7;pointer-events:none;border:3px solid #2563eb;background:rgba(37,99,235,.22);border-radius:3px;box-shadow:0 0 18px rgba(37,99,235,.6)}.fiqpc-ghost::after{content:attr(data-size);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b2545;color:#fff;font:800 13px/1.2 Inter,Segoe UI,Arial,sans-serif;padding:4px 9px;border-radius:999px;white-space:nowrap}.fiqpc-room3d .fiqpc-rsz{position:absolute;z-index:6;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);touch-action:none}.fiqpc-rsz-w{cursor:ew-resize}.fiqpc-rsz-h{cursor:ns-resize}.fiqpc-size{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-size input{width:64px;padding:3px 5px;font:inherit;border:1.5px solid #a5b4d3;border-radius:7px}',
       '.fiqpc-room3d .lab{display:none!important}.fiqpc-room3d .fiqpc-hit.sel{background:rgba(96,165,250,.26)!important;box-shadow:0 0 0 3px #60a5fa,0 0 24px 6px rgba(96,165,250,.75);border-radius:3px}.fiqpc-room3d .fiqpc-hit:hover:not(.sel){box-shadow:0 0 0 2px rgba(255,255,255,.7)}',  /* no number labels in the room picture: the chosen carcass lights up instead (15 Dec 2026, Jo) */
       '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
@@ -1038,7 +1039,7 @@
     if (!rows) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">No Project Check furniture is tied to this drawing or its room yet. Add it in Project Check (next to Delete drawing), then the list shows here.</div>';
     if (!rows.length) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">Project Check has no panels for this drawing yet.</div>';
     var todo = rows.filter(function (r) { return r.status !== 'ok'; }), done = rows.filter(function (r) { return r.status === 'ok'; });
-    function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
+    function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '" data-k="' + esc(r.k) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
     return '<div class="fiqpc-ql-t">' + (todo.length ? 'Still to draw: tap one, then place the dot' : 'Everything is drawn ✓') + '</div>' + todo.map(li).join('') +
       (done.length ? '<div class="fiqpc-ql-h">Done</div>' + done.map(li).join('') : '');
   }
@@ -1051,13 +1052,31 @@
     btn.setAttribute('aria-expanded', 'true');
     pcBox.addEventListener('click', function (e) {
       var it = e.target.closest && e.target.closest('[data-pcname]'); if (!it) return;
-      if (!canWrite()) return;
+      if (!canWrite()) { lightUp(it.getAttribute('data-k')); closeList(); return; }
       try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Project Check list', x); }
+      lightUp(it.getAttribute('data-k'));
       closeList();
     });
   }
   document.addEventListener('mousedown', function (e) { if (pcBox && !pcBox.contains(e.target) && !(e.target.closest && e.target.closest('#fiqpcQuickBtn'))) closeList(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeList(); });
+
+  // Light up the dots (15 Dec 2026, Jo): tapping a name in the Project Check list also lights up every dot of that kind
+  // on the open drawing (green, big, pulsing, like a scanned panel), so it is easy to see where they all are and check them.
+  // Stays lit 30 seconds, or until another name is tapped or Esc. The drawing redraws its dots often, so it is re-applied.
+  var litKey = null, litTimer = 0;
+  function applyLit() {
+    var can = document.getElementById('drawingCanvas'); if (!can) return;
+    var ids = {}, s = st(), p = litKey && s && jobById(s.currentProject), c = p && cabs(p).find(function (x) { return x.id === s.currentCabinet; });
+    if (c) (c.parts || []).forEach(function (pt) { if (classify(pt.name) === litKey) ids[pt.id] = 1; });
+    var pins = can.querySelectorAll('.pin');
+    for (var i = 0; i < pins.length; i++) { var on = !!ids[pins[i].getAttribute('data-id')]; if (pins[i].classList.contains('fiqpc-lit') !== on) pins[i].classList.toggle('fiqpc-lit', on); }
+  }
+  function lightUp(k) {
+    clearTimeout(litTimer); litKey = k || null; applyLit(); setTimeout(applyLit, 60); setTimeout(applyLit, 300);
+    if (litKey) litTimer = setTimeout(function () { litKey = null; applyLit(); }, 30000);
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && litKey) lightUp(null); });
   function injectQuickBtn() {
     var scr = document.getElementById('screen-mark'), qm = scr && scr.querySelector('.panel-form .quick-main'); if (!qm) return;
     var btn = document.getElementById('fiqpcQuickBtn');
@@ -1071,7 +1090,7 @@
     if (btn.getAttribute('data-l') !== label) { btn.innerHTML = label; btn.setAttribute('data-l', label); }
     if (!scr.classList.contains('active') && scr.offsetParent === null) closeList();
   }
-  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } try { injectQuickBtn(); } catch (e) { console.error('Project Check list', e); } }
+  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } try { injectQuickBtn(); } catch (e) { console.error('Project Check list', e); } try { if (litKey) applyLit(); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var sl = e.target.closest && e.target.closest('[data-pc-sel]');
     if (sl) { var rk = sl.getAttribute('data-pc-r'), cid = sl.getAttribute('data-pc-sel'); if (!cid || (selCar[rk] && selCar[rk].c === cid)) delete selCar[rk]; else selCar[rk] = { u: sl.getAttribute('data-pc-u'), c: cid }; lastSig = ''; refreshAll(); return; }
