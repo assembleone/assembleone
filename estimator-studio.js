@@ -272,6 +272,8 @@
   // Called before every recalculation of a draft that follows Panel Check.
   function refreshFromPC(e) {
     var d = e && e.draft; if (!d || !d.followPC) return;
+    // No waste % on estimates that follow Panel Check (15 Dec 2026, Jo): Panel Check already counts whole sheets.
+    if (d.inputs && Number(d.inputs.allowancePct)) { d.inputs.allowancePct = 0; try { C.syncDerived(d, priceList(), packFn()); } catch (x) { } }
     var job = jobById(e.projectId); if (!job) return;
     // The drawing has no panels left (everything deleted): the estimate goes back to empty, items and extra costs included.
     // Done once; if the person then adds items on purpose they stay, until panels appear in the drawing again.
@@ -521,7 +523,6 @@
   function pcNoteCardHtml(v, ro) {
     var dis = ro ? ' disabled' : '';
     return '<div class="fiqx-pcnote"><span class="fiqx-sub">Sheets from <b>Panel Check</b> (change sizes there)</span><span class="fiqx-sp"></span>' +
-      '<label class="fiqx-pcw">Waste % <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(v.inputs && v.inputs.allowancePct)) + '" data-ib="allowancePct" title="Extra added to sheets and edging. Leave 0 if you already allow for waste."' + dis + '></label>' +
       (ro ? '' : '<button class="fiqx-btn" data-act="refresh" title="Refresh prices from the price list">Refresh prices</button>') + '</div>';
   }
   function sheetsCardHtml(v, ro) {
