@@ -540,7 +540,8 @@
       '.fiqpc-pill{border:2px solid #dbe5f8;border-radius:999px;background:#fff;padding:4px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}',
       '.fiqpc-pill i{font-style:normal;color:' + C_BLUE + '}',
       '#screen-mark .quick-main .fiq-cp-btn{display:none!important}',
-      '#drawingCanvas .pin.fiqpc-lit{opacity:1!important;width:44px!important;height:44px!important;min-width:44px!important;background:#22c55e!important;border:4px solid #fff!important;z-index:9!important;box-shadow:0 0 0 7px rgba(34,197,94,.35),0 0 22px 8px rgba(34,197,94,.65),0 4px 13px rgba(0,0,0,.28)!important;animation:fiqpcLit 1.1s ease-in-out infinite}@keyframes fiqpcLit{0%,100%{box-shadow:0 0 0 6px rgba(34,197,94,.35),0 0 16px 6px rgba(34,197,94,.55),0 4px 13px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 12px rgba(34,197,94,.18),0 0 30px 12px rgba(34,197,94,.75),0 4px 13px rgba(0,0,0,.28)}}',
+      '[data-fiqpc-card] .sr.fiqpc-go{cursor:pointer;border-radius:10px}[data-fiqpc-card] .sr.fiqpc-go:hover{background:rgba(255,255,255,.08)}[data-fiqpc-card] .sr.fiqpc-go b::after{content:" \\203A";color:#7dd3fc;font-weight:900}',
+      '#drawingCanvas .pin.fiqpc-lit{opacity:1!important;width:44px!important;height:44px!important;min-width:44px!important;background:#22c55e!important;border:4px solid #fff!important;z-index:9!important;box-shadow:0 0 0 7px rgba(34,197,94,.35),0 0 22px 8px rgba(34,197,94,.65),0 4px 13px rgba(0,0,0,.28)!important;animation:fiqpcLit 1.1s ease-in-out infinite}#drawingCanvas .pin.fiqpc-lit::before{content:attr(data-fiqpc-code)!important;font:900 15px/1 Inter,Segoe UI,Arial,sans-serif!important;color:#fff!important;transform:none!important;letter-spacing:-.02em}@keyframes fiqpcLit{0%,100%{box-shadow:0 0 0 6px rgba(34,197,94,.35),0 0 16px 6px rgba(34,197,94,.55),0 4px 13px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 12px rgba(34,197,94,.18),0 0 30px 12px rgba(34,197,94,.75),0 4px 13px rgba(0,0,0,.28)}}',
       '.fiqpc-ghost{position:absolute;z-index:7;pointer-events:none;border:3px solid #2563eb;background:rgba(37,99,235,.22);border-radius:3px;box-shadow:0 0 18px rgba(37,99,235,.6)}.fiqpc-ghost::after{content:attr(data-size);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b2545;color:#fff;font:800 13px/1.2 Inter,Segoe UI,Arial,sans-serif;padding:4px 9px;border-radius:999px;white-space:nowrap}.fiqpc-room3d .fiqpc-rsz{position:absolute;z-index:6;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);touch-action:none}.fiqpc-rsz-w{cursor:ew-resize}.fiqpc-rsz-h{cursor:ns-resize}.fiqpc-size{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-size input{width:64px;padding:3px 5px;font:inherit;border:1.5px solid #a5b4d3;border-radius:7px}',
       '.fiqpc-room3d .lab{display:none!important}.fiqpc-room3d .fiqpc-hit.sel{background:rgba(96,165,250,.26)!important;box-shadow:0 0 0 3px #60a5fa,0 0 24px 6px rgba(96,165,250,.75);border-radius:3px}.fiqpc-room3d .fiqpc-hit:hover:not(.sel){box-shadow:0 0 0 2px rgba(255,255,255,.7)}',  /* no number labels in the room picture: the chosen carcass lights up instead (15 Dec 2026, Jo) */
       '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
@@ -836,7 +837,8 @@
   function sideRow(r) {
     var ico = COMP[r.k] || EXTRA[r.k] ? iconSvg(r.k) : '', num_ = r.status === 'none' ? 'Not needed' : (r.one ? (r.status === 'ok' ? 'x' + r.exp : 'x' + r.exp) : (r.found === null ? (r.exp ? '\u00d7 ' + r.exp : 'Noted') : r.found + ' / ' + r.exp));
     if (!r.one && r.exp === 0 && r.status === 'check') num_ = r.found + ' / 0';
-    return '<div class="sr">' + ico + '<b>' + esc(r.label) + '</b><span class="n ' + r.status + '">' + num_ + '</span><span class="ic ' + r.status + '">' + statIcon(r.status) + '</span>' + (r.note && r.status !== 'ok' ? '<span class="nt">' + esc(r.note) + '</span>' : '') + '</div>';
+    var go = (COMP[r.k] && COMP[r.k].kind === 'panel') || (EXTRA[r.k] && EXTRA[r.k].kind === 'panel');
+    return '<div class="sr' + (go ? ' fiqpc-go' : '') + '"' + (go ? ' data-pc-go="' + esc(r.k) + '" title="Show these panels in the drawing"' : '') + '>' + ico + '<b>' + esc(r.label) + '</b><span class="n ' + r.status + '">' + num_ + '</span><span class="ic ' + r.status + '">' + statIcon(r.status) + '</span>' + (r.note && r.status !== 'ok' ? '<span class="nt">' + esc(r.note) + '</span>' : '') + '</div>';
   }
   function cardHtml(p) {
     var d = peek(p), units = d ? d.units : [];
@@ -857,7 +859,7 @@
         }).join('') + '</div></div>';
       });
       var oth = Object.keys(cmp.other), rowsHtml = side ? '<div style="display:flex;gap:8px;align-items:center;padding:4px 6px"><b style="color:#fff;flex:1">' + esc(selTitle) + '</b><button type="button" class="fiqpc-btn sm" data-pc-sel="" data-pc-r="' + esc(rk) + '">Show all</button></div>' + (side.length ? side.map(sideRow).join('') : '<div class="nt" style="padding:8px">Nothing added to this carcass yet.</div>') : cmp.rows.map(sideRow).join('') + ex.map(sideRow).join('');
-      body += '<div style="margin-top:12px"><b style="font-size:16px;color:#fff">' + esc(r.name) + '</b><div class="fiqpc-layout"><div class="fiqpc-stage">' + scenes + '</div><div class="fiqpc-side">' + rowsHtml + '</div></div><div class="fiqpc-strip"><button type="button" class="fiqpc-edit" data-pc-edit="' + esc(rk) + '" data-pc-u="' + esc(sel ? sel.u : '') + '" data-pc-c="' + esc(sel ? sel.c : '') + '">Edit</button><div class="fiqpc-thumbs">' + thumbs + '</div></div>' + (oth.length ? '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>' : '') + '</div>';
+      body += '<div style="margin-top:12px" data-pc-room="' + esc(rk) + '"><b style="font-size:16px;color:#fff">' + esc(r.name) + '</b><div class="fiqpc-layout"><div class="fiqpc-stage">' + scenes + '</div><div class="fiqpc-side">' + rowsHtml + '</div></div><div class="fiqpc-strip"><button type="button" class="fiqpc-edit" data-pc-edit="' + esc(rk) + '" data-pc-u="' + esc(sel ? sel.u : '') + '" data-pc-c="' + esc(sel ? sel.c : '') + '">Edit</button><div class="fiqpc-thumbs">' + thumbs + '</div></div>' + (oth.length ? '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>' : '') + '</div>';
     });
     return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PROJECT CHECK <span class="fiqpc-tot"><span class="g">' + counts.ok + ' found</span><span class="a">' + counts.check + ' to check</span><span class="r">' + counts.missing + ' missing</span></span><button type="button" class="fiqpc-btn sm" data-pc-open style="margin-left:auto">Open Project Check</button></h3><div class="sub">What you said the job needs, checked against the cutting list. Tap a carcass to see just its parts.</div>' + body + '</div>';
   }
@@ -1014,6 +1016,37 @@
   document.addEventListener('pointercancel', function (e) { endDrag(e, true); }, true);
   document.addEventListener('click', function (e) { if (Date.now() - justDragged < 250 && e.target.closest && e.target.closest('.fiqpc-room3d')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
+
+  // Tap a row in the Panel Check box (15 Dec 2026, Jo): opens Drawing on the drawing that holds those panels, with every
+  // one of them lit up and numbered, so a wrong count can be fixed straight away. For a missing row it opens the drawing
+  // of the furniture that needs them, with that name ready for the next dot.
+  function goFix(k, roomKey) {
+    var s = st(), p = s && jobById(s.currentProject); if (!p || !k) return;
+    var rid = roomKey === '_' ? null : roomKey, us = unitsOfRoom(p, rid); if (!us.length) return;
+    var cl = compare(p, us).cabs, best = null, total = 0;
+    cl.forEach(function (c) { var n = 0; (c.parts || []).forEach(function (pt) { if (classify(pt.name) === k) n += Math.max(1, Number(pt.qty) || 1, 1 + ((pt.copies) || []).length); }); total += n; if (n && (!best || n > best.n)) best = { c: c, n: n }; });
+    var cab = best ? best.c : null;
+    if (!cab) us.some(function (u) { if (expectedOf(u)[k] || (rid !== undefined)) { var sc = scopeCabs(p, u); if (sc.length) { cab = sc[0]; return true; } } return false; });
+    if (!cab) { try { (0, eval)('toast')('No drawing found for this furniture yet', true); } catch (e) { } return; }
+    var first = best ? (cab.parts || []).find(function (pt) { return classify(pt.name) === k; }) : null;
+    try {
+      s.currentCabinet = cab.id; s.currentPart = first ? first.id : null; s.selectedCopy = -1;
+      if (!first) { var nm = DRAW_NAME[k]; if (nm && typeof window.setPartName === 'function') window.setPartName(nm); }
+      saveNow(); var ra = (0, eval)('renderAll'); if (typeof ra === 'function') ra(); (0, eval)('show')('mark');
+    } catch (e) { console.error('Project Check: open drawing', e); return; }
+    lightUp(k);
+    setTimeout(function () { var stg = document.getElementById('drawingStage'); if (stg) stg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+    var label = (COMP[k] || EXTRA[k] || {}).l || 'panels', rest = total - (best ? best.n : 0);
+    try { (0, eval)('toast')(best ? (best.n + ' ' + label.toLowerCase() + ' lit up in ' + (cab.name || 'this drawing') + (rest > 0 ? ', ' + rest + ' more in another drawing' : '')) : (label + ': none drawn yet. The name is ready, place the dots.')); } catch (e) { }
+  }
+  document.addEventListener('click', function (e) {
+    var row = e.target.closest && e.target.closest('[data-fiqpc-card] [data-pc-go]'); if (!row) return;
+    var holder = row.closest('[data-fiqpc-card]'), rk = null, el = row;
+    while (el && el !== holder) { if (el.getAttribute && el.getAttribute('data-pc-room')) { rk = el.getAttribute('data-pc-room'); break; } el = el.parentNode; }
+    if (rk === null) { var sel = holder.querySelector('[data-pc-r]'); rk = sel ? sel.getAttribute('data-pc-r') : '_'; }
+    e.preventDefault(); e.stopPropagation(); goFix(row.getAttribute('data-pc-go'), rk);
+  }, true);
+
   // ---------- Project Check click list in Drawing (15 Dec 2026, Jo) ----------
   // Takes the place of "+ Custom Part" on the quick row (that button is only hidden, its code is untouched; typed names
   // still go in Chosen Parts). The button shows how many Project Check panels are still to draw for the open drawing.
@@ -1068,9 +1101,9 @@
   function applyLit() {
     var can = document.getElementById('drawingCanvas'); if (!can) return;
     var ids = {}, s = st(), p = litKey && s && jobById(s.currentProject), c = p && cabs(p).find(function (x) { return x.id === s.currentCabinet; });
-    if (c) (c.parts || []).forEach(function (pt) { if (classify(pt.name) === litKey) ids[pt.id] = 1; });
+    if (c) (c.parts || []).forEach(function (pt) { if (classify(pt.name) === litKey) ids[pt.id] = String(pt.code || '').replace('P-', '') || '•'; });
     var pins = can.querySelectorAll('.pin');
-    for (var i = 0; i < pins.length; i++) { var on = !!ids[pins[i].getAttribute('data-id')]; if (pins[i].classList.contains('fiqpc-lit') !== on) pins[i].classList.toggle('fiqpc-lit', on); }
+    for (var i = 0; i < pins.length; i++) { var code = ids[pins[i].getAttribute('data-id')], on = !!code; if (on && pins[i].getAttribute('data-fiqpc-code') !== code) pins[i].setAttribute('data-fiqpc-code', code); if (pins[i].classList.contains('fiqpc-lit') !== on) pins[i].classList.toggle('fiqpc-lit', on); }
   }
   function lightUp(k) {
     clearTimeout(litTimer); litKey = k || null; applyLit(); setTimeout(applyLit, 60); setTimeout(applyLit, 300);
