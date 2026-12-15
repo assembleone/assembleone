@@ -633,6 +633,24 @@
     if (key && host) { var hostEl = document.getElementById(host), again = hostEl && hostEl.querySelector('[' + key[0] + '="' + key[1] + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) {} } }
     refreshSummary(e);
   }
+
+  // Price per room (15 Dec 2026, Jo): so the customer can be told what each room costs. Each room gets the share of the
+  // total that matches its share of the panel area (from its drawings: every drawing of the same room counts once, in that
+  // room). The rooms add up exactly to the total. Nothing to fill in. Panels on a drawing with no room are shown in red.
+  function roomSplitHtml(v, r) {
+    var secs = ((v && v.sections) || []).map(function (s) {
+      var a = 0; (s.lines || []).forEach(function (l) { if (l.type === 'panel') a += (Number(l.lengthCm) || 0) * (Number(l.widthCm) || 0) * Math.max(1, Number(l.qty) || 1); });
+      return { name: s.name || 'Room', noRoom: !s.roomId, area: a };
+    }).filter(function (x) { return x.area > 0; });
+    if (!secs.length || (secs.length === 1 && !secs[0].noRoom)) return '';
+    var tot = secs.reduce(function (t, x) { return t + x.area; }, 0), base = r.taxSet ? r.suggestedTotal : r.subtotal, used = 0;
+    var rows = secs.map(function (x, i) {
+      var amtR = i === secs.length - 1 ? Math.round((base - used) * 100) / 100 : Math.round(base * x.area / tot * 100) / 100; used += amtR;
+      return '<div class="l"' + (x.noRoom ? ' style="color:#b91c1c"' : '') + '><span>' + (x.noRoom ? 'No room <span class="fiqx-sub">(put these drawings in a room)</span>' : esc(x.name)) + ' <span class="fiqx-sub">' + Math.round(x.area / tot * 100) + '%</span></span><span><strong>' + money(amtR) + '</strong></span></div>';
+    });
+    return '<div class="fiqx-rooms" style="margin:4px 0 12px;padding:10px 12px;border:2px solid #dbe5f8;border-radius:12px;background:#f8fafd"><h3 class="fiqx-h" style="margin:0 0 6px">PRICE PER ROOM</h3>' + rows.join('') +
+      '<div class="fiqx-sub" style="margin-top:4px">' + (r.taxSet ? 'Including tax.' : 'Before tax.') + ' Shared out by panel area, adds up to the total.</div></div>';
+  }
   function summaryHtml(v, r, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', notes = (v.derived && v.derived.notes) || {};
     var incomplete = (r.missingPrices && r.missingPrices.length) || (notes.noSheet && notes.noSheet.length);
@@ -650,6 +668,7 @@
       (taxUnset ? '<div class="fiqx-red" style="text-align:right">Type a tax rate. 0 is fine.</div>' : '') +
       '<div class="l"><span>' + taxName + '</span><span>' + (r.taxSet ? money(r.taxAmount) : '—') + '</span></div>' +
       '<div class="fiqx-total"><span>SUGGESTED CUSTOMER TOTAL</span><b>' + (r.taxSet ? money(r.suggestedTotal) : '—') + '</b></div>' + (incomplete ? '<div class="fiqx-red" style="margin:-4px 0 8px">Incomplete: some prices or sheet materials are missing.</div>' : '') +
+      roomSplitHtml(v, r) +
       '<div class="l fiqx-profit"><span>ESTIMATED PROFIT</span><span style="color:#0b4a24">' + money(r.profit) + ' <span class="fiqx-sub">(' + r.marginPct.toFixed(1) + '%)</span></span></div>';
   }
   function refreshSummary(e) {
