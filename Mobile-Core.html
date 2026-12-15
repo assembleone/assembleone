@@ -7168,7 +7168,10 @@ body.fiq-locked > *:not(#fiqAuthGate):not(script):not(style){display:none!import
   if(window.fiqAuthFns){ initFiqAuthGate(); } else { window.addEventListener('fiqFirebaseReady', initFiqAuthGate, {once:true}); }
   function initFiqAuthGate(){
   function $(id){return document.getElementById(id)}
+  // Weak signal (15 Dec 2026): set when the 10-second limit opened saved jobs before the account check finished.
+  var earlyUnlocked=false;
   function showState(id){
+    if(earlyUnlocked && id!=='fiqStateChecking'){ earlyUnlocked=false; document.body.classList.add('fiq-locked'); $('fiqAuthGate').style.display='flex'; }
     ['fiqStateChecking','fiqStateSignIn','fiqStateJoin','fiqStateVerify','fiqStateNoCompany','fiqStateSuspended','fiqStateOtherCompany','fiqStateDeviceWaiting'].forEach(function(s){
       var el=$(s); if(el) el.hidden = (s!==id);
     });
@@ -7204,7 +7207,7 @@ body.fiq-locked > *:not(#fiqAuthGate):not(script):not(style){display:none!import
   }
 
   function unlockApp(user, claims, offline){
-    if(!offline){ rememberOnlineUnlock(user, claims); try{startKeepPictures()}catch(e){} }
+    if(!offline){ earlyUnlocked=false; try{var oldPill=document.getElementById('fiqOfflinePill'); if(oldPill) oldPill.remove();}catch(e){} rememberOnlineUnlock(user, claims); try{startKeepPictures()}catch(e){} }
     window.fittersiqUser = { uid:user.uid, email:user.email, companyId:claims.companyId||null, role:claims.role||null, isAdmin: claims.fittersiq_admin===true, fitterId: claims.fitterId||null };
     document.body.classList.remove('fiq-locked');
     $('fiqAuthGate').style.display='none';
@@ -7491,7 +7494,14 @@ body.fiq-locked > *:not(#fiqAuthGate):not(script):not(style){display:none!import
     unlockApp(user, claims);
   }
 
-  authFns.onAuthStateChanged(auth, function(user){ evaluate(user).catch(function(){ lockToSignIn(); }); });
+  // Weak signal (15 Dec 2026): on a slow connection the account check could wait for ever on "Checking your account...".
+  // After 10 seconds a phone that passed every online check in the last 14 days opens its saved jobs (same rule as offline).
+  // The check carries on; if it then finds a problem (paused, device not approved...) the app locks again and shows it.
+  authFns.onAuthStateChanged(auth, function(user){
+    var finished=false, slowTimer=null;
+    if(user) slowTimer=setTimeout(function(){ if(finished) return; if(tryOfflineUnlock(user,{code:'deadline-exceeded',message:'slow network'})) earlyUnlocked=true; }, 10000);
+    evaluate(user).then(function(){ finished=true; clearTimeout(slowTimer); }).catch(function(){ finished=true; clearTimeout(slowTimer); if(earlyUnlocked) return; lockToSignIn(); });
+  });
 
   $('fiqSignInForm').addEventListener('submit', async function(e){
     e.preventDefault();
