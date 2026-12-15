@@ -1070,10 +1070,15 @@
   function namesRows(p, cabId) {
     var c = cabs(p).find(function (x) { return x.id === cabId; }); if (!c) return null;
     var d = peek(p); if (!d) return null;
-    var us = d.units.filter(function (u) { return scopeCabs(p, u).some(function (x) { return x.id === cabId; }); });
+    // Drawing shows only THIS drawing (15 Dec 2026, Jo): the furniture tied to it, and only the panels on this page.
+    // Everything together is Panel Check's job.
+    var us = d.units.filter(function (u) { return u.cabinetId === cabId; });
+    if (!us.length) us = d.units.filter(function (u) { var sc = scopeCabs(p, u); return !u.cabinetId && sc.length === 1 && sc[0].id === cabId; });   // older furniture with no drawing: only if this is its only drawing
     if (!us.length) return null;
-    var rows = compare(p, us).rows.filter(function (r) { return COMP[r.k] && COMP[r.k].kind === 'panel' && r.exp > 0; });
-    try { rows = rows.concat(compareExtras(p, us[0].roomId || null).filter(function (r) { return r.exp > 0; })); } catch (e) { }
+    var exp = {}; us.forEach(function (u) { var e = expectedOf(u); Object.keys(e).forEach(function (k) { exp[k] = (exp[k] || 0) + e[k]; }); });
+    var here = foundCounts([c]).by;
+    var rows = rowsFrom(exp, here).filter(function (r) { return COMP[r.k] && COMP[r.k].kind === 'panel' && r.exp > 0; });
+    try { rows = rows.concat(compareExtras(p, us[0].roomId || null).filter(function (r) { return r.exp > 0; }).map(function (r) { var f = here[r.k] || 0; return { k: r.k, label: r.label, exp: r.exp, found: f, status: f === r.exp ? 'ok' : (f ? 'check' : 'missing') }; })); } catch (e) { }
     return rows.filter(function (r) { return DRAW_NAME[r.k]; });
   }
   function todoCount(rows) { return (rows || []).filter(function (r) { return r.status !== 'ok'; }).length; }
@@ -1081,7 +1086,7 @@
   var pcBox = null;
   function closeList() { if (pcBox) { pcBox.remove(); pcBox = null; } var b = document.getElementById('fiqpcQuickBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
   function listHtml(rows) {
-    if (!rows) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">No Project Check furniture is tied to this drawing or its room yet. Add it in Project Check (next to Delete drawing), then the list shows here.</div>';
+    if (!rows) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">No furniture for this drawing yet. Press Project Check (next to Delete drawing) and add the furniture while this drawing is open: it is tied to this drawing and the list shows here.</div>';
     if (!rows.length) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">Project Check has no panels for this drawing yet.</div>';
     var todo = rows.filter(function (r) { return r.status !== 'ok'; }), done = rows.filter(function (r) { return r.status === 'ok'; });
     function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '" data-k="' + esc(r.k) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
