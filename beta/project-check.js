@@ -1104,7 +1104,7 @@
       var it = e.target.closest && e.target.closest('[data-pcname]'); if (!it) return;
       if (!canWrite()) { closeList(); return; }
       try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Project Check list', x); }
-      closeList();
+      closeList(); lightUp(null);
     });
   }
   document.addEventListener('mousedown', function (e) { if (pcBox && !pcBox.contains(e.target) && !(e.target.closest && e.target.closest('#fiqpcQuickBtn'))) closeList(); }, true);
@@ -1119,13 +1119,13 @@
     var ids = {}, s = st(), p = litKey && s && jobById(s.currentProject), c = p && cabs(p).find(function (x) { return x.id === s.currentCabinet; });
     if (c) (c.parts || []).forEach(function (pt) { if (classify(pt.name) === litKey) ids[pt.id] = String(pt.code || '').replace('P-', '') || '•'; });
     // working on one panel of this kind (it is selected): light only that panel, so only one number shows (15 Dec 2026, Jo)
-    if (s && s.currentPart && ids[s.currentPart]) { var only = {}; only[s.currentPart] = ids[s.currentPart]; ids = only; }
+    // (16 Dec 2026, Jo) lit from the count-down button: every dot of that kind lights up, so extra ones are easy to find.
     var pins = can.querySelectorAll('.pin');
     for (var i = 0; i < pins.length; i++) { var code = ids[pins[i].getAttribute('data-id')], on = !!code; if (on && pins[i].getAttribute('data-fiqpc-code') !== code) pins[i].setAttribute('data-fiqpc-code', code); if (pins[i].classList.contains('fiqpc-lit') !== on) pins[i].classList.toggle('fiqpc-lit', on); }
   }
   function lightUp(k) {
     clearTimeout(litTimer); litKey = k || null; applyLit(); setTimeout(applyLit, 60); setTimeout(applyLit, 300);
-    if (litKey) litTimer = setTimeout(function () { litKey = null; applyLit(); }, 30000);
+    if (litKey) litTimer = setTimeout(function () { litKey = null; applyLit(); }, 60000);
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && litKey) lightUp(null); });
   function injectQuickBtn() {
@@ -1134,23 +1134,31 @@
     if (!btn) {
       btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fiqpcQuickBtn'; btn.className = 'quick-main-btn fiqpc-qbtn';
       btn.setAttribute('aria-expanded', 'false'); btn.title = 'Project Check list: tap a name for the next panel';
-      btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (pcBox) closeList(); else openList(btn); });
+      // (16 Dec 2026, Jo) with a name showing ("Shelf 10 too many"), a tap also lights up every dot of that kind on the
+      // drawing; a second tap closes the list and turns the lights off.
+      btn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (pcBox) { closeList(); lightUp(null); return; }
+        var k = btn.getAttribute('data-k'); if (k) lightUp(k);
+        openList(btn);
+      });
       var chosen = qm.querySelector('.chosen-parts'); if (chosen) qm.insertBefore(btn, chosen); else qm.appendChild(btn);
     }
     // Count down (15 Dec 2026, Jo): with a name chosen the button shows that name and how many are still left on this
     // drawing, going down with every dot placed; otherwise "Project Check" with the number of names still to draw.
-    var rows = curRows(), n = todoCount(rows), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : '');
+    var rows = curRows(), n = todoCount(rows), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : ''), btnK = '';
     try {
       var s0 = st(), pj = s0 && jobById(s0.currentProject), cb = pj && cabs(pj).find(function (x) { return x.id === s0.currentCabinet; });
       var sp = cb && s0.currentPart && (cb.parts || []).find(function (x) { return x.id === s0.currentPart; });
       var chosen = String((sp && sp.name) || s0.lastChosenPartName || '').trim(), ck = chosen && classify(chosen);
       var row = ck && rows && rows.find(function (r) { return r.k === ck; });
       if (row) {
-        var f = row.found || 0, left = row.exp - f, nm = DRAW_NAME[row.k] || row.label;
+        var f = row.found || 0, left = row.exp - f, nm = DRAW_NAME[row.k] || row.label; btnK = row.k;
         label = esc(nm) + (left > 0 ? ' <span class="fiqpc-qn">' + left + ' left</span>' : left === 0 ? ' <span class="fiqpc-qn ok">✓</span>' : ' <span class="fiqpc-qn over">' + (-left) + ' too many</span>');
       }
     } catch (e) { }
     if (btn.getAttribute('data-l') !== label) { btn.innerHTML = label; btn.setAttribute('data-l', label); }
+    if (btnK) btn.setAttribute('data-k', btnK); else btn.removeAttribute('data-k');
     if (!scr.classList.contains('active') && scr.offsetParent === null) closeList();
   }
   function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } try { injectQuickBtn(); } catch (e) { console.error('Project Check list', e); } try { if (litKey) applyLit(); } catch (e) { } }
