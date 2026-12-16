@@ -736,12 +736,14 @@
     pageCur = C.currencyOf(e);
     var el = document.getElementById('fiqxSummary'); if (!el) return;
     var active = document.activeElement, inSum = !!(active && el.contains(active)), key = inSum && active.getAttribute && active.getAttribute('data-ib'), pos = inSum && active.selectionStart;
+    // Keep exactly what is being typed (16 Dec 2026, Jo): "0." or "1," must not turn back into "0" / "1" while typing a half day.
+    var raw = inSum && typeof active.value === 'string' ? active.value : null;
     var dKey = inSum && active.getAttribute && (active.getAttribute('data-dd') ? ['data-dd', active.getAttribute('data-dd')] : active.getAttribute('data-dx') ? ['data-dx', active.getAttribute('data-dx')] : null);
     syncDesigns(e.draft);
     var r = C.compute(e.draft);
     el.innerHTML = summaryHtml(e.draft, r, false);
-    if (key) { var again = el.querySelector('[data-ib="' + key + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) {} } }
-    if (dKey) { var again2 = el.querySelector('[' + dKey[0] + '="' + dKey[1] + '"]'); if (again2) { again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (x) {} } }
+    if (key) { var again = el.querySelector('[data-ib="' + key + '"]'); if (again) { if (raw !== null) again.value = raw; again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) {} } }
+    if (dKey) { var again2 = el.querySelector('[' + dKey[0] + '="' + dKey[1] + '"]'); if (again2) { if (raw !== null) again2.value = raw; again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (x) {} } }
     var lab = document.getElementById('fiqxLabourTotal'); if (lab) lab.textContent = money(r.labourCharged);
     var w = document.getElementById('fiqxWarn'); if (w) w.innerHTML = warningsHtml(jobById(e.projectId), e.draft, false);
     // Save is only possible with a tax rate; say so right beside the button.
