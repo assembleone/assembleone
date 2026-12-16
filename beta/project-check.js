@@ -547,6 +547,7 @@
       '.fiqpc-room3d .lab{display:none!important}.fiqpc-room3d .fiqpc-hit.sel{background:rgba(96,165,250,.26)!important;box-shadow:0 0 0 3px #60a5fa,0 0 24px 6px rgba(96,165,250,.75);border-radius:3px}.fiqpc-room3d .fiqpc-hit:hover:not(.sel){box-shadow:0 0 0 2px rgba(255,255,255,.7)}',  /* no number labels in the room picture: the chosen carcass lights up instead (15 Dec 2026, Jo) */
       '.fiqpc-room3d .fiqpc-hit{touch-action:none;cursor:grab}.fiqpc-room3d .fiqpc-hit.fiqpc-dragging{cursor:grabbing;outline:3px dashed #2563eb;outline-offset:2px;background:rgba(37,99,235,.18);z-index:5}.fiqpc-draghint{font-size:13px;font-weight:700;color:#475f86;margin:6px 4px 0}',
       '.fiqpc-lift{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 8px;border:2px solid #dbe5f8;border-radius:10px;background:#f8fafd}.fiqpc-lift>span{font-weight:800;font-size:13px}.fiqpc-lift b{min-width:54px;text-align:center}',
+      '.fiq-quote-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0 0;padding:12px 14px;border:2px solid #dbe5f8;border-radius:14px;background:#f6f9ff;font-weight:700;color:#0b2545}.fiq-quote-strip .btn{white-space:nowrap}' +
       '#screen-mark .quick-main-btn.fiqpc-qbtn{color:#0b4bd6;white-space:nowrap}.fiqpc-qn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900}.fiqpc-qn.ok{background:#15803d}.fiqpc-qn.over{background:#d97706}',
       '#fiqpcQuickList{position:absolute;z-index:2147481000;box-sizing:border-box;max-height:60vh;overflow:auto;background:#fff;border:1px solid #c9d3e3;border-radius:12px;box-shadow:0 14px 34px rgba(11,37,69,.22);padding:10px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#061a33}',
       '#fiqpcQuickList .fiqpc-ql-t{font-weight:800;font-size:14px;margin:0 2px 8px}#fiqpcQuickList .fiqpc-ql-h{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin:10px 2px 5px}#fiqpcQuickList .fiqpc-ql-empty{font-size:13px;color:#475569;line-height:1.4;padding:2px}',
@@ -1284,18 +1285,67 @@
     box.querySelector('[data-pc-stop-open]').onclick = function () { openPC(p.id, roomId || null); };
     box.querySelector('[data-pc-stop-anyway]').onclick = function () { sendAnyway[key] = true; try { if (typeof window.renderCutting === 'function') window.renderCutting(); } catch (e) { console.error(e); } };
   }
+  // ---------- Only a quote (16 Dec 2026, Jo) ----------
+  // Under Send to Job Overview: "Save as quote" keeps the Cutting List as it is, marks the designs of this room as made
+  // for a quote and goes back to the customer's card in the Customer Library, where the design shows "Made for quote".
+  // Nothing is sent and Panel Check is not needed. Send to Job Overview stays there for when the job goes ahead.
+  function quoteCabs(p) {
+    var c = null; try { c = typeof cabinet === 'function' ? cabinet() : null; } catch (e) { }
+    var roomId = (c && c.roomId) || ((st() || {}).currentRoom) || '';
+    return p && roomId ? cabs(p).filter(function (x) { return x.roomId === roomId; }) : (c ? [c] : []);
+  }
+  function quoteStrip() {
+    var box = document.getElementById('cuttingListReturnStrip'); if (!box || !box.innerHTML.trim()) return;
+    if (box.querySelector('[data-fiq-quote]')) return;
+    var p = null; try { p = typeof project === 'function' ? project() : null; } catch (e) { }
+    if (!p || !quoteCabs(p).some(function (x) { return (x.parts || []).length; })) return;
+    var who = ''; try { who = typeof window.fiqJobCustomerName === 'function' ? window.fiqJobCustomerName(p) : (p.customer || ''); } catch (e) { }
+    var done = quoteCabs(p).some(function (x) { return x.quoteAt; });
+    var el = document.createElement('div'); el.className = 'fiq-quote-strip';
+    el.innerHTML = '<span>' + (done ? '📝 Saved as a quote.' : 'Only a quote? Save it and go back to the customer.') + '</span>' +
+      '<button type="button" class="btn primary" data-fiq-quote>📝 Save as quote' + (who ? ' · back to ' + esc(who) : '') + '</button>';
+    box.appendChild(el);
+  }
+  function saveAsQuote() {
+    if (!canWrite()) return;
+    var p = null; try { p = typeof project === 'function' ? project() : null; } catch (e) { }
+    if (!p) return;
+    var who = ''; try { who = typeof window.fiqJobCustomerName === 'function' ? window.fiqJobCustomerName(p) : (p.customer || ''); } catch (e) { }
+    if (!who && typeof window.fiqAskJobCustomer === 'function') { window.fiqAskJobCustomer(); return; }
+    var now = new Date().toISOString(); quoteCabs(p).forEach(function (x) { x.quoteAt = now; }); p.updatedAt = Date.now();
+    try { if (typeof save === 'function') save(); } catch (e) { }
+    try { if (typeof toast === 'function') toast('Saved as a quote'); } catch (e) { }
+    var s = st() || {}, cu = (s.customers || []).find(function (x) { return x.id === p.customerId; }) || (s.customers || []).find(function (x) { return x.name && x.name === p.customer; });
+    try {
+      if (window.fiqLibNav && window.fiqLibNav.active && window.fiqLibNav.active()) window.fiqLibNav.back();
+      else if (cu && typeof openCustomerCard === 'function') openCustomerCard(cu.id);
+      else if (typeof show === 'function') show('customers');
+    } catch (e) { console.error('Save as quote', e); }
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fiq-quote]'); if (!b) return; e.preventDefault(); saveAsQuote(); });
+  // Customer card: a design saved as a quote (and not sent or installed since) shows "Made for quote".
+  function hookQuoteStatus() {
+    var orig = window.customerCabinetStatusInfo; if (typeof orig !== 'function' || orig.__fiqQuote) return;
+    var w = function (cab) {
+      var r = orig.apply(this, arguments);
+      try { if (cab && cab.quoteAt && r && !/Cutting List sent/.test(r.label) && !(cab.parts || []).some(function (x) { return x.status === 'installed'; })) return { label: '📝 Made for quote', cls: 'status-progress' }; } catch (e) { }
+      return r;
+    };
+    w.__fiqQuote = true; window.customerCabinetStatusInfo = w; try { (0, eval)('customerCabinetStatusInfo = window.customerCabinetStatusInfo'); } catch (e) { }
+  }
   function hookCutting() {
+    try { hookQuoteStatus(); } catch (e) { }
     var prev = window.renderCutting; if (typeof prev !== 'function' || prev.__fiqPcStop) return;
-    var w = function () { var r = prev.apply(this, arguments); try { guardStrip(); } catch (e) { console.error('Project Check stop', e); } return r; }; w.__fiqPcStop = true;
+    var w = function () { var r = prev.apply(this, arguments); try { guardStrip(); quoteStrip(); } catch (e) { console.error('Project Check stop', e); } return r; }; w.__fiqPcStop = true;
     window.renderCutting = w; try { (0, eval)('renderCutting = window.renderCutting'); } catch (e) { }
   }
   window.fiqProjectCheck.shortfalls = function (jobId, roomId) { var p = jobById(jobId); return p ? shortfalls(p, roomId) : []; };
 
   // ---------- Start-up ----------
   var pend = 0;
-  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; refreshAll(); try { hookCutting(); guardStrip(); } catch (e) { } }, 120); }
+  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; refreshAll(); try { hookCutting(); guardStrip(); quoteStrip(); } catch (e) { } }, 120); }
   function boot() {
-    ensureStyle(); load3d(); refreshAll(); try { hookCutting(); guardStrip(); } catch (e) { }
+    ensureStyle(); load3d(); refreshAll(); try { hookCutting(); guardStrip(); quoteStrip(); } catch (e) { }
     try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); } catch (e) { setInterval(refreshAll, 1500); }
     setInterval(refreshAll, 2500);
   }
