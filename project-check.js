@@ -1302,8 +1302,8 @@
     var who = ''; try { who = typeof window.fiqJobCustomerName === 'function' ? window.fiqJobCustomerName(p) : (p.customer || ''); } catch (e) { }
     var done = quoteCabs(p).some(function (x) { return x.quoteAt; });
     var el = document.createElement('div'); el.className = 'fiq-quote-strip';
-    el.innerHTML = '<span>' + (done ? '📝 Saved as a quote.' : 'Only a quote? Save it and go back to the customer.') + '</span>' +
-      '<button type="button" class="btn primary" data-fiq-quote>📝 Save as quote' + (who ? ' · back to ' + esc(who) : '') + '</button>';
+    el.innerHTML = '<span>' + (done ? '📝 Saved as a quote.' : 'Only a quote? Save it and start the next one.') + '</span>' +
+      '<button type="button" class="btn primary" data-fiq-quote>📝 Save as quote' + (who ? ' for ' + esc(who) : '') + '</button>';
     box.appendChild(el);
   }
   function saveAsQuote() {
@@ -1315,12 +1315,17 @@
     var now = new Date().toISOString(); quoteCabs(p).forEach(function (x) { x.quoteAt = now; }); p.updatedAt = Date.now();
     try { if (typeof save === 'function') save(); } catch (e) { }
     try { if (typeof toast === 'function') toast('Saved as a quote'); } catch (e) { }
-    var s = st() || {}, cu = (s.customers || []).find(function (x) { return x.id === p.customerId; }) || (s.customers || []).find(function (x) { return x.name && x.name === p.customer; });
-    try {
-      if (window.fiqLibNav && window.fiqLibNav.active && window.fiqLibNav.active()) window.fiqLibNav.back();
-      else if (cu && typeof openCustomerCard === 'function') openCustomerCard(cu.id);
-      else if (typeof show === 'function') show('customers');
-    } catch (e) { console.error('Save as quote', e); }
+    // (16 Dec 2026, Jo) like Send to Job Overview: the job stays saved for its customer, the workspace is cleared
+    // (a clean Drawing for the next customer) and the Customer Library opens.
+    try { if (typeof ensureCustomerForProject === 'function') ensureCustomerForProject(p); } catch (e) { }
+    p.isNewFromSite = false;
+    try { if (typeof save === 'function') save(); } catch (e) { }
+    var s = st(); if (!s) return;
+    Object.assign(s, { currentProject: null, currentCabinet: null, currentPart: null, currentRoom: null, currentCustomerCard: null, lastChosenPartName: '', selectedCopy: -1, focusMarker: false, numbering: false, drawingZoom: 1 });
+    window.__jorCombinedCheck = null; window.fiqQtyUnlockedPartId = null;
+    try { if (window.fiqLibNav && window.fiqLibNav.clear) window.fiqLibNav.clear(); } catch (e) { }
+    try { if (typeof save === 'function') save(); } catch (e) { }
+    try { if (typeof show === 'function') show('customers'); if (typeof renderAll === 'function') renderAll(); } catch (e) { console.error('Save as quote', e); }
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fiq-quote]'); if (!b) return; e.preventDefault(); saveAsQuote(); });
   // Customer card: a design saved as a quote (and not sent or installed since) shows "Made for quote".
