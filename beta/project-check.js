@@ -53,26 +53,25 @@
     { k: 'transformer',l: 'Transformers',   kind: 'item',  max: 6, cat: 'lighting', hw: /driver|transformer/i },
     { k: 'sensor',     l: 'Sensors / switches', kind: 'item', max: 6, cat: 'lighting', hw: /sensor|switch/i },
     // Kitchens and bars (17 Dec 2026, Jo)
-    { k: 'worktop',    l: 'Worktops',       kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'splashback', l: 'Splashbacks',    kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'cornice',    l: 'Cornice / pelmet', kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'lightpelmet',l: 'Light pelmets',  kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'rail',       l: 'Rails / stretchers', kind: 'panel', max: 8, cat: 'tops' },
-    { k: 'desktop',    l: 'Desk tops',      kind: 'panel', max: 3, cat: 'tops' },
-    { k: 'bartop',     l: 'Bar tops',       kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'barfront',   l: 'Bar fronts',     kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'upstand',    l: 'Upstands / raised ledge', kind: 'panel', max: 6, cat: 'tops' },
-    { k: 'footrail',   l: 'Foot rails',     kind: 'item',  max: 4, cat: 'tops', also: ['hardware'], hw: /foot\s*-?\s*rail/i }
+    { k: 'worktop',    l: 'Worktops',       kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'splashback', l: 'Splashbacks',    kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'cornice',    l: 'Cornice / pelmet', kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'lightpelmet',l: 'Light pelmets',  kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'rail',       l: 'Rails / stretchers', kind: 'panel', max: 8, cat: 'panels' },
+    { k: 'desktop',    l: 'Desk tops',      kind: 'panel', max: 3, cat: 'panels' },
+    { k: 'bartop',     l: 'Bar tops',       kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'barfront',   l: 'Bar fronts',     kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'upstand',    l: 'Upstands / raised ledge', kind: 'panel', max: 6, cat: 'panels' },
+    { k: 'footrail',   l: 'Foot rails',     kind: 'item',  max: 4, cat: 'hardware', hw: /foot\s*-?\s*rail/i }
   ];
   var CATS = [
-    { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers, end side panels, plinths' },
+    { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers, end side panels, plinths, worktops, bar tops and more' },
     { k: 'drawers', l: 'DRAWERS', t: 'Drawer fronts, bottoms, backs, top panels and plinths. The metal drawer sides count as hardware.' },
     { k: 'hanging', l: 'HANGING', t: 'Rails, supports, fittings' },
     { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors, tracks and soft-close' },
-    { k: 'hardware', l: 'HARDWARE', t: 'Hinges, tracks, soft-close and metal drawer sides' },
+    { k: 'hardware', l: 'HARDWARE', t: 'Hinges, tracks, soft-close, metal drawer sides and foot rails' },
     { k: 'lighting', l: 'LIGHTING', t: 'LED strips, transformers, sensors' },
-    { k: 'accessories', l: 'ACCESSORIES', t: 'Infill, cover and filler panels' },
-    { k: 'tops', l: 'TOPS & BAR', t: 'Worktops, splashbacks, cornice, light pelmets, rails, desk tops, bar tops, bar fronts, upstands and foot rails' }
+    { k: 'accessories', l: 'ACCESSORIES', t: 'Infill, cover and filler panels' }
   ];
   var COMP = {}; COMPS.forEach(function (c) { COMP[c.k] = c; });
   var BASE_DEFAULT = { side: 2, top: 1, bottom: 1, back: 1 };
