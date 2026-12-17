@@ -5468,10 +5468,14 @@ function buildInstallPrint(){
  }),0);
 }
 function doPrint(mode){
+ // 17 Dec 2026 (Jo): a printed Cutting List is for the workshop, so it always has every panel,
+ // also the ones already ordered or sent (those are only left out of what goes to the supplier).
+ const keepAll=window.__fiqShowAllOrdered;window.__fiqShowAllOrdered=true;
+ try{if(typeof renderCutting==='function'&&state.screen==='cutting')renderCutting()}catch(e){console.error(e)}
  buildCuttingPrint();buildStickerPrint();buildInstallPrint();
  document.body.classList.remove("print-cutting","print-stickers","print-install");
  document.body.classList.add(mode);
- setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove(mode),300)},180);
+ setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove(mode);window.__fiqShowAllOrdered=keepAll;try{if(typeof renderCutting==='function'&&state.screen==='cutting')renderCutting()}catch(e){}},300)},180);
 }
 if($("#printCuttingBtn"))$("#printCuttingBtn").onclick=()=>doPrint("print-cutting");
 if($("#printStickersBtn"))$("#printStickersBtn").onclick=()=>doPrint("print-stickers");
@@ -14170,13 +14174,15 @@ document.addEventListener('mousedown',function(e){
    for(const c of (pr.cabinets||[])){
     state.currentCabinet=c.id;state.currentPart=null;state.currentRoom=c.roomId||null;
     const all=cabinetParts(),list=supplierParts();
+    // 17 Dec 2026 (Jo): panels already ordered are complete; they are left out of the list on purpose (green bar), never "not complete".
+    const full=typeof window.fiqAllSupplierParts==='function'?window.fiqAllSupplierParts():list;
     const room=(pr.rooms||[]).find(r=>r.id===c.roomId);
     const where=[room&&room.name,c.name].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
-    if(all.length>list.length){const ids=new Set(list.map(p=>String(p.id)));const why=all.filter(p=>!ids.has(String(p.id))).map(p=>{let m=[];try{m=typeof window.panelMissingItems==='function'?window.panelMissingItems(p):[]}catch(e){}
+    if(all.length>full.length){const ids=new Set(full.map(p=>String(p.id)));const why=all.filter(p=>!ids.has(String(p.id))).map(p=>{let m=[];try{m=typeof window.panelMissingItems==='function'?window.panelMissingItems(p):[]}catch(e){}
       let why2='was changed since it was checked, check it again';
       try{const st=String(p.reviewSignature||'');if(!st)why2='has not been checked yet';else{const nm=['name','length','width','thickness','quantity','material','long edges','short edges','notes'],a=st.split('|'),b=String(window.panelReviewSignature(p)).split('|'),d=nm.map((n,i)=>a[i]!==b[i]?n+' ('+(a[i]===''||a[i]===undefined?'blank':a[i])+' to '+(b[i]===''||b[i]===undefined?'blank':b[i])+')':'').filter(Boolean);if(d.length)why2='was changed since it was checked: '+d.join(', ')+'. Check it again'}}catch(e){}
       return (p.code||'?')+' '+(m.length?'is missing '+m.join(', '):why2)});
-      out.incomplete.push({where:where||'Unit',n:all.length-list.length,why})}
+      out.incomplete.push({where:where||'Unit',n:all.length-full.length,why})}
     if(!list.length)continue;
     out.units.push({id:c.id,where,room:room&&room.name||'',n:list.length});
     list.forEach(p=>out.panels.push({p,copy:Object.assign({},p,{material:String(materialForPanel(p)||'').trim()}),where,room:room&&room.name||'',unit:c.name||''}));
