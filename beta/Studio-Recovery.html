@@ -14227,6 +14227,23 @@ document.addEventListener('mousedown',function(e){
     if(viaWa){window.fiqSharePackWhatsApp(list,packOpts,pr);return}
     window.fiqDownloadSupplierPackPdf(list,packOpts);
    });
+   // Simple cutting list (17 Dec 2026, Jo): only what a person needs, grouped by room and wardrobe; the job, customer,
+   // date and number of pieces once at the top. The supplier's production file is not changed.
+   box.addEventListener('click',e=>{if(!e.target.closest('[data-job-simple]'))return;e.preventDefault();
+    const st=box.querySelector('[data-job-file-status]'),keepAll=window.__fiqShowAllOrdered;let d=null;
+    window.__fiqShowAllOrdered=true;try{d=collect()}finally{window.__fiqShowAllOrdered=keepAll}
+    if(!d||!d.panels.length){if(st)st.textContent='No complete panels yet.';return}
+    const q=t=>{t=String(t==null?'':t);return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+    const edge=p=>{const l=Number(p.edgeLong)||0,s=Number(p.edgeShort)||0;return [l?l+' long':'',s?s+' short':''].filter(Boolean).join(', ')};
+    const pieces=d.panels.reduce((n,x)=>n+Math.max(1,Math.floor(Number(x.p.qty)||1)),0);
+    const lines=[[ 'Job',d.pr.name||''],['Customer',d.pr.customer||''],['Date',new Date().toLocaleDateString('en-GB')],['Pieces',pieces],[]];
+    const groups=new Map();d.panels.forEach(x=>{const k=x.where||'Unit';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+    groups.forEach((list,where)=>{lines.push([where]);lines.push(['Ref','Part','Length (mm)','Width (mm)','Thick (mm)','Qty','Material','Edging','Notes']);
+     list.forEach(x=>{const p=x.p;lines.push([p.code||'',p.name||'',p.length||'',p.width||'',p.thickness||'',p.qty||1,x.copy.material||'',edge(p),p.notes||''])});lines.push([])});
+    const text='\uFEFF'+lines.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+    const name=('Cutting list - '+[d.pr.customer,d.pr.name].filter(Boolean).join(' - ')).replace(/[\\/:*?"<>|\x00-\x1F]+/g,' ').replace(/\s+/g,' ').trim().slice(0,150)+'.csv';
+    const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    if(st)st.textContent='Downloaded '+name+' — '+pieces+' pieces. Not marked as ordered.'});
    box.addEventListener('click',e=>{if(!e.target.closest('[data-job-file]'))return;e.preventDefault();
     const st=box.querySelector('[data-job-file-status]'),f=window.fiqWholeJobFile();
     if(!f){if(st)st.textContent='No complete panels are ready for the supplier yet.';return}
@@ -14250,6 +14267,7 @@ document.addEventListener('mousedown',function(e){
   const mats=Object.values(d.materials||{});
   ui.box.innerHTML=
    (d.incomplete.length?'<div class="fjc-warn">⚠ Not complete, so left out: '+d.incomplete.map(x=>esc(x.where)+' ('+x.n+')'+(x.why&&x.why.length?': '+x.why.map(esc).join('; '):'')).join(', ')+'. Finish them in Panel Check to include them.</div>':'')+
+   '<div class="fjc-card"><h3>Simple cutting list</h3><button type="button" class="btn primary" data-job-simple>⇩ Download simple cutting list</button><p class="fjc-note">For you and the workshop: a heading for each room and wardrobe, then its panels. Every panel is in it, also the ones already ordered. Not for the supplier.</p></div>'+
    '<div class="fjc-card"><h3>Production file for the supplier</h3><button type="button" class="btn primary" data-job-file>⇩ Download whole job production file</button> <button type="button" class="btn primary" data-job-pdf>🖨 Download Supplier PDF (whole job)</button> <button type="button" class="btn primary" data-job-wa style="background:#25d366;border-color:#25d366">Send by WhatsApp</button><label class="fiq-stickers-tick"><input type="checkbox" data-stickers-tick> Include stickers in the PDF and WhatsApp</label>'+
    '<p class="fjc-note">'+esc(sys.fileLabel)+' CSV for the whole job, one row per panel with its quantity, with the room and wardrobe on every row. Change the supplier system under "This wardrobe".</p><p class="fjc-note" data-job-file-status aria-live="polite"></p></div>'+
    '<div class="fjc-card"><h3>Sheet estimate for your quote</h3><p class="fjc-note" style="margin:0 0 8px">Panels of the same material and thickness from every room share sheets, so offcuts are used across rooms. For quoting only; not sent to the supplier.</p>'+
