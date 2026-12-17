@@ -51,7 +51,18 @@
     { k: 'led',        l: 'LED strips',     kind: 'item',  max: 6, cat: 'lighting', hw: /led\s*light|^led$|led strip/i },
     { k: 'ledprofile', l: 'Aluminium LED profiles', kind: 'item', max: 6, cat: 'lighting', hw: /profile|channel/i },
     { k: 'transformer',l: 'Transformers',   kind: 'item',  max: 6, cat: 'lighting', hw: /driver|transformer/i },
-    { k: 'sensor',     l: 'Sensors / switches', kind: 'item', max: 6, cat: 'lighting', hw: /sensor|switch/i }
+    { k: 'sensor',     l: 'Sensors / switches', kind: 'item', max: 6, cat: 'lighting', hw: /sensor|switch/i },
+    // Kitchens and bars (17 Dec 2026, Jo)
+    { k: 'worktop',    l: 'Worktops',       kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'splashback', l: 'Splashbacks',    kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'cornice',    l: 'Cornice / pelmet', kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'lightpelmet',l: 'Light pelmets',  kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'rail',       l: 'Rails / stretchers', kind: 'panel', max: 8, cat: 'tops' },
+    { k: 'desktop',    l: 'Desk tops',      kind: 'panel', max: 3, cat: 'tops' },
+    { k: 'bartop',     l: 'Bar tops',       kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'barfront',   l: 'Bar fronts',     kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'upstand',    l: 'Upstands / raised ledge', kind: 'panel', max: 6, cat: 'tops' },
+    { k: 'footrail',   l: 'Foot rails',     kind: 'item',  max: 4, cat: 'tops', also: ['hardware'], hw: /foot\s*-?\s*rail/i }
   ];
   var CATS = [
     { k: 'panels', l: 'PANELS', t: 'Sides, tops, bottoms, backs, shelves, dividers, end side panels, plinths' },
@@ -60,7 +71,8 @@
     { k: 'doors', l: 'DOORS', t: 'Hinged and sliding doors, tracks and soft-close' },
     { k: 'hardware', l: 'HARDWARE', t: 'Hinges, tracks, soft-close and metal drawer sides' },
     { k: 'lighting', l: 'LIGHTING', t: 'LED strips, transformers, sensors' },
-    { k: 'accessories', l: 'ACCESSORIES', t: 'Infill, cover and filler panels' }
+    { k: 'accessories', l: 'ACCESSORIES', t: 'Infill, cover and filler panels' },
+    { k: 'tops', l: 'TOPS & BAR', t: 'Worktops, splashbacks, cornice, light pelmets, rails, desk tops, bar tops, bar fronts, upstands and foot rails' }
   ];
   var COMP = {}; COMPS.forEach(function (c) { COMP[c.k] = c; });
   var BASE_DEFAULT = { side: 2, top: 1, bottom: 1, back: 1 };
@@ -89,14 +101,24 @@
     [/top\s*track|upper\s*track|head\s*track/i, 'tracktop'],
     [/bottom\s*track|floor\s*track|lower\s*track/i, 'trackbottom'],
     [/soft\s*-?\s*clos/i, 'softclose'],
-    [/splash\s*-?\s*back/i, null],        // a splashback is not a carcass back (15 Dec 2026)
+    [/splash\s*-?\s*back/i, 'splashback'], // a splashback is not a carcass back (15 Dec 2026); counted on its own (17 Dec 2026)
     [/\bbase\s+side\b/i, 'side'],          // "Base side" is a side, not a bottom (15 Dec 2026)
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
     [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
     [/drawer.*top|top.*drawer/i, 'drawertop'],
     [/drawer.*bottom|bottom.*drawer/i, 'drawerbottom'],
     [/drawer.*back|back.*drawer/i, 'drawerback'],
-    [/plinth|kick\s*-?board|toe\s*-?kick|cornice|pelmet/i, 'plinthset'],
+    // Kitchens and bars (17 Dec 2026, Jo)
+    [/foot\s*-?\s*rail/i, 'footrail'],
+    [/bar\s*-?\s*front/i, 'barfront'],
+    [/bar\s*-?\s*top|bar\s*counter/i, 'bartop'],
+    [/up\s*-?\s*stand|raised\s*(ledge|shelf|counter)|bar\s*ledge/i, 'upstand'],
+    [/work\s*-?\s*top|counter\s*-?\s*top/i, 'worktop'],
+    [/desk/i, 'desktop'],
+    [/light\s*pelmet|led\s*pelmet|pelmet.*(light|led)/i, 'lightpelmet'],
+    [/cornice|pelmet/i, 'cornice'],
+    [/stretcher|^(?!.*hang).*\brails?\b/i, 'rail'],   // not a hanging rail (metal, ordered)
+    [/plinth|kick\s*-?board|toe\s*-?kick/i, 'plinthset'],
     [/end\s*(side\s*)?panel|exposed\s*(end|side)/i, 'endpanel'],
     [/slid/i, 'slidedoor'],
     [/led.*profile|alu.*profile|aluminium.*profile/i, 'ledprofile'],
@@ -1067,7 +1089,9 @@
   // setPartName, exactly like Side / Top / Bottom / Back: the selected panel is renamed, or the next dot gets the name.
   var DRAW_NAME = { side: 'Side', topbottom: 'Top / Bottom', back: 'Back', shelf: 'Shelf', divider: 'Divider', endpanel: 'End side panel',
     plinthset: 'Plinth', drawerfront: 'Drawer front', drawertop: 'Drawer top panel', drawerbottom: 'Drawer bottom', drawerback: 'Drawer back',
-    drawerplinth: 'Drawer plinth', door: 'Door', slidedoor: 'Sliding door', infill: 'Infill', cover: 'Cover panel', filler: 'Filler panel' };
+    drawerplinth: 'Drawer plinth', door: 'Door', slidedoor: 'Sliding door', infill: 'Infill', cover: 'Cover panel', filler: 'Filler panel',
+    worktop: 'Worktop', splashback: 'Splashback', cornice: 'Cornice / pelmet', lightpelmet: 'Light pelmet', rail: 'Rail / stretcher', desktop: 'Desk top',
+    bartop: 'Bar top', barfront: 'Bar front', upstand: 'Upstand' };
   function namesRows(p, cabId) {
     var c = cabs(p).find(function (x) { return x.id === cabId; }); if (!c) return null;
     var d = peek(p); if (!d) return null;
