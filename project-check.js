@@ -32,6 +32,7 @@
     { k: 'divider',    l: 'Dividers',       kind: 'panel', max: 4, cat: 'panels' },
     { k: 'endpanel',   l: 'End side panels', kind: 'panel', max: 2, cat: 'panels' },
     { k: 'plinthset',  l: 'Plinth',          kind: 'panel', max: 2, cat: 'panels' },
+    { k: 'sideplinth', l: 'Side plinths',    kind: 'panel', max: 4, cat: 'panels' },   // the plinth return at the end of a run (Mads, 19 Dec 2026)
     { k: 'drawer',     l: 'Drawers (metal sides)', kind: 'item',  max: 8, cat: 'drawers', also: ['hardware'], hw: /runner|drawer/i },
     { k: 'drawerfront',l: 'Drawer fronts',  kind: 'panel', max: 8, cat: 'drawers' },
     { k: 'drawertop',  l: 'Drawer top panels', kind: 'panel', max: 3, cat: 'drawers' },
@@ -104,6 +105,7 @@
     [/\bbase\s+side\b/i, 'side'],          // "Base side" is a side, not a bottom (15 Dec 2026)
     [/drawer.*front|front.*drawer|drawer\s*fascia/i, 'drawerfront'],
     [/drawer.*plinth|plinth.*drawer/i, 'drawerplinth'],
+    [/side\s*-?\s*plinth|plinth\s*(side|return|end)|(return|end)\s*plinth/i, 'sideplinth'],   // before the plain plinth and side rules (19 Dec 2026)
     [/drawer.*top|top.*drawer/i, 'drawertop'],
     [/drawer.*bottom|bottom.*drawer/i, 'drawerbottom'],
     [/drawer.*back|back.*drawer/i, 'drawerback'],
@@ -1087,7 +1089,7 @@
   // Pressing it opens a small list: still-missing first, done ones greyed below. Tapping a name runs Studio's own
   // setPartName, exactly like Side / Top / Bottom / Back: the selected panel is renamed, or the next dot gets the name.
   var DRAW_NAME = { side: 'Side', topbottom: 'Top / Bottom', back: 'Back', shelf: 'Shelf', divider: 'Divider', endpanel: 'End side panel',
-    plinthset: 'Plinth', drawerfront: 'Drawer front', drawertop: 'Drawer top panel', drawerbottom: 'Drawer bottom', drawerback: 'Drawer back',
+    plinthset: 'Plinth', sideplinth: 'Side plinth', drawerfront: 'Drawer front', drawertop: 'Drawer top panel', drawerbottom: 'Drawer bottom', drawerback: 'Drawer back',
     drawerplinth: 'Drawer plinth', door: 'Door', slidedoor: 'Sliding door', infill: 'Infill', cover: 'Cover panel', filler: 'Filler panel',
     worktop: 'Worktop', splashback: 'Splashback', cornice: 'Cornice / pelmet', lightpelmet: 'Light pelmet', rail: 'Rail / stretcher', desktop: 'Desk top',
     bartop: 'Bar top', barfront: 'Bar front', upstand: 'Upstand' };
