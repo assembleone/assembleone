@@ -98,6 +98,8 @@
     '.fiqx-in::placeholder{color:#4a5563;opacity:1}.fiqx-in.num{width:84px;text-align:right}.fiqx-in.wide{width:100%}.fiqx-in:disabled{background:#eef1f5;color:#2f3a47}' +
     '.fiqx-t{width:100%;border-collapse:collapse;font-size:15px}.fiqx-t th{text-align:left;color:#1f2933;font-weight:800;font-size:13px;padding:6px 4px}.fiqx-t td{padding:5px 4px;border-top:1px solid #d5dbe3;vertical-align:middle}' +
     '.fiqx-x{border:0;background:none;color:#8e0f1a;font-size:20px;cursor:pointer}.fiqx-ovr{font-size:13px;color:#a4121c;font-weight:700}.fiqx-red{color:#a4121c;font-size:14px;font-weight:800}' +
+    '#fiqxSummary{padding:12px 14px}#fiqxSummary .fiqx-h{margin:0 0 2px!important}#fiqxSummary .l{padding:3px 0;font-size:16px}#fiqxSummary .sep{margin:4px 0}#fiqxSummary .fiqx-total{padding:9px 14px;margin:6px 0}#fiqxSummary .fiqx-total b{font-size:30px}#fiqxSummary .fiqx-profit{font-size:18px!important}#fiqxSummary .fiqx-in{min-height:34px;padding:3px 8px}' +
+    '.fiqx-addpl-row{margin-top:10px}.fiqx-addpl{width:100%;max-width:520px;min-height:44px;font-weight:700;color:#0b4bd6;border:2px dashed #93b4f0!important;background:#f4f7ff;cursor:pointer}' +
     '.fiqx-sum{position:sticky;top:0;align-self:start}.fiqx-sum .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:18px;color:#061a33}' +
     '.fiqx-sum .l span:first-child{color:#061a33}.fiqx-sum .sep{border-top:2px solid #061a33;margin:8px 0}.fiqx-sum .fiqx-in{font-size:17px}.fiqx-profit{font-size:21px!important;font-weight:800}' +
     '.fiqx-q{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0 4px}.fiqx-q button{font-size:13px;padding:3px 9px;border:1.5px solid #7b8696;border-radius:6px;background:#fff;color:#061a33;cursor:pointer}' +
@@ -549,9 +551,15 @@
     if (!items.length) return pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h">Items from your price list</div><div class="fiqx-sub">Nothing here yet. Open the <a href="#" data-act="pricelist">Price list</a> and add your lights, hinges, drawers and handles once. They will appear here with a + button.</div></div>';
     var qty = {};
     (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'item' && l.itemId) qty[l.itemId] = (qty[l.itemId] || 0) + (Number(l.qty) || 0); }); });
-    var html = pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items from your price list</div><div class="fiqx-sub">Press + for each one you need. Press − to take one off.</div>';
+    // Only the items in THIS quote are listed (the ones Project Check filled in, or picked below); the rest of the price list stays
+    // in the price list and is picked with "+ Add from price list" (Mads, 19 Dec 2026).
+    var inQuote = items.filter(function (i) { return (qty[i.id] || 0) > 0; }), others = items.filter(function (i) { return !((qty[i.id] || 0) > 0); });
+    var picker = others.length ? '<select class="fiqx-in fiqx-addpl" data-fiqx-addpl aria-label="Add an item from your price list"><option value="">+ Add from price list…</option>' +
+      C.CATEGORIES.map(function (c) { var g = others.filter(function (i) { return i.category === c[0]; }); return g.length ? '<optgroup label="' + esc(c[1]) + '">' + g.map(function (i) { return '<option value="' + esc(i.id) + '">' + esc(i.name) + (i.cost !== null && i.cost !== undefined ? ' – ' + money(i.cost) + ' / ' + esc(i.unit) : '') + '</option>'; }).join('') + '</optgroup>' : ''; }).join('') + '</select>' : '';
+    var html = pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items in this quote</div>' +
+      (inQuote.length ? '' : '<div class="fiqx-sub">None yet. Items chosen in Project Check show here; add anything extra from your price list below.</div>');
     C.CATEGORIES.forEach(function (c) {
-      var rows = items.filter(function (i) { return i.category === c[0]; }); if (!rows.length) return;
+      var rows = inQuote.filter(function (i) { return i.category === c[0]; }); if (!rows.length) return;
       html += '<div class="fiqx-ai-h">' + esc(c[1]) + '</div>' + rows.map(function (i) {
         var n = qty[i.id] || 0, price = i.cost !== null && i.cost !== undefined ? money(i.cost) + ' / ' + esc(i.unit) : '<span class="fiqx-ovr">no price</span>';
         return '<div class="fiqx-ai-row"><div class="fiqx-ai-name">' + esc(i.name) + '<span class="fiqx-sub">' + price + (n > 0 && i.cost !== null && i.cost !== undefined ? ' &middot; <b>' + money(Math.round(i.cost * 100 * n) / 100) + '</b> for ' + n : '') + '</span></div>' +
@@ -560,7 +568,7 @@
           '<button type="button" data-act="itemqty" data-id="' + esc(i.id) + '" data-d="1" aria-label="One more ' + esc(i.name) + '">+</button></div></div>';
       }).join('');
     });
-    return html + '</div>';
+    return html + (picker ? '<div class="fiqx-addpl-row">' + picker + '</div>' : '') + '</div>';
   }
   function extrasCardHtml(p, e, v, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', extra = [], first = (v.sections || [])[0];
@@ -572,7 +580,7 @@
     var r = ro ? (v.results || C.compute(v)) : C.compute(v);
     return '<div class="fiqx-card fiqx-extras"><h3 class="fiqx-h">ADDITIONAL COSTS</h3>' + quickItemsHtml(v, ro) +
       (extra.length ? '<div style="overflow-x:auto"><table class="fiqx-t"><thead><tr><th>Type</th><th colspan="2">Item</th><th>Qty</th><th>Unit cost</th><th>Total</th><th></th></tr></thead><tbody>' + extra.join('') + '</tbody></table></div>' : '') +
-      (ro ? '' : '<div class="fiqx-sub" style="margin:6px 0 12px">Need something that is not here? Add it to your <a href="#" data-act="pricelist">Price list</a> and it appears with a + button.</div>') +
+      (ro ? '' : '<div class="fiqx-sub" style="margin:6px 0 12px">Something that is not in your price list yet? Add it to your <a href="#" data-act="pricelist">Price list</a> first, then pick it with + Add from price list.</div>') +
       (dm ? '<div class="fiqx-row" style="margin-top:8px">Day rate ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.dayRate)) + '" data-ib="dayRate"' + dis + '> per day <span class="fiqx-sub">(days go in each design)</span></div>' :
       '<div class="fiqx-sub" style="margin-top:8px">Labour</div><div class="fiqx-row"><input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.labourDays)) + '" data-ib="labourDays"' + dis + '> days × ' + esc(sym()) + ' <input class="fiqx-in num" inputmode="decimal" value="' + esc(amt(i.dayRate)) + '" data-ib="dayRate"' + dis + '> per day <strong id="fiqxLabourTotal">' + money(r.labourCharged) + '</strong></div>') +
       (dm && !looseOc ? '' : '<div class="fiqx-sub" style="margin-top:12px">Transport and other costs</div><table class="fiqx-t"><tbody>' + (i.otherCosts || []).map(function (o, k) {
@@ -729,8 +737,8 @@
       (taxUnset ? '<div class="fiqx-red" style="text-align:right">Type a tax rate. 0 is fine.</div>' : '') +
       '<div class="l"><span>' + taxName + '</span><span>' + (r.taxSet ? money(r.taxAmount) : '—') + '</span></div>' +
       '<div class="fiqx-total"><span>SUGGESTED CUSTOMER TOTAL</span><b>' + (r.taxSet ? money(r.suggestedTotal) : '—') + '</b></div>' + (incomplete ? '<div class="fiqx-red" style="margin:-4px 0 8px">Incomplete: some prices or sheet materials are missing.</div>' : '') +
-      designSplitHtml(v, r, ro) +
-      '<div class="l fiqx-profit"><span>ESTIMATED PROFIT</span><span style="color:#0b4a24">' + money(r.profit) + ' <span class="fiqx-sub">(' + r.marginPct.toFixed(1) + '%)</span></span></div>';
+      '<div class="l fiqx-profit"><span>ESTIMATED PROFIT</span><span style="color:#0b4a24">' + money(r.profit) + ' <span class="fiqx-sub">(' + r.marginPct.toFixed(1) + '%)</span></span></div>' +
+      designSplitHtml(v, r, ro);
   }
   function refreshSummary(e) {
     pageCur = C.currencyOf(e);
@@ -794,6 +802,11 @@
     } else if ((a = t.getAttribute('data-ss'))) { var s = e.draft.sections.find(function (x) { return x.id === a.split('|')[0]; }); if (s) { s.roomId = t.value || null; var r = ((jobById(e.projectId) || {}).rooms || []).find(function (x) { return x.id === t.value; }); if (r && /^Section \d+$/.test(s.name)) s.name = r.name; } }
     else if (t.getAttribute('data-eb') === 'currency') { e.currency = C.currencyCode(t.value); pageCur = e.currency; }
     else if ((a = t.getAttribute('data-csel'))) { if (!applySavedSheet(e, a, t.value)) return; }
+    else if (t.hasAttribute('data-fiqx-addpl')) {   // "+ Add from price list": the item comes into this quote with 1, then + / − as usual
+      var pit = t.value && C.findItem(priceList(), t.value); if (!pit) return;
+      var have = null; e.draft.sections.forEach(function (s) { (s.lines || []).forEach(function (l) { if (!have && l.type === 'item' && l.itemId === pit.id) have = l; }); });
+      if (have) have.qty = (Number(have.qty) || 0) + 1; else if (e.draft.sections[0]) e.draft.sections[0].lines.push(C.lineFromItem('item', pit, { qty: 1 }));
+    }
     else return;
     persist(); render();
   }, true);
