@@ -4992,7 +4992,13 @@ function applyScanMethodUI(){
 document.querySelectorAll('#scanMethodSwitch .scan-method-opt').forEach(b=>b.onclick=()=>{setScanMethod(b.dataset.method);resetNumberRepeat();setNumberStatus('');applyScanMethodUI()});
 applyScanMethodUI();
 const TESSERACT_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-const NUMBER_CONFIRM_FRAMES=3,NUMBER_HISTORY_FRAMES=4,NUMBER_REPEAT_QUIET_MS=3000;
+// Safety (20 Dec 2026, Mads: the phone mixed up 45 and 49). A panel opens only when 4 of the
+// last 6 readings agree AND none of those 6 read a different panel; every reading is also
+// checked by a second read of the camera's own grey picture; and a number smaller than
+// NUMBER_MIN_TEXT_PX camera pixels is not read at all (all the look-alike mistakes in the
+// camera tests, 5/3, 6/8, 8/5, 9/5, happened on small text).
+const NUMBER_CONFIRM_FRAMES=4,NUMBER_HISTORY_FRAMES=6,NUMBER_REPEAT_QUIET_MS=3000,NUMBER_MIN_TEXT_PX=24;
+let numberSmall=false,numberLastLine=null;
 let numberWorker=null,numberWorkerPromise=null,numberBusy=false,numberCanvas=null,numberCtx=null;
 let numberHistory=[],numberLastKey=null,numberLastSeenAt=0,numberStatusTimer=null;
 function setNumberStatus(text,warn){
@@ -5092,7 +5098,7 @@ function numberCropCanvas(){
  text.forEach(c=>{const ln=lines.find(l=>c.y0<=l.y1&&c.y1>=l.y0&&ht(c)>=(l.y1-l.y0+1)*0.35);
   if(ln){ln.cs.push(c);ln.y0=Math.min(ln.y0,c.y0);ln.y1=Math.max(ln.y1,c.y1)}else lines.push({y0:c.y0,y1:c.y1,cs:[c]})});
  const pick=lines.filter(l=>l.cs.length>=2&&(l.y1-l.y0+1)>=7).sort((a,b)=>Math.abs((a.y0+a.y1)/2-h/2)-Math.abs((b.y0+b.y1)/2-h/2))[0];
- numberCut=false;numberDropped='';
+ numberCut=false;numberDropped='';numberSmall=false;numberLastLine=null;
  const mean=sum/n;
  numberLastCrop={video:vw+'×'+vh,box:Math.round(x0)+','+Math.round(y0)+' '+Math.round(sw)+'×'+Math.round(sh),light:Math.round(mean),contrast:Math.round(Math.sqrt(Math.max(0,sq/n-mean*mean)))};
  if(!numberCanvas){numberCanvas=document.createElement('canvas');numberCtx=numberCanvas.getContext('2d',{willReadFrequently:true})}
@@ -5102,6 +5108,7 @@ function numberCropCanvas(){
  // left out, never guessed (7013 cut read as 7012); words wholly inside are kept, so a
  // spreadsheet cell running off the edge no longer stops the number beside it.
  const lh=pick.y1-pick.y0+1;
+ numberLastCrop.lh=Math.round(lh/k);numberSmall=lh/k<NUMBER_MIN_TEXT_PX;
  const members=comps.filter(c=>!c.line&&c.count>=3&&(c.y0+c.y1)/2>=pick.y0&&(c.y0+c.y1)/2<=pick.y1).sort((a,b)=>a.x0-b.x0),words=[];
  members.forEach(c=>{const wd=words[words.length-1];if(wd&&c.x0-wd.x1<=lh*0.8){wd.cs.push(c);wd.x1=Math.max(wd.x1,c.x1);wd.y0=Math.min(wd.y0,c.y0);wd.y1=Math.max(wd.y1,c.y1)}else words.push({x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,cs:[c]})});
  const keep=words.filter(wd=>!(wd.x0<=1||wd.x1>=w-2||wd.y0<=1||wd.y1>=h-2));
@@ -5111,7 +5118,7 @@ function numberCropCanvas(){
  // (small typed text at its own size was read as nothing or as EE).
  const kept=new Set();keep.forEach(wd=>wd.cs.forEach(c=>kept.add(comps.indexOf(c))));
  const bx0=Math.min(...keep.map(x=>x.x0)),bx1=Math.max(...keep.map(x=>x.x1)),by0=Math.min(...keep.map(x=>x.y0)),by1=Math.max(...keep.map(x=>x.y1));
- const rw=bx1-bx0+1,rh=by1-by0+1;
+ const rw=bx1-bx0+1,rh=by1-by0+1;numberLastLine={x0:bx0,y0:by0,w:rw,h:rh};
  if(!numberTmp)numberTmp=document.createElement('canvas');numberTmp.width=rw;numberTmp.height=rh;
  const tctx=numberTmp.getContext('2d'),tim=tctx.createImageData(rw,rh),td=tim.data;
  for(let y=0;y<rh;y++)for(let x=0;x<rw;x++){const id=lab[(by0+y)*w+bx0+x],i=(y*rw+x)*4,v=(id>=0&&kept.has(id))?0:255;td[i]=td[i+1]=td[i+2]=v;td[i+3]=255}
@@ -5259,15 +5266,44 @@ function showNumberDiag(text,r){
  if(numberCanvas&&numberCanvas.width){pic.width=numberCanvas.width;pic.height=numberCanvas.height;pic.getContext('2d').drawImage(numberCanvas,0,0)}
  txt.textContent=info;
 }
-function handleNumberFrame(text){
- const r=readNumberFrame(text),key=r?numberResultKey(r):null,now=Date.now();
- if(numberDiagOn())showNumberDiag(text,r);
+// A second, independent read of the same number: the camera's own grey picture of that line
+// (not the black-and-white copy the first read gets), at the same size. A reading counts only
+// when both reads mean the same panel. When the second read means a different panel the frame
+// is marked unsure, which (like a reading of another panel) stops anything opening; when it
+// reads nothing clear the frame simply does not count.
+function numberSecondCanvas(){
+ const L=numberLastLine,src=numberWork;if(!L||!src||!L.h)return null;
+ const pad=Math.round(L.h*0.25),sx=Math.max(0,L.x0-pad),sy=Math.max(0,L.y0-pad),sw=Math.min(src.width-sx,L.w+2*pad),sh=Math.min(src.height-sy,L.h+2*pad);
+ if(sw<4||sh<4)return null;
+ const s=Math.max(0.5,Math.min(5,48/L.h)),m=24,c=document.createElement('canvas');
+ c.width=Math.round(sw*s)+2*m;c.height=Math.round(sh*s)+2*m;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=true;
+ g.drawImage(src,sx,sy,sw,sh,m,m,Math.round(sw*s),Math.round(sh*s));
+ return c;
+}
+async function numberDecideFrame(text){
+ if(numberSmall){numberDropped='the number is too small, move closer';handleNumberFrame('');setNumberStatus('Move closer to the number');return}
+ const r=readNumberFrame(text);let second=null;
+ if(r&&r.kind==='match'&&numberWorker){
+  const c=numberSecondCanvas();
+  if(c)second=numberTextFromResult((await numberWorker.recognize(c)).data);
+ }
+ handleNumberFrame(text,second);
+}
+window.fiqNumberDecideFrame=numberDecideFrame;
+function handleNumberFrame(text,second){
+ let r=readNumberFrame(text),key=r?numberResultKey(r):null;const now=Date.now();
+ if(r&&r.kind==='match'&&second!=null){const r2=readNumberFrame(second),k2=r2?numberResultKey(r2):null;if(k2!==key){numberDropped='second read: '+(String(second).replace(/\s+/g,' ').trim().slice(0,20)||'nothing');key=k2&&/^match:/.test(k2)?'unsure':null;if(!key)r=null}}
+ if(numberDiagOn())showNumberDiag(text,key==='unsure'?null:r);
  numberHistory.push(key);if(numberHistory.length>NUMBER_HISTORY_FRAMES)numberHistory.shift();
- if(!key)return;
+ if(!key||key==='unsure')return;
  // The label just acted on is still in view: nothing happens again until it has been out
  // of view for NUMBER_REPEAT_QUIET_MS.
  if(key===numberLastKey&&(now-numberLastSeenAt)<NUMBER_REPEAT_QUIET_MS){numberLastSeenAt=now;return}
  if(numberHistory.filter(k=>k===key).length<NUMBER_CONFIRM_FRAMES)return;
+ // Any reading of another panel, or an unsure reading, among the last frames: nothing opens.
+ // (A number read as no panel at all, KB838, does not count against it.)
+ if(numberHistory.some(k=>k&&k!==key&&(k==='unsure'||/^match:/.test(k)))){setNumberStatus('Hold still, the number is not clear yet');return}
  numberHistory=[];numberLastKey=key;numberLastSeenAt=now;
  if(r.kind==='match'){
   $("#scanResult").textContent='Panel number '+r.token+' found';
@@ -5290,7 +5326,8 @@ async function numberScanTick(){
    const w=await ensureNumberReader();
    const canvas=scanRunning&&getScanMethod()==='number'&&!numberViewOpen()?numberCropCanvas():null;
    if(canvas&&numberCut){numberDropped='the number touches the box edge, move so all of it is inside';numberRawText=null;numberReadMs=0;handleNumberFrame('')}
-   else if(canvas){const t0=performance.now();const out=await w.recognize(canvas);numberReadMs=Math.round(performance.now()-t0);numberReadError='';if(scanRunning&&getScanMethod()==='number'){numberRawText=out&&out.data?out.data.text:'';handleNumberFrame(numberTextFromResult(out&&out.data))}}
+   else if(canvas&&numberSmall){numberRawText=null;numberReadMs=0;await numberDecideFrame('')}
+   else if(canvas){const t0=performance.now();const out=await w.recognize(canvas);numberReadMs=Math.round(performance.now()-t0);numberReadError='';if(scanRunning&&getScanMethod()==='number'){numberRawText=out&&out.data?out.data.text:'';await numberDecideFrame(numberTextFromResult(out&&out.data))}}
    else if(numberDiagOn()&&scanRunning&&!numberViewOpen()){numberReadError='no camera picture yet';showNumberDiag('',null)}
   }
  }catch(e){
