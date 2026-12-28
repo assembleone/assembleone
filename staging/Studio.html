@@ -101,7 +101,9 @@ window.FIQ_FIREBASE_CONFIG={
       var sizeCheck='<script src="'+scriptUrl('panel-size-check.js',await exists('panel-size-check.js'))+'"><\/script>';
       // Drawing "+ Custom Part" (Mads, 18 Nov 2026): type or say your own part name; works exactly like Side / Top / Bottom / Back. Its own file, the core is untouched.
       var customPart='<script src="'+scriptUrl('studio-custom-part.js',await exists('studio-custom-part.js'))+'"><\/script>';
-      html=html.slice(0,bodyClose)+patch+hardening+snapshot+cloud+estimator+academy+header+stageChoice+sizeCheck+customPart+banner+retitle+guard+html.slice(bodyClose);
+      // Send to AssembleIQ (Mads, 28 Dec 2026): one button in Panel Check downloads one file with only the open unit. Its own file, the core is untouched.
+      var assembleIQ='<script src="'+scriptUrl('studio-assembleiq.js',await exists('studio-assembleiq.js'))+'"><\/script>';
+      html=html.slice(0,bodyClose)+patch+hardening+snapshot+cloud+estimator+academy+header+stageChoice+sizeCheck+customPart+assembleIQ+banner+retitle+guard+html.slice(bodyClose);
       document.open();document.write(html);document.close();
     }catch(e){
       console.error(e);
