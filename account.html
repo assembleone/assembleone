@@ -52,7 +52,8 @@ a{color:inherit}
       <div class="msg show ok">One last step: tell us your company name to start your 30 day free trial.</div>
       <div class="msg" id="setupErr"></div>
       <label for="setupCompany">Company name</label><input type="text" id="setupCompany" required autocomplete="organization">
-      <label for="setupOwner">Your name</label><input type="text" id="setupOwner" required autocomplete="name">
+      <label for="setupFirst">First name</label><input type="text" id="setupFirst" required maxlength="60" autocomplete="given-name">
+      <label for="setupSurname">Surname</label><input type="text" id="setupSurname" required maxlength="80" autocomplete="family-name">
       <label class="accept"><input type="checkbox" id="setupTerms" required> <span>I accept the <a href="terms.html" target="_blank">Terms of Service</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>
       <button type="submit" id="setupBtn">Start Free Trial</button>
     </form>
@@ -131,7 +132,9 @@ onAuthStateChanged(auth, async (user) => {
           return;
         }catch(e){ console.warn("Could not finish setup", e); }
       }
-      document.getElementById("setupOwner").value = user.displayName || "";
+      const known = String(user.displayName || "").trim().split(/\s+/);
+      document.getElementById("setupFirst").value = known.shift() || "";
+      document.getElementById("setupSurname").value = known.join(" ");
       document.getElementById("setupForm").style.display = "block";
       document.querySelector(".acct-apps").style.display = "none";
       return;
@@ -156,8 +159,9 @@ document.getElementById("setupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("setupBtn"), err = document.getElementById("setupErr");
   const companyName = document.getElementById("setupCompany").value.trim();
-  const ownerName = document.getElementById("setupOwner").value.trim();
-  if(!companyName || !ownerName || !document.getElementById("setupTerms").checked) return;
+  const firstName = document.getElementById("setupFirst").value.trim(), surname = document.getElementById("setupSurname").value.trim();
+  const ownerName = (firstName + " " + surname).replace(/\s+/g, " ");
+  if(!companyName || !firstName || !surname || !document.getElementById("setupTerms").checked){ err.textContent = "Please fill in your company name, first name and surname."; err.className = "msg show error"; return; }
   btn.disabled = true; btn.textContent = "Setting up your company..."; err.className = "msg";
   const plan = new URLSearchParams(location.search).get("plan") || null;
   try{

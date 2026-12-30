@@ -51,7 +51,8 @@ a{color:inherit}
     <div class="or">or</div>
     <form id="signupForm">
       <div class="field"><label for="companyName">Company name</label><input id="companyName" required type="text" autocomplete="organization"></div>
-      <div class="field"><label for="ownerName">Your name</label><input id="ownerName" required type="text" autocomplete="name"></div>
+      <div class="field"><label for="firstName">First name</label><input id="firstName" required type="text" maxlength="60" autocomplete="given-name"></div>
+      <div class="field"><label for="surname">Surname</label><input id="surname" required type="text" maxlength="80" autocomplete="family-name"></div>
       <div class="field"><label for="email">Email</label><input id="email" required type="email" autocomplete="email"></div>
       <div class="field"><label for="password">Password</label><div class="pw"><input id="password" required type="password" minlength="8" autocomplete="new-password"><button type="button" id="showPw">Show</button></div></div>
       <label class="accept"><input id="acceptTerms" type="checkbox" required><span>I accept the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
@@ -103,7 +104,7 @@ document.getElementById("googleBtn").addEventListener("click", async () => {
 });
 
 // What was typed is kept in this tab (never the password), so coming back to this page does not mean typing it all again.
-const DRAFT = "fittersiq_signup_draft", DRAFT_FIELDS = ["companyName", "ownerName", "email"];
+const DRAFT = "fittersiq_signup_draft", DRAFT_FIELDS = ["companyName", "firstName", "surname", "email"];
 try {
   const d = JSON.parse(sessionStorage.getItem(DRAFT) || "{}");
   DRAFT_FIELDS.forEach((id) => { const el = document.getElementById(id); if (!el.value && d[id]) el.value = d[id]; });
@@ -124,10 +125,16 @@ function showMsg(text, kind) {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const companyName = document.getElementById("companyName").value.trim();
-  const ownerName = document.getElementById("ownerName").value.trim();
+  // First name and surname are both needed (Mads, 30 Dec 2026); they are kept together as the owner's full name, as before.
+  const firstName = document.getElementById("firstName").value.trim(), surname = document.getElementById("surname").value.trim();
+  const ownerName = (firstName + " " + surname).replace(/\s+/g, " ");
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
+  if (!companyName || !firstName || !surname) {
+    showMsg("Please fill in your company name, first name and surname.", "error");
+    return;
+  }
   if (!document.getElementById("acceptTerms").checked) {
     showMsg("Please accept the Terms of Service and Privacy Policy.", "error");
     return;
