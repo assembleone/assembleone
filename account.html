@@ -70,6 +70,7 @@ a{color:inherit}
   </div>
 </div>
 
+<script src="legal-view.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
@@ -112,15 +113,17 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("acctEmail").textContent = user.email || "";
 
   try{
-    const tokenResult = await user.getIdTokenResult();
-    const companyId = tokenResult.claims.companyId;
+    let companyId = (await user.getIdTokenResult()).claims.companyId;
+    // No company in this sign-in pass: it may be an old one from before the email was verified, or before setup was finished on
+    // another device. Fetch a new one first; the server refuses an old one (30 Dec 2026).
+    if(!companyId) companyId = (await user.getIdTokenResult(true)).claims.companyId;
     if(!companyId){
       // Setup did not finish on the verify page (for example the email link opened in another tab): finish it here.
-      let pendingRaw = null;
-      try { pendingRaw = sessionStorage.getItem("fittersiq_pending_onboarding") || localStorage.getItem("fittersiq_pending_onboarding"); } catch (e) {}
-      if(pendingRaw){
+      const read = (store) => { try { const p = JSON.parse(store.getItem("fittersiq_pending_onboarding") || "null"); return p && (!p.email || p.email.toLowerCase() === String(user.email || "").toLowerCase()) ? p : null; } catch (e) { return null; } };
+      const pending = read(sessionStorage) || read(localStorage);
+      if(pending){
         try{
-          const { companyName, ownerName, plan, termsVersion } = JSON.parse(pendingRaw);
+          const { companyName, ownerName, plan, termsVersion } = pending;
           await completeOnboarding({ companyName, ownerName, plan, termsVersion });
           try { sessionStorage.removeItem("fittersiq_pending_onboarding"); localStorage.removeItem("fittersiq_pending_onboarding"); } catch (e) {}
           await user.getIdToken(true);

@@ -16,11 +16,13 @@ p,li{color:#24384f}.muted{color:var(--muted);font-size:13px}ul{padding-left:20px
 .draft{background:#fff3c4;border:1px solid #f0d27a;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14px}
 a{color:#1969e8}
 @media(max-width:600px){.card{padding:22px 16px}h1{font-size:23px}}
+.back-row{margin:0 0 18px}.back-row.end{margin:28px 0 0}.back-btn{display:inline-block;padding:13px 22px;border-radius:12px;background:#65c536;color:#0b2545;font-weight:800;font-size:16px;text-decoration:none}
 </style>
 </head>
 <body>
 <main>
 <div class="card">
+<p class="back-row"><a class="back-btn" href="signup.html">&larr; Back to sign up</a></p>
 <h1>Terms of Service</h1>
 <p class="muted">FittersIQ · Last updated 18 October 2026</p>
 
@@ -89,7 +91,15 @@ a{color:#1969e8}
 
 <p class="muted">Questions: <a href="mailto:hello@fittersiq.com">hello@fittersiq.com</a></p>
 <p class="muted" style="font-size:11px;margin-top:40px">Legal notice: FittersIQ is run by Mads Miller Eriksen (autónomo), Carrer Font i Monteros 27, 11B, 07003 Palma de Mallorca, Spain, NIF/NIE Z0341705E.</p>
+<p class="back-row end"><a class="back-btn" href="signup.html">&larr; Back to sign up</a></p>
 </div>
 </main>
+<script>
+// Shown only to people who came from sign-up. Inside the sign-up page (the normal way) that page shows its own Back button.
+(function(){
+  var from = (document.referrer.match(/\/(signup|account)\.html/) || [])[1], show = window.self === window.top && from;
+  document.querySelectorAll(".back-row").forEach(function(r){ r.style.display = show ? "" : "none"; if (show) r.querySelector("a").href = from + ".html"; });
+})();
+</script>
 </body>
 </html>

@@ -62,6 +62,7 @@ a{color:inherit}
   </div>
 </div>
 
+<script src="legal-view.js"></script>
 <script type="module">
 // The version of terms.html / privacy.html the customer accepted; stored with the company (Mads 17 Oct 2026).
 const TERMS_VERSION = "2026-10-18";
@@ -101,6 +102,16 @@ document.getElementById("googleBtn").addEventListener("click", async () => {
   }
 });
 
+// What was typed is kept in this tab (never the password), so coming back to this page does not mean typing it all again.
+const DRAFT = "fittersiq_signup_draft", DRAFT_FIELDS = ["companyName", "ownerName", "email"];
+try {
+  const d = JSON.parse(sessionStorage.getItem(DRAFT) || "{}");
+  DRAFT_FIELDS.forEach((id) => { const el = document.getElementById(id); if (!el.value && d[id]) el.value = d[id]; });
+} catch (e) {}
+document.getElementById("signupForm").addEventListener("input", () => {
+  try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((id) => [id, document.getElementById(id).value])))); } catch (e) {}
+});
+
 const form = document.getElementById("signupForm");
 const msg = document.getElementById("formMsg");
 const submitBtn = document.getElementById("submitBtn");
@@ -130,14 +141,16 @@ form.addEventListener("submit", async (e) => {
   submitBtn.textContent = "Creating your account...";
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: ownerName });
-    await sendEmailVerification(cred.user, { url: "https://app.fittersiq.com/account.html" });
-
-    const pending = JSON.stringify({ companyName, ownerName, plan, termsVersion: TERMS_VERSION });
-    sessionStorage.setItem("fittersiq_pending_onboarding", pending);
+    // Kept first, and with the email it belongs to: a failed email below must not lose the company details,
+    // and on a shared computer they must never be used for somebody else's account.
+    const pending = JSON.stringify({ companyName, ownerName, plan, termsVersion: TERMS_VERSION, email });
+    try { sessionStorage.setItem("fittersiq_pending_onboarding", pending); } catch (e) {}
     // Also kept in this browser, so setup still finishes if the email link opens in another tab.
     try { localStorage.setItem("fittersiq_pending_onboarding", pending); } catch (e) {}
-    location.href = "verify.html";
+    let sent = true;
+    try { await updateProfile(cred.user, { displayName: ownerName }); } catch (e) {}
+    try { await sendEmailVerification(cred.user, { url: "https://app.fittersiq.com/account.html" }); } catch (e) { sent = false; }
+    location.href = "verify.html" + (sent ? "" : "?mail=failed");
   } catch (err) {
     submitBtn.disabled = false;
     submitBtn.textContent = "Start Free Trial";

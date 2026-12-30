@@ -40,13 +40,14 @@ a{color:inherit}
     <div class="msg" id="formMsg"></div>
     <button class="primary" id="continueBtn" type="button">I've verified — Continue</button>
     <button class="secondary" id="resendBtn" type="button">Resend verification email</button>
-    <div class="secondary-link"><a href="signin.html">Back to Sign In</a></div>
+    <div class="secondary-link">Wrong email address? <a href="signup.html" id="backSignUp">Back to sign up</a></div>
+    <div class="secondary-link"><a href="signin.html" id="backSignIn">Back to Sign In</a></div>
   </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, sendEmailVerification, reload, signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-functions.js";
 
 const firebaseConfig = {
@@ -73,9 +74,21 @@ function showMsg(text, kind) {
   msg.className = "msg show " + kind;
 }
 
-let currentUser = null;
+let currentUser = null, leaving = false, failures = 0;
+const mailFailed = new URLSearchParams(location.search).get("mail") === "failed";
+
+// Both ways back sign this unfinished account out first. Without that, the sign-in page saw the person as signed in
+// and sent them straight back here (30 Dec 2026).
+for (const [id, page] of [["backSignUp", "signup.html"], ["backSignIn", "signin.html"]]) {
+  document.getElementById(id).addEventListener("click", async (e) => {
+    e.preventDefault(); leaving = true;
+    try { await signOut(auth); } catch (err) {}
+    location.href = page;
+  });
+}
 
 onAuthStateChanged(auth, (user) => {
+  if (leaving) return;
   if (!user) {
     location.href = "signin.html";
     return;
@@ -84,12 +97,17 @@ onAuthStateChanged(auth, (user) => {
   statusText.textContent = `We've sent a verification link to ${user.email}.`;
   if (user.emailVerified) {
     statusText.textContent = "Your email is already verified.";
+    finishSetup(false);
+  } else if (mailFailed) {
+    statusText.textContent = `We need to check that ${user.email} is yours.`;
+    showMsg("The email could not be sent. Please press Resend verification email.", "error");
   }
 });
 
 let finishing = false;
 async function finishSetup(fromButton) {
-  if (!currentUser || finishing) return;
+  if (!currentUser || finishing || leaving) return;
+  if (!fromButton && failures >= 3) return;   // stop trying by itself; the button still works
   finishing = true;
   if (fromButton) { continueBtn.disabled = true; continueBtn.textContent = "Checking..."; }
   try {
@@ -101,19 +119,24 @@ async function finishSetup(fromButton) {
       finishing = false;
       return;
     }
-    let pendingRaw = sessionStorage.getItem("fittersiq_pending_onboarding");
-    try { pendingRaw = pendingRaw || localStorage.getItem("fittersiq_pending_onboarding"); } catch (e) {}
-    if (pendingRaw) {
-      const { companyName, ownerName, plan, termsVersion } = JSON.parse(pendingRaw);
+    // The sign-in pass (ID token) from before the email was verified still says "not verified", and the server refuses it.
+    // Fetch a new one BEFORE asking the server to finish setup (30 Dec 2026: "Something went wrong finishing setup").
+    await currentUser.getIdToken(true);
+    const done = (await currentUser.getIdTokenResult()).claims.companyId;   // already set up, for example on the phone
+    const read = (store) => { try { const p = JSON.parse(store.getItem("fittersiq_pending_onboarding") || "null"); return p && (!p.email || p.email.toLowerCase() === String(currentUser.email || "").toLowerCase()) ? p : null; } catch (e) { return null; } };
+    const pending = done ? null : read(sessionStorage) || read(localStorage);
+    if (pending) {
+      const { companyName, ownerName, plan, termsVersion } = pending;
       await completeOnboarding({ companyName, ownerName, plan, termsVersion });
-      sessionStorage.removeItem("fittersiq_pending_onboarding");
-      try { localStorage.removeItem("fittersiq_pending_onboarding"); } catch (e) {}
+      try { sessionStorage.removeItem("fittersiq_pending_onboarding"); localStorage.removeItem("fittersiq_pending_onboarding"); } catch (e) {}
     }
     // Refresh the ID token so the new companyId/role claims are picked up.
     await currentUser.getIdToken(true);
     location.href = "account.html";
   } catch (err) {
-    showMsg("Something went wrong finishing setup. Please try again.", "error");
+    failures += 1;
+    console.warn("Could not finish setup", err);
+    showMsg(navigator.onLine === false || err.code === "auth/network-request-failed" ? "No internet connection. Please check it and try again." : "Something went wrong finishing setup. Please try again.", "error");
     continueBtn.disabled = false;
     continueBtn.textContent = "I've verified — Continue";
     finishing = false;
