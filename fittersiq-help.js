@@ -170,7 +170,7 @@
   // same page are shown as 1, 2, 3 in the order of their lesson numbers. The same names stand in HELP_PAGES in academy/members/account.js.
   // Only lessons in a published course ticked "Included with FittersIQ" and shown in this app count, because every customer can watch those.
   // The Academy server is asked only after somebody presses a video button: the first signed-in call gives a company one of the free founding places.
-  const PAGE_NAMES = { jobs:"Home", mark:"Drawing", plan:"Panel Plan", parts:"Panel Check", qr:"QR and Scan", quote:"Quote Builder", cutting:"Cutting List", "m-measure":"Phone measuring", "m-scan":"Phone scanning" };
+  const PAGE_NAMES = { jobs:"Home", mark:"Drawing", next:"Next drawing", plan:"Panel Plan", parts:"Panel Check", qr:"QR and Scan", quote:"Quote Builder", cutting:"Cutting List", "m-measure":"Phone measuring", "m-scan":"Phone scanning" };
   const FIRST_KNOWN = ["m-measure"];   // pages whose video is published already, for people who have never opened the Academy (their list is not known yet)
   const WORDS = {
     en:["Watch the video for this page","No video for this page yet.","All training videos","Close","Opening the video…","The video needs an internet connection. Your work is not affected.","The video could not be opened just now. Please try again in a moment.","Try again","Help","Video"],
@@ -218,9 +218,10 @@
   // The measurements card and the Start here window lie over the page: there the Home video ("Where did my job go?") is the one that helps.
   const cardOpen = () => { const m=document.getElementById("siteRoomDetailsModal"); return !!m&&m.classList.contains("open"); };
   const startOpen = () => !!document.getElementById("newProjectLanding");
+  const nextSheet = () => document.querySelector(".fiq-nx-sheet");   // "What are you drawing next?" has a video of its own, so the Drawing icon keeps one (Mads, 31 Dec 2026)
   function topicKey(){
     const c=currentContext(), s=c.key.slice(c.key.indexOf("-")+1);
-    if(appName()==="studio") return cardOpen()||startOpen() ? "jobs" : s;
+    if(appName()==="studio") return cardOpen()||startOpen() ? "jobs" : nextSheet() ? "next" : s;
     if(["measure","newSiteJob","siteVisitSummary","sentToStudio"].includes(s)) return "m-measure";
     if(s==="scan"||s==="install") return "m-scan";
     if(s==="projects"){ try{ if((0,eval)("typeof projectsListMode!=='undefined' && projectsListMode")==="site") return "m-measure"; }catch(e){} }
@@ -313,6 +314,7 @@
     if(start) start.classList.toggle("fiq-hv-room",on&&home);   // its own strip at the bottom of the box, so it never covers the picture, the words or the arrow
     place("fiqHelpCard","fiq-hv-card",on&&card&&!!x,b=>{ if(b.nextElementSibling!==x) x.insertAdjacentElement("beforebegin",b); },9);
     place("fiqHelpSide","fiq-hv-side",on&&!big&&!home&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; });
+    const nx=nextSheet(); place("fiqHelpNext","fiq-hv-pill fiq-hv-next",on&&v.topic==="next"&&!!nx,b=>{ if(b.parentElement!==nx) nx.appendChild(b); },9);
     place("fiqHelpBig","fiq-hv-pill",on&&big,b=>{ if(!b.isConnected) document.body.appendChild(b); });
   }
 
@@ -468,6 +470,7 @@
       .fiq-hv-side:after{content:"";position:absolute;inset:-3px -8px}
       .fiq-hv-pill{position:fixed;left:6px;bottom:12px;z-index:2147483100;min-height:44px;border:2px solid #fff;font-size:14px;padding:8px 20px;box-shadow:0 6px 18px rgba(11,37,69,.3)}
       .fiq-hv-start{position:absolute;left:auto;bottom:auto;z-index:3;min-height:34px;border:0;box-shadow:none;font-size:13px;padding:0 14px}
+      .fiq-hv-next{position:absolute;left:auto;bottom:auto;top:16px;right:18px;z-index:3;min-height:40px;border:0;box-shadow:none;font-size:14px;padding:0 18px}.fiq-nx-sheet{position:relative}.fiq-nx-sheet h2{padding-right:110px}
       .home-action-card.fiq-hv-room{padding-bottom:54px!important}.fiq-hv-room .a205-arrow{position:relative;top:14px}
       .fiq-hv-card{flex:none;min-height:44px;padding:0 18px;margin-right:8px;font-size:14px}
       .fiq-hv-phone{display:block;margin:6px 10px 6px auto;min-height:40px;padding:0 20px;font-size:14px}
