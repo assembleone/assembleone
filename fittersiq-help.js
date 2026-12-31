@@ -104,6 +104,12 @@
     {id:"old-version", tags:["*"], k:["old version","update app","new version available"],
       q:"How do I know if I'm on an old version?", a:"If you seem to be running an older Studio or Mobile version, the simplest fix is to refresh/reload the page to pick up the latest version — try that before anything else."},
 
+    {id:"panel-plan", tags:["studio-plan","studio-mark"], k:["panel plan","project check","plan the panels","carcass"],
+      q:"What is Panel Plan?", a:"Panel Plan is where you say what furniture is going in, before or while you mark the drawing. FittersIQ then knows which panels to expect, and Panel Check shows what is found and what is still missing. Open it from the Drawing page."},
+
+    {id:"quote-builder", tags:["studio-quote"], k:["quote builder","estimator","make a quote","price a job"],
+      q:"What is the Quote Builder?", a:"The Quote Builder works out the price of a job: materials, markup, labour, tax and profit. Open it from the left side of Studio."},
+
     {id:"contact-support", tags:["*"], k:["contact support","talk to a person","human help","real person"],
       q:"How do I reach a real person?", a:"Use Contact FittersIQ Support below. It automatically includes useful context — your company, the screen you're on, and this conversation — so you don't have to explain everything again."}
   ];
@@ -111,6 +117,7 @@
   const SCREEN_LABELS = {
     "studio-jobs":"Studio → Jobs", "studio-mark":"Studio → Drawing Area", "studio-parts":"Studio → Panel Check",
     "studio-cutting":"Studio → Cutting List", "studio-qr":"Studio → QR and Scan", "studio-bom":"Studio → Finish Job",
+    "studio-plan":"Studio → Panel Plan", "studio-quote":"Studio → Quote Builder", "studio-site":"Studio → Site", "studio-phone":"Studio → Phone", "studio-customers":"Studio → Customers", "studio-customerCard":"Studio → Customers", "studio-academy":"Studio → Academy",
     "mobile-projects":"Mobile → Site Job", "mobile-measure":"Mobile → Measuring", "mobile-drawings":"Mobile → Room Guide",
     "mobile-scan":"Mobile → QR Scan", "mobile-install":"Mobile → Panel Check", "mobile-bom":"Mobile → Finish Job"
   };
@@ -125,7 +132,11 @@
 
   function currentContext(){
     const app = window.FIQ_HELP_APP || "studio";
-    const screen = readGlobalScreen() || "";
+    let screen = readGlobalScreen() || "";
+    if(app==="studio"){   // these two open on top of the page underneath
+      if(document.getElementById("fiqxEst")) screen = "quote";
+      else if(document.querySelector("#fiqpc.open")) screen = "plan";
+    }
     const key = `${app}-${screen}`;
     return { key, label: SCREEN_LABELS[key] || (app==="studio"?"Studio":"Mobile") };
   }
@@ -152,6 +163,150 @@
   }
 
   function el(tag, cls, html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+
+  // ---- The training video of the page you are on (31 Dec 2026, Mads: "a help button that takes us straight to the video") ----
+  // Which video belongs to which page: the Academy's upload form asks "Help button for which page?" and puts that page's name at the start of the
+  // lesson's title ("Drawing: How to mark your panels"). So a new video switches its own button on, with no new release. Two or more videos for the
+  // same page are shown as 1, 2, 3 in the order of their lesson numbers. The same names stand in HELP_PAGES in academy/members/account.js.
+  // Only lessons in a published course ticked "Included with FittersIQ" and shown in this app count, because every customer can watch those.
+  // The Academy server is asked only after somebody presses a video button: the first signed-in call gives a company one of the free founding places.
+  const PAGE_NAMES = { jobs:"Home", mark:"Drawing", plan:"Panel Plan", parts:"Panel Check", qr:"QR and Scan", quote:"Quote Builder", cutting:"Cutting List", "m-measure":"Phone measuring", "m-scan":"Phone scanning" };
+  const FIRST_KNOWN = ["m-measure"];   // pages whose video is published already, for people who have never opened the Academy (their list is not known yet)
+  const WORDS = {
+    en:["Watch the video for this page","No video for this page yet.","All training videos","Close","Opening the video…","The video needs an internet connection. Your work is not affected.","The video could not be opened just now. Please try again in a moment.","Try again","Help"],
+    es:["Ver el vídeo de esta página","Todavía no hay vídeo para esta página.","Todos los vídeos de formación","Cerrar","Abriendo el vídeo…","El vídeo necesita conexión a internet. Tu trabajo no se ve afectado.","No se ha podido abrir el vídeo ahora. Inténtalo de nuevo en un momento.","Intentar de nuevo","Ayuda"],
+    fr:["Voir la vidéo de cette page","Pas encore de vidéo pour cette page.","Toutes les vidéos de formation","Fermer","Ouverture de la vidéo…","La vidéo a besoin d'une connexion internet. Ton travail n'est pas affecté.","La vidéo n'a pas pu s'ouvrir. Réessaie dans un instant.","Réessayer","Aide"],
+    de:["Video zu dieser Seite ansehen","Noch kein Video zu dieser Seite.","Alle Schulungsvideos","Schließen","Video wird geöffnet…","Das Video braucht eine Internetverbindung. Deine Arbeit ist nicht betroffen.","Das Video konnte gerade nicht geöffnet werden. Bitte versuche es gleich noch einmal.","Erneut versuchen","Hilfe"],
+    da:["Se videoen til denne side","Der er ingen video til denne side endnu.","Alle træningsvideoer","Luk","Åbner videoen…","Videoen kræver internetforbindelse. Dit arbejde er ikke påvirket.","Videoen kunne ikke åbnes lige nu. Prøv igen om et øjeblik.","Prøv igen","Hjælp"],
+    ro:["Vezi videoclipul pentru această pagină","Încă nu există un videoclip pentru această pagină.","Toate videoclipurile de instruire","Închide","Se deschide videoclipul…","Videoclipul are nevoie de internet. Munca ta nu este afectată.","Videoclipul nu a putut fi deschis acum. Încearcă din nou imediat.","Încearcă din nou","Ajutor"],
+    it:["Guarda il video di questa pagina","Non c'è ancora un video per questa pagina.","Tutti i video di formazione","Chiudi","Apertura del video…","Il video ha bisogno di una connessione internet. Il tuo lavoro non è interessato.","Non è stato possibile aprire il video. Riprova tra un momento.","Riprova","Aiuto"],
+    pt:["Ver o vídeo desta página","Ainda não há vídeo para esta página.","Todos os vídeos de formação","Fechar","A abrir o vídeo…","O vídeo precisa de ligação à internet. O teu trabalho não é afetado.","Não foi possível abrir o vídeo agora. Tenta novamente daqui a pouco.","Tentar novamente","Ajuda"],
+    nl:["Bekijk de video van deze pagina","Nog geen video voor deze pagina.","Alle trainingsvideo's","Sluiten","Video wordt geopend…","De video heeft internet nodig. Je werk blijft gewoon staan.","De video kon nu niet worden geopend. Probeer het zo opnieuw.","Opnieuw proberen","Hulp"],
+    pl:["Obejrzyj film do tej strony","Nie ma jeszcze filmu do tej strony.","Wszystkie filmy szkoleniowe","Zamknij","Otwieranie filmu…","Film wymaga połączenia z internetem. Twoja praca jest bezpieczna.","Nie udało się teraz otworzyć filmu. Spróbuj ponownie za chwilę.","Spróbuj ponownie","Pomoc"]
+  };
+  const W = i => { let l="en"; try{ l=localStorage.getItem("assembleone_mobile_lang")||"en"; }catch(e){} return (WORDS[l]||WORDS.en)[i]; };
+  const appName = () => window.FIQ_HELP_APP==="mobile" ? "mobile" : "studio";
+  let lessons = null, lessonsFor = "", readAt = 0, player = null;
+
+  function myUid(){ const u=window.fiqAuth&&window.fiqAuth.currentUser; return u?u.uid:""; }
+  function fromServerList(d){
+    const out=[]; ((d&&d.courses)||[]).forEach(c=>(c.lessons||[]).forEach(l=>{
+      if(l.hasVideo||/^(youtube|vimeo|link)$/.test(l.source||"")) out.push(Object.assign({},l,{courseId:c.id}));
+    })); return out;
+  }
+  // The list, without asking the Academy server: what this person's Academy page remembered, then (for members) the published lessons themselves.
+  function knownLessons(){
+    const uid=myUid(); if(!uid) return null;
+    if(lessonsFor!==uid){ lessons=null; lessonsFor=uid; readAt=0; }
+    if(!lessons){ try{ const d=JSON.parse(localStorage.getItem("fiq_academy_list_"+appName()+"_"+uid)||"null"); if(d&&Array.isArray(d.courses)) lessons=fromServerList(d); }catch(e){} }
+    return lessons;
+  }
+  async function refreshLessons(){
+    const uid=myUid(), f=window.fiqAuthFns, db=window.fiqFirestore;
+    if(!uid||!f||!f.getDocs||!f.query||!f.where||!db||navigator.onLine===false||(lessonsFor===uid&&readAt&&Date.now()-readAt<600000)) return;
+    knownLessons(); readAt=Date.now();
+    try{
+      const pub=ref=>f.getDocs(f.query(ref,f.where("status","==","published")));
+      const cs=(await pub(f.collection(db,"academyCourses"))).docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(c=>c.included===true).sort((a,b)=>(a.order||0)-(b.order||0));
+      const out=[];
+      for(const c of cs) (await pub(f.collection(db,"academyCourses",c.id,"lessons"))).docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>(a.number||0)-(b.number||0)).forEach(l=>{
+        if((l.app==="both"||l.app===appName())&&(l.videoPath||/^(youtube|vimeo|link)$/.test(l.source||""))) out.push(Object.assign(l,{courseId:c.id,hasVideo:!!l.videoPath,hasSubtitle:!!l.subtitlePath}));
+      });
+      if(myUid()===uid){ lessons=out; paint(); }
+    }catch(e){ /* not an Academy member yet: the button then asks the server when it is pressed */ }
+  }
+  function topicKey(){
+    const c=currentContext(), s=c.key.slice(c.key.indexOf("-")+1);
+    if(appName()==="studio") return s;
+    if(["measure","newSiteJob","siteVisitSummary","sentToStudio"].includes(s)) return "m-measure";
+    if(s==="scan"||s==="install") return "m-scan";
+    if(s==="projects"){ try{ if((0,eval)("typeof projectsListMode!=='undefined' && projectsListMode")==="site") return "m-measure"; }catch(e){} }
+    return "m-"+s;
+  }
+  const isFor = (title, topic) => { const t=String(title||"").trim().toLowerCase(), n=PAGE_NAMES[topic].toLowerCase(); return t===n||t.startsWith(n+":")||(topic==="m-measure"&&/^measuring up\b/.test(t)); };   // "measuring up with FittersIQ" was there before the names
+  const shortTitle = (title, topic) => { const t=String(title||"").trim(), n=PAGE_NAMES[topic]; return t.toLowerCase().startsWith(n.toLowerCase()+":") ? (t.slice(n.length+1).trim()||n) : t; };
+  function videoState(){
+    const topic=topicKey(), list=knownLessons();
+    if(!PAGE_NAMES[topic]) return {topic, show:false, videos:[]};
+    const videos=(list||[]).filter(l=>isFor(l.title,topic));
+    return {topic, videos, show:list?videos.length>0:FIRST_KNOWN.includes(topic)};
+  }
+
+  function openAcademyVideos(){
+    closePlayer();
+    document.querySelectorAll(".fiq-help-panel.open").forEach(p=>p.classList.remove("open"));
+    if(appName()==="mobile"){ if(window.fiqOpenAcademy) window.fiqOpenAcademy(); }
+    else if(typeof window.show==="function") window.show("academy");
+  }
+  function closePlayer(){ if(!player) return; const p=player; player=null; p.remove(); document.removeEventListener("keydown",escClose,true); }
+  function escClose(e){ if(e.key==="Escape"){ e.stopPropagation(); e.preventDefault(); closePlayer(); } }
+  async function playForPage(){
+    const v=videoState(); let now=0, turn=0; closePlayer();
+    const box=el("div","fiq-hv"); box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-label",W(8));
+    box.innerHTML='<div class="fiq-hv-win"><div class="fiq-hv-top"><strong></strong><button type="button" class="fiq-hv-x"></button></div><div class="fiq-hv-steps" hidden></div><div class="fiq-hv-body"></div><button type="button" class="fiq-hv-more"></button></div>';
+    const title=box.querySelector("strong"), body=box.querySelector(".fiq-hv-body"), x=box.querySelector(".fiq-hv-x"), more=box.querySelector(".fiq-hv-more");
+    const steps=box.querySelector(".fiq-hv-steps");
+    const heading=()=>{ title.textContent=v.videos.length?shortTitle(v.videos[now].title,v.topic):W(8); steps.hidden=v.videos.length<2; steps.innerHTML=""; if(v.videos.length>1) v.videos.forEach((l,i)=>{ const b=el("button",i===now?"on":""); b.type="button"; b.textContent=(i+1)+". "+shortTitle(l.title,v.topic); b.onclick=()=>{ now=i; heading(); load(0,0); }; steps.appendChild(b); }); }; x.textContent="× "+W(3); more.textContent=W(2);
+    x.onclick=closePlayer; more.onclick=openAcademyVideos; box.onclick=e=>{ if(e.target===box) closePlayer(); };
+    document.body.appendChild(box); player=box; document.addEventListener("keydown",escClose,true); x.focus();
+    const open=()=>player===box; heading();
+    const say=(text,again)=>{ if(!open()) return; body.innerHTML=""; body.appendChild(el("p","fiq-hv-say")).textContent=text; if(again){ const b=el("button","fiq-hv-again"); b.type="button"; b.textContent=W(7); b.onclick=again; body.appendChild(b); } };
+    async function load(resume,tries){
+      const mine=++turn, still=()=>open()&&mine===turn;
+      if(navigator.onLine===false) return say(W(5),()=>load(resume,0));
+      if(!resume) say(W(4));
+      try{
+        const m=await import("/academy/members/included-view.js"), call=m.appCaller(window.fiqAuth);
+        if(!v.videos.length){
+          const d=await call("academyIncluded",{app:appName()}); lessons=fromServerList(d); lessonsFor=myUid();
+          try{ localStorage.setItem("fiq_academy_list_"+appName()+"_"+myUid(),JSON.stringify(d)); }catch(e){}
+          v.videos=videoState().videos; if(player!==box) return; heading(); paint();
+        }
+        const l=v.videos[now];
+        if(!still()) return;
+        if(!l) return say(W(1));
+        if(!l.hasVideo){
+          const o=await import("/academy/members/video.js"); if(!still()) return;
+          body.innerHTML=o.outsidePlayer(l)+o.creditLine(l); o.wirePlayers(body); return;
+        }
+        const ask=kind=>call("academyLessonUrl",{courseId:l.courseId,lessonId:l.id,kind});
+        const [link,sub]=await Promise.all([ask("video"), l.hasSubtitle?ask("subtitle").catch(()=>null):null]);
+        if(!still()) return;
+        const vid=document.createElement("video"); vid.controls=true; vid.playsInline=true; vid.autoplay=true; vid.src=link.url;
+        if(sub){ const t=document.createElement("track"); t.kind="subtitles"; t.label="Subtitles"; t.srclang="en"; t.src=sub.url; vid.appendChild(t); }
+        if(resume) vid.addEventListener("loadedmetadata",()=>{ vid.currentTime=resume; },{once:true});
+        vid.addEventListener("error",()=>{ if(!still()||!vid.isConnected) return; if(tries<1) load(vid.currentTime||0,tries+1); else say(W(6),()=>load(0,0)); });   // an old link: get a new one once
+        body.innerHTML=""; body.appendChild(vid); const pl=vid.play(); if(pl) pl.catch(()=>{});
+      }catch(e){
+        if(!still()) return;
+        if(e&&e.code==="permission-denied"&&e.message) return say(e.message);
+        say(e&&e.code==="offline"?W(5):W(6),()=>load(0,0));
+      }
+    }
+    load(0,0);
+  }
+
+  // The button itself. Studio: small, under the icon of the page you are on (Mads, 31 Dec 2026). Panel Plan and Quote Builder open over the whole page,
+  // so there it sits in the bottom corner. Mobile: under the top bar, when measuring a job and when scanning and sorting the panels.
+  function place(id, cls, on, put){
+    let b=document.getElementById(id);
+    if(!on){ if(b) b.hidden=true; return; }
+    if(!b){ b=el("button",cls); b.id=id; b.type="button"; b.title=W(0); b.setAttribute("aria-label",W(0)); b.onclick=e=>{ e.stopPropagation(); playForPage(); }; }
+    const text="▶ "+W(8); if(b.textContent!==text){ b.textContent=text; b.title=W(0); b.setAttribute("aria-label",W(0)); }
+    b.hidden=false; put(b);
+  }
+  function paint(){
+    const v=videoState(), on=!!myUid()&&v.show, big=v.topic==="plan"||v.topic==="quote";
+    if(appName()==="mobile"){
+      const h=document.querySelector("header.fitters-header");
+      place("fiqHelpPhone","fiq-hv-phone",on&&!!h,b=>{ if(!b.isConnected) h.insertAdjacentElement("afterend",b); });
+      document.body.classList.toggle("fiq-hv-on",on);   // the small grey "? Help" tips step aside where there is a video
+      return;
+    }
+    const side=document.querySelector(".app>.sidebar"), icon=side&&side.querySelector('.nav-btn[data-screen="'+v.topic+'"]');
+    place("fiqHelpSide","fiq-hv-side",on&&!big&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; });
+    place("fiqHelpBig","fiq-hv-pill",on&&big,b=>{ if(!b.isConnected) document.body.appendChild(b); });
+  }
 
   function buildPanel(){
     const panel = el("div","fiq-help-panel");
@@ -300,6 +455,30 @@
       .fiq-help-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #eee}
       .fiq-help-form input{flex:1;border:1px solid #d7dfea;border-radius:9px;padding:10px 12px;font-size:13px;font:inherit}
       .fiq-help-form button{border:0;border-radius:9px;background:#69d22e;color:#fff;padding:0 16px;font-weight:900;cursor:pointer}
+      .fiq-hv-side,.fiq-hv-pill,.fiq-hv-phone{border:0;border-radius:999px;background:#15803d;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;font-weight:800;cursor:pointer;white-space:nowrap}
+      .fiq-hv-side{position:absolute;transform:translateX(-50%);z-index:3;height:22px;min-width:58px;padding:0 8px;font-size:11px;line-height:1}
+      .fiq-hv-side:after{content:"";position:absolute;inset:-3px -8px}
+      .fiq-hv-pill{position:fixed;left:6px;bottom:12px;z-index:2147483100;min-height:44px;border:2px solid #fff;font-size:14px;padding:8px 20px;box-shadow:0 6px 18px rgba(11,37,69,.3)}
+      .fiq-hv-phone{display:block;margin:6px 10px 6px auto;min-height:40px;padding:0 20px;font-size:14px}
+      .fiq-hv-side[hidden],.fiq-hv-pill[hidden],.fiq-hv-phone[hidden],body.fiq-hv-on .quick-help-pill{display:none!important}
+      .fiq-hv-steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+      .fiq-hv-steps[hidden]{display:none}
+      .fiq-hv-steps button{min-height:40px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0b2545;font:700 13px Inter,Segoe UI,Arial,sans-serif;padding:6px 12px;cursor:pointer}
+      .fiq-hv-steps button.on{background:#0b2545;border-color:#0b2545;color:#fff}
+      .fiq-hv{position:fixed;inset:0;z-index:2147483200;background:rgba(6,26,51,.72);display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+      .fiq-hv-win{width:min(1000px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:16px;padding:12px;box-sizing:border-box;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0b2545}
+      .fiq-hv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+      .fiq-hv-top strong{font-size:16px;overflow-wrap:anywhere}
+      .fiq-hv-x,.fiq-hv-more,.fiq-hv-again{min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0b2545;font:700 14px Inter,Segoe UI,Arial,sans-serif;padding:8px 14px;cursor:pointer;flex:none}
+      .fiq-hv-more{margin-top:10px}
+      .fiq-hv-body video{display:block;width:100%;max-height:70vh;background:#000;border-radius:12px}
+      .fiq-hv-say{padding:34px 10px;text-align:center;font-size:15px;color:#475569;margin:0}
+      .fiq-hv-again{display:block;margin:0 auto 10px}
+      .fiq-hv .trv-frame{position:relative;width:100%;aspect-ratio:16/9;background:#0b2545;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+      .fiq-hv .trv-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+      .fiq-hv .trv-play{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:#fff;color:#0b2545;font-weight:700;font-size:16px;cursor:pointer}
+      .fiq-hv .trv-note{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#cbd5e1;font-size:12px;margin:0}
+      .fiq-hv .trv-credit{font-size:13px;color:#475569}
       @media(max-width:480px){.fiq-help-fab{right:12px;bottom:82px;width:48px;height:48px}}
     `;
     document.head.appendChild(style);
@@ -314,6 +493,10 @@
     const panel = buildPanel();
     bindPanel(panel);
     fab.onclick = ()=>{ panel.classList.add("open"); panel._refreshContext(); };
+    // which page is showing: looked at once a second (cheap, no network); the list itself is read at most once in ten minutes
+    let seen="";
+    setInterval(()=>{ if(document.hidden) return; const now=currentContext().key+"|"+topicKey()+"|"+myUid()+"|"+W(0); if(now!==seen){ seen=now; panel._refreshContext(); refreshLessons(); } paint(); },700);
+    window.addEventListener("resize",paint);
     window.fiqHelpReportBug = function(description){
       submitSupport(description||"Bug reported from "+currentContext().label, [], "bug");
     };
