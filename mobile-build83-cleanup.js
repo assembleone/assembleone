@@ -255,6 +255,7 @@
       #jobList .job{position:relative!important;padding-top:14px!important}
       .fiq-job-directions{position:absolute!important;right:10px!important;top:10px!important;z-index:4!important;background:#f5fbff!important;color:#0B5DB3!important;border:1.5px solid #8fc0f1!important;border-radius:11px!important;font-weight:850!important;min-height:34px!important;padding:6px 9px!important;white-space:nowrap!important;font-size:12px!important;box-shadow:0 2px 7px rgba(11,93,179,.09)!important}
       .fiq-job-directions span{vertical-align:middle}
+      #jobList .job:has(>.fiq-job-directions){padding-top:54px!important}
       .mobile-job-actions{display:flex!important;flex-direction:column!important;gap:7px!important;align-items:stretch!important}
       .job-panelcheck.fiq-progress-complete{border-color:#69bd45!important;background:#f2fbec!important}
       .job-panelcheck.fiq-progress-complete b,.job-panelcheck.fiq-progress-complete span{color:#277c1f!important}

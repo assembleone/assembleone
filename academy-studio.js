@@ -121,7 +121,7 @@
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'nav-btn fiq-academy-nav'; btn.dataset.screen = 'academy'; btn.title = 'FittersIQ Academy'; btn.setAttribute('aria-label', 'FittersIQ Academy');
     btn.innerHTML = '<span class="nav-colour-icon">' + ICON + '</span><span class="nav-word">Academy</span>';
-    cut.insertAdjacentElement('afterend', btn);
+    (side.querySelector('.nav-btn[data-screen="qr"]') || cut).insertAdjacentElement('afterend', btn);   // after the last icon (QR and Scan comes last since 31 Dec 2026)
     var sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'screen-academy'; sec.innerHTML = '<div id="fiqAcademyHost"></div>';
     main.appendChild(sec);
     // Remember the Studio screen before the Academy, so the Academy's "Back to Studio" button returns there (14 Nov 2026).

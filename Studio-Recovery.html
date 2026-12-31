@@ -1481,8 +1481,8 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
 <button class="nav-btn active" data-screen="jobs" title="Project" aria-label="Project" data-i18n-title="proj.projectFallback" data-i18n-aria="proj.projectFallback"><span class="nav-colour-icon">🏠</span><span class="nav-word" data-i18n="studio.nav.homeTab">Home</span></button>
 <button class="nav-btn" data-screen="mark" title="Drawing" aria-label="Drawing" data-i18n-title="studio.nav.drawingTab" data-i18n-aria="studio.nav.drawingTab"><span class="nav-colour-icon">✏️</span><span class="nav-word" data-i18n="studio.nav.drawingTab">Drawing</span></button>
 <button class="nav-btn" data-screen="parts" title="Panel Check" aria-label="Panel Check" data-i18n-title="studio.panelCheck.screenTitle" data-i18n-aria="studio.panelCheck.screenTitle"><span class="nav-colour-icon"><span class="fiq-pz fiq-pz-check">🧩</span></span><span class="nav-word" data-i18n="studio.panelCheck.screenTitle">Panel Check</span></button>
-<button class="nav-btn" data-screen="qr" title="QR and Scan" aria-label="QR and Scan" data-i18n-title="studio.nav.qrAndScanTab" data-i18n-aria="studio.nav.qrAndScanTab"><span class="nav-colour-icon">📲</span><span class="nav-word" data-i18n="studio.nav.qrAndScanTab">QR and Scan</span></button>
 <button class="nav-btn" data-screen="cutting" title="Cutting List" aria-label="Cutting List" data-i18n-title="detail.cuttingList" data-i18n-aria="detail.cuttingList"><span class="nav-colour-icon">📋</span><span class="nav-word" data-i18n="detail.cuttingList">Cutting List</span></button>
+<button class="nav-btn" data-screen="qr" title="QR and Scan" aria-label="QR and Scan" data-i18n-title="studio.nav.qrAndScanTab" data-i18n-aria="studio.nav.qrAndScanTab"><span class="nav-colour-icon">📲</span><span class="nav-word" data-i18n="studio.nav.qrAndScanTab">QR and Scan</span></button>
 </aside>
 <main class="main">
 <header class="header">
@@ -1755,7 +1755,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
 <div id="panelCheckTable"></div>
 </section>
 <section class="screen supplier-redesign" id="screen-cutting">
-<div class="supplier-hero"><div><h2 data-i18n="studio.supplier.screenTitle">Supplier</h2><div class="muted" data-i18n="studio.supplier.screenSubtitle">Final cutting information and matching QR stickers.</div></div><div class="supplier-ready" id="supplierReadyBadge" data-i18n="studio.supplier.checkingPanelsPlaceholder">Checking panels…</div></div>
+<div class="supplier-hero"><div><h2 data-i18n="studio.supplier.screenTitle">Cutting List</h2><div class="muted" data-i18n="studio.supplier.screenSubtitle">Final cutting information and matching QR stickers.</div></div><div class="supplier-ready" id="supplierReadyBadge" data-i18n="studio.supplier.checkingPanelsPlaceholder">Checking panels…</div></div>
 <button class="btn primary sheet-optim-toggle-btn" type="button" id="sheetOptimiserToggleBtn">📐 Sheet Optimiser — see how many sheets this job needs</button>
 <div class="notice" id="cuttingValidation" style="display:none;margin-bottom:12px"></div>
 <div class="supplier-summary" id="supplierSummary"></div>
@@ -1812,7 +1812,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
      small APP_I18N dictionary right below is Studio's own, separate,
      pre-existing 6-key stub (relabels only the Start Project screen) and is
      untouched. -->
-<script src="i18n.js?v=20261231-start"></script>
+<script src="i18n.js?v=20261231-simpler"></script>
 <style id="fiq-stage1-safety-style">
 .fiq-save-chip{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;border:1px solid #cfdae6;border-radius:999px;padding:5px 10px;margin-right:6px;background:#fff;color:#061a33;font-family:inherit;font-weight:800;font-size:12.5px;line-height:1.2;white-space:nowrap;cursor:pointer}
 .fiq-save-chip[data-save-status="saved"]{color:#17864a;border-color:#bfe3cc;background:#f3fbf6}
@@ -3357,10 +3357,10 @@ function renderForm(){
  // and applies only to the currently selected panel.
  const qtyInput=$("#fQty"),qtyUnlockBtn=$("#fQtyUnlockBtn");
  if(qtyInput&&qtyUnlockBtn){
-  const qtyUnlocked=!!p&&window.fiqQtyUnlockedPartId===p.id;
+  const qtyUnlocked=!!p;   // no padlock (Mads, 31 Dec 2026): a chosen panel's quantity is typed like its length and width
   qtyInput.disabled=!qtyUnlocked;
   // The padlock stays visible and locked on a clean new-panel entry too.
-  qtyUnlockBtn.hidden=false;
+  qtyUnlockBtn.hidden=true;
   qtyUnlockBtn.textContent=qtyUnlocked?'🔓':'🔒';
   qtyUnlockBtn.classList.toggle('unlocked',qtyUnlocked);
   qtyUnlockBtn.title=qtyUnlocked?'Lock quantity':'Unlock quantity';
@@ -5221,9 +5221,9 @@ function confirmDrawingPanelsRemoval(kind,n){
   const go=kind==='delete'?'Delete and remove panels':'Replace and remove panels';
   // Moving on to the next wardrobe never needs this: the drawing and its panels can be kept
   // and the next wardrobe started as its own unit (resolves 'next').
-  const keep=typeof window.fiqNextWardrobe==='function'?(kind==='delete'?'Keep it, start next wardrobe':'Keep it, put this drawing in a new wardrobe'):'';
+  const keep=typeof window.fiqNextWardrobe==='function'?(kind==='delete'?'Keep it, start the next drawing':'Keep it, add this as the next drawing'):'';
   const o=document.createElement('div');o.className='a100-edit-dialog fiq-drawing-replace-dialog';
-  o.innerHTML='<div class="a100-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="fiqDrawReplaceTitle"><h2 id="fiqDrawReplaceTitle">'+title+'</h2><p>'+body+'</p>'+(keep?'<p>Starting the next wardrobe? Keep this one instead: its drawing, panels, Cutting List and Panel Check stay in the job.</p>':'')+'<div class="a100-edit-actions"><button type="button" class="btn" data-drawing-cancel>Cancel</button>'+(keep?'<button type="button" class="btn primary" data-drawing-next>'+keep+'</button>':'')+'<button type="button" class="btn danger" data-drawing-go>'+go+'</button></div></div>';
+  o.innerHTML='<div class="a100-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="fiqDrawReplaceTitle"><h2 id="fiqDrawReplaceTitle">'+title+'</h2><p>'+body+'</p>'+(keep?'<p>Need another drawing? Keep this one instead: its drawing, panels, Cutting List and Panel Check stay in the job.</p>':'')+'<div class="a100-edit-actions"><button type="button" class="btn" data-drawing-cancel>Cancel</button>'+(keep?'<button type="button" class="btn primary" data-drawing-next>'+keep+'</button>':'')+'<button type="button" class="btn danger" data-drawing-go>'+go+'</button></div></div>';
   document.body.appendChild(o);
   const done=v=>{o.remove();resolve(v)};
   o.querySelector('[data-drawing-cancel]').onclick=()=>done(false);
@@ -7902,13 +7902,40 @@ body.guide-only .a131-back-studio{display:block}
  const css=document.createElement('style');css.textContent=
   '.fiq-wardrobe-bar{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}'+
   '.fiq-wardrobe-bar select{height:28px;max-width:190px;border:1px solid #cfd6e4;border-radius:8px;background:#fff;color:#061a33;font:700 12px Inter,Arial,sans-serif;padding:0 6px}'+
-  '.fiq-wardrobe-bar .fiq-next-wardrobe{height:28px;box-sizing:border-box;padding:0 10px;font-size:11.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;border-radius:8px;background:#0B2545;border:2px solid #2F8CFF;color:#fff;display:inline-flex;align-items:center;gap:6px}'+
-  '.fiq-wardrobe-bar .fiq-next-wardrobe:hover{background:#12335f;border-color:#58a3ff}.fiq-wardrobe-bar .fiq-next-wardrobe svg{flex:none;display:block}.fiq-wardrobe-bar .fiq-nw-arrow{font-size:14px;font-weight:900;line-height:1}'+
+  '.fiq-wardrobe-bar .fiq-next-wardrobe{height:34px;box-sizing:border-box;padding:0 16px 0 13px;font-size:14px;font-weight:800;white-space:nowrap;border-radius:999px;background:linear-gradient(180deg,#22a04f,#15803d);border:0;color:#fff;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 9px rgba(21,128,61,.32)}'+
+  '.fiq-wardrobe-bar .fiq-next-wardrobe:hover{background:linear-gradient(180deg,#1c9147,#126c33)}.fiq-wardrobe-bar .fiq-next-wardrobe svg{flex:none;display:block}.fiq-wardrobe-bar .fiq-nw-arrow{font-size:14px;font-weight:900;line-height:1}'+
   '.fiq-nw-dialog .a100-edit-sheet{max-width:420px}.fiq-nw-dialog label{display:block;margin:10px 0 4px;font-weight:800}'+
   '.fiq-nw-dialog input,.fiq-nw-dialog select{width:100%;box-sizing:border-box;height:40px;border:1px solid #cfd6e4;border-radius:10px;padding:0 10px;font:600 15px Inter,Arial,sans-serif}'+
   '.fiq-nw-dialog .a100-edit-sheet{max-height:92vh;overflow-y:auto}#fiqNwRoomCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}#fiqNwRoomCards[hidden]{display:none}#fiqNwRoomCards .room-type-btn{min-height:0;height:auto;padding:8px 4px;font-size:12px;line-height:1.2}#fiqNwRoomCards .room-type-btn b{display:block;font-size:22px;margin-bottom:2px}#fiqNwRoomCards .room-type-btn.active{outline:3px solid #4da721;background:#eaf7e1}'+
   '.fiq-nw-note{margin-top:10px;font-size:13px;color:#061a33}.fiq-nw-warn{margin-top:10px;font-size:13px;color:#8a5a00}';
+ css.textContent+='.fiq-wardrobe-bar select{max-width:270px}.fiq-nw-dialog{align-items:center!important;padding:16px}.fiq-nw-dialog .a100-edit-sheet{border-radius:22px}.fiq-nx-sheet{max-width:560px!important}.fiq-nx-sheet h2{margin:0 0 14px}.fiq-nx-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fiq-nx-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px;border:2px solid #cfe3d5;border-radius:16px;background:#f7fcf8;color:#061a33;font:600 13.5px/1.4 Inter,Segoe UI,Arial,sans-serif;text-align:center;cursor:pointer}.fiq-nx-card:hover,.fiq-nx-card:focus-visible{border-color:#15803d;background:#eefaf1}.fiq-nx-card b{font-size:17px;font-weight:900}.fiq-nx-card svg{display:block}.fiq-nx-tip{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#eef3fb;color:#061a33;font-size:13.5px;font-weight:600}@media(max-width:560px){.fiq-nx-cards{grid-template-columns:1fr}}';
  document.head.appendChild(css);
+ // Two or more drawings of ONE piece of furniture (Mads, 31 Dec 2026): the later ones carry viewOf = the first drawing's id. Panel Plan counts them together.
+ const rootCab=(p,c)=>(c&&c.viewOf&&(p.cabinets||[]).find(x=>x.id===c.viewOf))||c;
+ function startView(p,c,after){
+  const root=rootCab(p,c),used=new Set((p.cabinets||[]).map(x=>String(x.name||'')));let n=2;while(used.has((root.name||'Furniture')+', view '+n))n++;
+  const nc={id:uid(),name:(root.name||'Furniture')+', view '+n,roomId:root.roomId||'',viewOf:root.id,drawing:null,drawingType:null,parts:[]};if(root.stage)nc.stage=root.stage;
+  p.cabinets.push(nc);p.updatedAt=Date.now();
+  switchToProject(p.id,nc.id);state.currentRoom=root.roomId||null;state.currentPart=null;state.selectedCopy=-1;save();renderAll();show('mark');
+  if(typeof toast==='function')toast('Paste the picture from the other side. Only mark panels you have not marked yet.');
+  if(typeof after==='function')setTimeout(after,0);
+ }
+ function askNext(after){
+  const p=project(),c=cabinet();if(!p){alert(t("msg.openProjectFirst"));return}
+  if(!c||!c.drawing){openDialog(after);return}   // nothing drawn yet: there is no other side to show
+  saveNow();
+  const root=rootCab(p,c),planned=!!(p.projectCheck&&(p.projectCheck.units||[]).some(u=>u.cabinetId===root.id&&(u.carcasses||[]).length));
+  const o=document.createElement('div');o.className='a100-edit-dialog fiq-nw-dialog';
+  o.innerHTML='<div class="a100-edit-sheet fiq-nx-sheet" role="dialog" aria-modal="true" aria-labelledby="fiqNxTitle"><h2 id="fiqNxTitle">What are you drawing next?</h2><div class="fiq-nx-cards">'+
+   '<button type="button" class="fiq-nx-card" data-nx="view"><svg width="86" height="62" viewBox="0 0 86 62" fill="none" aria-hidden="true"><path d="M8 12h26v42H8z" fill="#fff" stroke="#0b2545" stroke-width="2.5"/><path d="M8 26h26M8 40h26" stroke="#0b2545" stroke-width="2"/><path d="M54 16l22-6v40l-22 6z" fill="#dcfce7" stroke="#15803d" stroke-width="2.5" stroke-linejoin="round"/><path d="M54 30l22-6M54 43l22-6" stroke="#15803d" stroke-width="2"/><path d="M38 33h9m-4-4l4 4-4 4" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Same furniture</b><span>Turned round, to mark the panels you could not see</span></button>'+
+   '<button type="button" class="fiq-nx-card" data-nx="new"><svg width="86" height="62" viewBox="0 0 86 62" fill="none" aria-hidden="true"><path d="M8 12h26v42H8z" fill="#fff" stroke="#0b2545" stroke-width="2.5"/><path d="M8 26h26M8 40h26" stroke="#0b2545" stroke-width="2"/><path d="M50 28h28v26H50z" fill="#dbeafe" stroke="#174E98" stroke-width="2.5"/><path d="M64 28v26" stroke="#174E98" stroke-width="2"/><path d="M64 8v12M58 14h12" stroke="#174E98" stroke-width="3" stroke-linecap="round"/></svg><b>New furniture</b><span>The next wardrobe, or the next room</span></button></div>'+
+   '<p class="fiq-nx-tip">'+(planned?'Panel Plan counts both sides together, and tells you if a panel is marked twice.':'Only mark each panel once. Fill in Panel Plan and it counts both sides for you.')+'</p>'+
+   '<div class="a100-edit-actions"><button type="button" class="btn" data-nw-cancel>Cancel</button></div></div>';
+  document.body.appendChild(o);const close=()=>o.remove();
+  o.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-nx]');if(b){close();if(b.dataset.nx==='view')startView(p,c,after);else openDialog(after);return}if(e.target===o||(e.target.closest&&e.target.closest('[data-nw-cancel]')))close()};
+  o.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}});
+  setTimeout(()=>o.querySelector('[data-nx]').focus(),0);
+ }
  const roomOf=(p,c)=>(p.rooms||[]).find(r=>r.id===c.roomId);
  const wardrobeLabel=(p,c)=>{const r=roomOf(p,c);return (r&&r.name&&r.name!==c.name?r.name+' · ':'')+(c.name||'Design')};
  // The next name: Wardrobe A -> Wardrobe B, Wardrobe 2 -> Wardrobe 3, otherwise Wardrobe N.
@@ -7925,10 +7952,10 @@ body.guide-only .a131-back-studio{display:block}
   let bar=document.getElementById('fiqWardrobeBar');
   if(!bar){
    bar=document.createElement('div');bar.id='fiqWardrobeBar';bar.className='fiq-wardrobe-bar';
-   bar.innerHTML='<select id="fiqWardrobeSelect" aria-label="Open design" title="Open another design of this job"></select>'+
-    '<button type="button" class="btn fiq-next-wardrobe" id="fiqNextWardrobeBtn" title="Keep this build and start the next one. Nothing is deleted." aria-label="Next build or design"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><rect x="6.5" y="1" width="10.5" height="8.5" rx="1.6" stroke="#fff" stroke-width="1.3"/><rect x="3.75" y="3.75" width="10.5" height="8.5" rx="1.6" fill="#0B2545" stroke="#fff" stroke-width="1.3"/><rect x="1" y="6.5" width="10.5" height="8.5" rx="1.6" fill="#fff"/></svg>NEXT BUILD / DESIGN <span class="fiq-nw-arrow" aria-hidden="true">\u2192</span></button>';
+   bar.innerHTML='<select id="fiqWardrobeSelect" aria-label="Open drawing" title="Open another drawing of this job"></select>'+
+    '<button type="button" class="btn fiq-next-wardrobe" id="fiqNextWardrobeBtn" title="The same furniture from another side, or new furniture. This drawing is kept." aria-label="Next drawing"><svg width="20" height="18" viewBox="0 0 20 18" fill="none" aria-hidden="true"><rect x="1" y="4" width="12" height="13" rx="2" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-width="1.5"/><rect x="6" y="1" width="13" height="13" rx="2" fill="#fff"/><path d="M12.5 4.5v6M9.5 7.5h6" stroke="#15803d" stroke-width="2" stroke-linecap="round"/></svg>Next drawing <span class="fiq-nw-arrow" aria-hidden="true">\u2192</span></button>';
    bar.querySelector('#fiqWardrobeSelect').addEventListener('change',e=>openWardrobe(e.target.value));
-   bar.querySelector('#fiqNextWardrobeBtn').addEventListener('click',e=>{e.preventDefault();openDialog(null)});
+   bar.querySelector('#fiqNextWardrobeBtn').addEventListener('click',e=>{e.preventDefault();askNext(null)});
   }
   if(bar.parentElement!==head)head.appendChild(bar);
   paint();
@@ -7953,7 +7980,7 @@ body.guide-only .a131-back-studio{display:block}
   const rooms=p.rooms||[],cur=c?c.roomId:(rooms[0]&&rooms[0].id)||'';
   const incomplete=c?(c.parts||[]).filter(x=>typeof window.fiqPanelMissingFields==='function'&&window.fiqPanelMissingFields(x).length):[];
   const o=document.createElement('div');o.className='a100-edit-dialog fiq-nw-dialog';
-  o.innerHTML='<div class="a100-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="fiqNwTitle"><h2 id="fiqNwTitle">Next build / design</h2>'+
+  o.innerHTML='<div class="a100-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="fiqNwTitle"><h2 id="fiqNwTitle">New furniture</h2>'+
    '<label for="fiqNwName">Name</label><input id="fiqNwName" autocomplete="off" value="'+safe(nextName(p,c))+'">'+
    '<label for="fiqNwRoom">Room</label><select id="fiqNwRoom">'+rooms.map(r=>'<option value="'+safe(r.id)+'"'+(r.id===cur?' selected':'')+'>'+safe(r.name||'Room')+(r.scanCode?' ('+safe(r.scanCode)+')':'')+'</option>').join('')+'<option value="__new__"'+(rooms.length?'':' selected')+'>+ New room…</option></select>'+
    '<div id="fiqNwRoomCards" class="room-type-grid"'+(rooms.length?' hidden':'')+' style="margin-top:8px">'+(typeof studioRoomTypes!=='undefined'?studioRoomTypes:[]).map(([nm,ic])=>'<button type="button" class="room-type-btn" data-nw-type="'+safe(nm)+'" data-nw-icon="'+ic+'"><b>'+ic+'</b>'+safe(typeof roomTypeLabel==='function'?roomTypeLabel(nm):nm)+'</button>').join('')+'</div>'+
@@ -7962,7 +7989,7 @@ body.guide-only .a131-back-studio{display:block}
    '<div id="fiqNwCodeRow"'+(rooms.length?' hidden':'')+'><label for="fiqNwRoomCode">Room scan code</label><input id="fiqNwRoomCode" maxlength="4" autocomplete="off" style="width:110px;text-transform:uppercase;font-weight:900;letter-spacing:.06em"><div class="fiq-nw-note" id="fiqNwCodeMsg">Panels in this room are numbered with these letters and the job number, for example KB12.</div></div>'+
    '<div class="fiq-nw-note">'+(c?safe(c.name||'This design')+' is kept with its drawing, panels, Cutting List and Panel Check. Open it again any time from the design list.':'')+'</div>'+
    (incomplete.length?'<div class="fiq-nw-warn">'+incomplete.map(x=>safe(x.code)).join(', ')+' '+(incomplete.length===1?'is':'are')+' not complete yet and stay'+(incomplete.length===1?'s':'')+' in '+safe(c.name||'this design')+' to finish later.</div>':'')+
-   '<div class="a100-edit-actions"><button type="button" class="btn" data-nw-cancel>Cancel</button><button type="button" class="btn primary" data-nw-go>Start next design</button></div></div>';
+   '<div class="a100-edit-actions"><button type="button" class="btn" data-nw-cancel>Cancel</button><button type="button" class="btn primary" data-nw-go>Start drawing</button></div></div>';
   document.body.appendChild(o);
   const name=o.querySelector('#fiqNwName'),room=o.querySelector('#fiqNwRoom'),newRoom=o.querySelector('#fiqNwNewRoom');
   const codeRow=o.querySelector('#fiqNwCodeRow'),code=o.querySelector('#fiqNwRoomCode'),codeMsg=o.querySelector('#fiqNwCodeMsg');let codeTyped=false;
@@ -7998,7 +8025,7 @@ body.guide-only .a131-back-studio{display:block}
   };
   setTimeout(()=>{name.focus();name.select()},0);
  }
- window.fiqNextWardrobe=openDialog;
+ window.fiqNextWardrobe=askNext;
  const base=window.renderAll;
  window.renderAll=function(){const r=typeof base==='function'?base.apply(this,arguments):undefined;try{ensure()}catch(e){}return r};
  try{renderAll=window.renderAll}catch(e){}
@@ -8006,6 +8033,33 @@ body.guide-only .a131-back-studio{display:block}
 })();
 </script>
 
+<script>
+// Quantity (31 Dec 2026, Mads): never lower than the dots on the drawing, and the mouse wheel never changes it by accident.
+(function(){
+ document.addEventListener('change',e=>{
+  if(!e.target||e.target.id!=='fQty')return;const p=typeof part==='function'?part():null;if(!p)return;
+  const dots=typeof panelDotCount==='function'?panelDotCount(p):0,n=Number(e.target.value)||0,min=Math.max(1,dots);
+  if(n>=min)return;
+  e.target.value=min;p.qty=min;save();renderAll();
+  if(typeof toast==='function')toast(dots>1?dots+' dots are on the drawing, so the quantity stays '+dots+'. Delete a dot to make it fewer.':'The quantity is at least 1.');
+ },true);
+ document.addEventListener('wheel',e=>{if(e.target&&e.target.id==='fQty'&&document.activeElement===e.target)e.target.blur()},{capture:true,passive:true});
+})();
+</script>
+<style id="fiq-simpler-style">
+/* 31 Dec 2026 (Mads): green means good, orange means something is left to do. These boxes only ever show what is left. */
+#componentsValidation.notice,#cuttingValidation.notice{background:#fff7e6!important;border:1px solid #f5c26b!important;border-left:7px solid #f59e0b!important;color:#7a4300!important;box-shadow:none!important;font-weight:700}
+#componentsValidation.notice::before,#cuttingValidation.notice::before{content:none!important}
+#screen-cutting>div:empty,#screen-cutting .notice:empty{display:none!important}
+.jor-still-drawing{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border:1px solid #f5c26b;border-radius:12px;background:#fff7e6;color:#7a4300;font:700 15px Inter,Segoe UI,Arial,sans-serif;text-align:left;cursor:pointer}
+.jor-still-drawing span{flex:1}
+/* the same plain background for every icon on the left; only the open page is green */
+.app>.sidebar .nav-btn.nav-btn.nav-btn:not(.active){background:transparent!important}
+.app>.sidebar .nav-btn.nav-btn.nav-btn:not(.active):hover{background:rgba(15,25,40,.06)!important}
+/* quantity: typed like length and width, no padlock */
+#screen-mark #fQtyUnlockBtn.qty-unlock-btn{display:none!important}
+#fQty:disabled{background:#eef1f5!important;color:#64748b!important;-webkit-text-fill-color:#64748b!important}
+</style>
 <style id="fiq-drawing-lock-style">
 .fiq-drawing-lock-banner{display:none}
 body.fiq-drawing-locked #screen-mark .fiq-drawing-lock-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:6px 12px;border-radius:999px;background:#eef3ff;border:1px solid #c9d7f2;color:#174E98;font-size:13px;font-weight:800;width:max-content;max-width:100%;box-sizing:border-box}
@@ -11526,7 +11580,12 @@ body.fiq-locked .app{display:none!important}
         '</div>'+
         '<span class="jor-chevron">›</span>'+
       '</div>';
-    }).join(''):'<div class="empty">'+t("studio.jobOverview.noActiveJobsEmpty")+'</div>';
+    }).join(''):'';
+    // Active Jobs counts every open job, this list only those whose panels are finished. The others are named here, so the two always agree (Mads, 31 Dec 2026).
+    {const listed=new Set(jobOverviewProjects().map(p=>p.id)),rest=activeJobsList().filter(p=>!listed.has(p.id)).length;
+     if(rest)grid.insertAdjacentHTML('beforeend','<button type="button" class="jor-still-drawing" id="jorStillDrawing">✏️ <span>'+t("studio.jobOverview.stillDrawing",[rest])+'</span> ›</button>');
+     else if(!cards.length)grid.innerHTML='<div class="empty">'+t("studio.jobOverview.noActiveJobsEmpty")+'</div>';
+     const still=document.getElementById('jorStillDrawing');if(still)still.onclick=()=>{const c=document.querySelector('#homeDashboard [data-stat="active"]');if(c)c.click()}}
     // Each card is already exactly one room (or one whole no-rooms project) -- opening it
     // opens precisely that room's real site content (photos/measurements/notes from Mobile)
     // via the same room-scoped viewer Customer Library already uses, or that one room inside
@@ -14199,7 +14258,7 @@ document.addEventListener('mousedown',function(e){
     list.sort((a,b)=>numOf(a.code)-numOf(b.code)||String(a.code).localeCompare(String(b.code)));
     if(typeof stableSave==='function')try{stableSave(false)}catch(er){}
     const rooms=new Set([...units.values()].map(u=>u.roomId||'_')).size;
-    const packOpts={units,label:'Whole job ('+rooms+' room'+(rooms===1?'':'s')+' · '+(pr.cabinets||[]).length+' wardrobes)',btn:pdfBtn,msg:st};
+    const packOpts={units,label:'Whole job ('+rooms+' room'+(rooms===1?'':'s')+' · '+(n=>n+' wardrobe'+(n===1?'':'s'))((pr.cabinets||[]).filter(x=>!x.viewOf||!(pr.cabinets||[]).some(y=>y.id===x.viewOf)).length)+')',btn:pdfBtn,msg:st};
     if(viaWa){window.fiqSharePackWhatsApp(list,packOpts,pr);return}
     window.fiqDownloadSupplierPackPdf(list,packOpts);
    });
@@ -14234,7 +14293,7 @@ document.addEventListener('mousedown',function(e){
   if(cabs.length<2){ui.b.innerHTML='';ui.box.innerHTML='';ui.screen.classList.remove('fiq-job-mode');return}
   const rooms=new Set(cabs.map(c=>c.roomId||'_'));
   const mode=scope();
-  ui.b.innerHTML='<button type="button" data-cut-scope="job" class="'+(mode==='job'?'on':'')+'">Whole job ('+rooms.size+' room'+(rooms.size===1?'':'s')+' · '+cabs.length+' wardrobes)</button><button type="button" data-cut-scope="unit" class="'+(mode==='unit'?'on':'')+'">This wardrobe</button>';
+  ui.b.innerHTML='<button type="button" data-cut-scope="job" class="'+(mode==='job'?'on':'')+'">Whole job ('+rooms.size+' room'+(rooms.size===1?'':'s')+' · '+(n=>n+' wardrobe'+(n===1?'':'s'))(cabs.filter(x=>!x.viewOf||!cabs.some(y=>y.id===x.viewOf)).length)+')</button><button type="button" data-cut-scope="unit" class="'+(mode==='unit'?'on':'')+'">This wardrobe</button>';
   ui.screen.classList.toggle('fiq-job-mode',mode==='job');
   if(mode!=='job'){ui.box.innerHTML='';if(typeof window.fiqRenderSheetOptimiser==='function')window.fiqRenderSheetOptimiser();return}
   const d=collect();
@@ -14349,7 +14408,7 @@ document.addEventListener('mousedown',function(e){
   if(!ui||cabs.length<2||(window.__jorCombinedCheck&&window.__jorCombinedCheck.active)){if(ui)ui.b.innerHTML='';return plain()}
   const rooms=new Set(cabs.map(c=>c.roomId||'_')),mode=scope();
   const label=c=>{const room=(pr.rooms||[]).find(x=>x.id===c.roomId);return [room&&room.name,c.name].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||'Unit'};
-  ui.b.innerHTML='<button type="button" data-pc-scope="job" class="'+(mode==='job'?'on':'')+'">All rooms ('+rooms.size+' room'+(rooms.size===1?'':'s')+' · '+cabs.length+' wardrobes)</button>'+
+  ui.b.innerHTML='<button type="button" data-pc-scope="job" class="'+(mode==='job'?'on':'')+'">All rooms ('+rooms.size+' room'+(rooms.size===1?'':'s')+' · '+(n=>n+' wardrobe'+(n===1?'':'s'))(cabs.filter(x=>!x.viewOf||!cabs.some(y=>y.id===x.viewOf)).length)+')</button>'+
    '<select data-pc-pick class="'+(mode==='unit'?'on':'')+'" aria-label="Look at one wardrobe"><option value="">'+(mode==='unit'?'':'Look at one wardrobe…')+'</option>'+cabs.map(c=>'<option value="'+esc(c.id)+'"'+(mode==='unit'&&c.id===state.currentCabinet?' selected':'')+'>'+esc(label(c))+'</option>').join('')+'</select>';
   if(mode!=='job')return plain();
   ui.screen.classList.add('fiq-pc-job');

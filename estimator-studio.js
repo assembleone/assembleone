@@ -348,14 +348,14 @@
     var bg = document.createElement('div'); bg.id = 'fiqxDiff'; bg.className = 'fiqx-modal-bg';
     bg.innerHTML = '<div class="fiqx-modal"><h3>Studio design changed</h3><div class="fiqx-sub">Nothing changes until you press Update. Studio itself is never changed.</div>' +
       (changed ? '<h4>Changed in Studio</h4><ul>' + changed + '</ul>' : '') + (added ? '<h4>New in Studio, will be added</h4><ul>' + added + '</ul>' : '') + (removed ? '<h4>Removed in Studio</h4><ul>' + removed + '</ul>' : '') +
-      '<div class="fiqx-warnbox">Not touched by an update: sheet sizes, saw cut and trim, sheet quantities you typed, prices, markup, labour and every other cost in this estimate.</div>' +
-      '<div class="fiqx-row" style="justify-content:flex-end"><button class="fiqx-btn" data-act="studioclose">Cancel</button><button class="fiqx-btn fiqx-pri" data-act="studioapply"' + (canWrite() ? '' : ' disabled') + '>Update estimate from Studio</button></div></div>';
+      '<div class="fiqx-warnbox">Not touched by an update: sheet sizes, saw cut and trim, sheet quantities you typed, prices, markup, labour and every other cost in this quote.</div>' +
+      '<div class="fiqx-row" style="justify-content:flex-end"><button class="fiqx-btn" data-act="studioclose">Cancel</button><button class="fiqx-btn fiqx-pri" data-act="studioapply"' + (canWrite() ? '' : ' disabled') + '>Update quote from Studio</button></div></div>';
     o.appendChild(bg);
   }
   function newEstimateFor(projectId, withImport) {
     if (!canWrite()) { alert('This Studio window is read-only.'); return null; }
     var p = jobById(projectId), n = jobEstimates(projectId).length + 1;
-    var est = C.newEstimate({ projectId: projectId, customerId: p && p.customerId, customer: p && p.customer, name: 'Estimate ' + n }, priceList());
+    var est = C.newEstimate({ projectId: projectId, customerId: p && p.customerId, customer: p && p.customer, name: 'Quote ' + n }, priceList());
     var rooms = (p && p.rooms) || [];
     if (rooms.length) { est.draft.sections = rooms.map(function (r) { return { id: C.newId('sec'), name: r.name || 'Room', roomId: r.id, lines: [] }; }); }
     if (withImport) { var imp = C.importFromJob(p, priceList()); if (imp.count) { est.draft.sections = imp.sections; est.draft.source = imp.source; est.draft.source.skipped = imp.skipped; est.draft.sheetCfg = {}; initCfgs(est.draft, p); est.draft.followPC = true; est.draft.pcSheets = pcSheetsFor(p) || {}; } }
@@ -387,13 +387,13 @@
   }
   function chooserHtml(p) {
     var list = jobEstimates(p.id);
-    return '<div class="fiqx-win">' + topBar(p, null) + '<div class="fiqx-body single"><div><div class="fiqx-card"><h3>Estimates for this job</h3>' +
+    return '<div class="fiqx-win">' + topBar(p, null) + '<div class="fiqx-body single"><div><div class="fiqx-card"><h3>Quotes for this job</h3>' +
       '<p class="fiqx-sub">Costing only. Your job is not changed.</p>' +
       '<div class="fiqx-list">' + (list.length ? list.map(function (e) {
         var last = e.versions[e.versions.length - 1];
         return '<button class="fiqx-item" data-act="open" data-id="' + esc(e.id) + '"><span><strong>' + esc(e.name) + '</strong> ' + statusChip(e) + staleChip(e) +
           '<span class="fiqx-sub"> ' + (last ? 'V' + last.n + ' · ' + money(C.suggestedOf(e), C.currencyOf(e, last)) : 'not saved yet') + (function () { var d = (last && last.savedAt) || e.updatedAt || e.createdAt; try { return d ? ' · ' + new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; } catch (x) { return ''; } })() + '</span></span><span class="fiqx-openpill">Open</span></button>';
-      }).join('') : '<p class="fiqx-sub">No estimates yet.</p>') + '</div>' +
+      }).join('') : '<p class="fiqx-sub">No quotes yet.</p>') + '</div>' +
       '<button class="fiqx-btn fiqx-pri" data-act="new"' + (canWrite() ? '' : ' disabled') + '>New quote</button></div></div></div></div>';
   }
 
@@ -465,7 +465,7 @@
       edge.push('<div class="fiqx-erow"><span>Edging, ' + esc(matName(g.name).replace(/^Edging\s*/i, '')) + '</span><span>' + q + ' m</span><span>' + (inlineEdge ? esc(sym()) + ' <input class="fiqx-in num' + (g.unitCost === null || g.unitCost === undefined ? ' fiqx-need' : '') + '" style="width:76px" inputmode="decimal" placeholder="per m" value="' + esc(amt(g.unitCost)) + '" data-gb="edging|' + esc(id) + '|unitCost"> ' : '') + (g.unitCost === null || g.unitCost === undefined ? (inlineEdge ? '' : lineCost(g.unitCost, q)) : lineCost(g.unitCost, q)) + '</span></div>');
     });
     var missingPrice = Object.keys(d.sheets || {}).some(function (id) { var g = d.sheets[id]; return g.unitCost === null || g.unitCost === undefined; }) || Object.keys(d.edging || {}).some(function (id) { var g = d.edging[id]; return g.unitCost === null || g.unitCost === undefined; });
-    var priceHint = missingPrice && !viewReadOnly ? '<div class="fiqx-pricehint"><b>Prices are missing.</b> Type them in the red boxes, or add them once in the <a href="#" data-act="pricelist">Price list</a> and every estimate fills them in for you.</div>' : '';
+    var priceHint = missingPrice && !viewReadOnly ? '<div class="fiqx-pricehint"><b>Prices are missing.</b> Type them in the red boxes, or add them once in the <a href="#" data-act="pricelist">Price list</a> and every quote fills them in for you.</div>' : '';
     return priceHint + (rows.length ? rows.join('') : '<p class="fiqx-sub">No panels yet.</p>') +
       (edge.length ? '<div class="fiqx-edging">' + edge.join('') + '</div>' : '') + (notes.cuts ? '<div class="fiqx-sub fiqx-cuts">About ' + notes.cuts + ' cuts (estimate)</div>' : '');
   }
@@ -473,7 +473,7 @@
   function warningsHtml(p, v, ro) {
     var d = v.derived || {}, notes = d.notes || {}, items = [], tooBig = 0, miss = [];
     var diff = v.source && p ? C.diffAgainstJob(v, p) : null;
-    if (diff && diff.stale) items.push('Studio design has changed. Estimate may be out of date. ' + (ro ? 'Edit this estimate to review.' : '<a href="#" data-act="studioreview">Review</a>'));
+    if (diff && diff.stale) items.push('Studio design has changed. The quote may be out of date. ' + (ro ? 'Edit this quote to review.' : '<a href="#" data-act="studioreview">Review</a>'));
     if (notes.noMaterial && notes.noMaterial.length) items.push(plural(notes.noMaterial.length, 'panel') + ' with no material in Studio. ' + (ro ? '' : '<a href="#" data-act="fixsheet">Choose</a>'));
     if (notes.noSheet && notes.noSheet.length) items.push(plural(notes.noSheet.length, 'panel') + ' without sheet material. ' + (ro ? '' : '<a href="#" data-act="fixsheet">Choose</a>'));
     if (notes.noEdge && notes.noEdge.length) items.push('Edging not selected on ' + plural(notes.noEdge.length, 'panel') + '. ' + (ro ? '' : '<a href="#" data-act="fixedge">Choose</a>'));
@@ -597,14 +597,14 @@
   }
   function navHtml(ro) {
     return '<div class="fiqx-nav"><button class="fiqx-nbtn" data-act="close">← BACK TO STUDIO</button><button class="fiqx-nbtn" data-act="custjob">CUSTOMER JOB</button>' +
-      (ro ? '<button class="fiqx-nbtn fiqx-npri" data-act="editnew"' + (canWrite() ? '' : ' disabled') + '>EDIT ESTIMATE</button>' : '<button class="fiqx-nbtn fiqx-npri" data-act="savev" id="fiqxSaveBtn">SAVE ESTIMATE</button>') +
+      (ro ? '<button class="fiqx-nbtn fiqx-npri" data-act="editnew"' + (canWrite() ? '' : ' disabled') + '>EDIT QUOTE</button>' : '<button class="fiqx-nbtn fiqx-npri" data-act="savev" id="fiqxSaveBtn">SAVE QUOTE</button>') +
       '</div>';
   }
   function currencyControlHtml(e, v, ro) {
     var cur = ro ? C.currencyOf(e, v) : C.currencyOf(e);
     if (ro) return '<span class="fiqx-chip" title="The currency this version was saved in">' + esc(cur) + '</span>';
     var plc = C.currencyCode(priceList().currency);
-    return '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(C.currencySymbol(cur)) + '</span><select class="fiqx-in" data-eb="currency" aria-label="Estimate currency"' + (canWrite() ? '' : ' disabled') + '>' +
+    return '<label class="fiqx-cur"><span class="fiqx-cursym">' + esc(C.currencySymbol(cur)) + '</span><select class="fiqx-in" data-eb="currency" aria-label="Quote currency"' + (canWrite() ? '' : ' disabled') + '>' +
       C.CURRENCIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === cur ? ' selected' : '') + '>' + c[0] + ' \u2013 ' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' +
       (cur !== plc ? '<span class="fiqx-sub" title="The company price list is kept in ' + plc + '. Its prices are used as typed; nothing is converted.">Price list is in ' + plc + ': prices are used as typed, not converted.</span>' : '');
   }
@@ -901,7 +901,7 @@
       case 'mkset': if (!canWrite()) return; e.draft.inputs.markupPct = Number(b.getAttribute('data-v')); refreshSummary(e); return persist();
       case 'aslist': {
         var hit = findLine(e, b.getAttribute('data-sec'), b.getAttribute('data-id')); if (!hit.line || !canEditPrices()) return;
-        if (!confirm('Update the company price list to ' + money(hit.line.unitCost) + '? Only new lines and estimates use it; saved estimates never change.')) return;
+        if (!confirm('Update the company price list to ' + money(hit.line.unitCost) + '? Only new lines and quotes use it; saved quotes never change.')) return;
         writePriceList(function (pl) { var it = pl.items.find(function (i) { return i.id === hit.line.itemId; }); if (it) { it.cost = hit.line.unitCost; it.updatedAt = new Date().toISOString(); it.updatedBy = who(); } });
         hit.line.listCost = hit.line.unitCost; hit.line.overridden = false; persist(); return render();
       }
@@ -924,7 +924,7 @@
         cl.querySelectorAll('button,.fiqx-nav,details,.fiqx-more,[type=checkbox]').forEach(function (n) { n.remove(); });
         cl.querySelectorAll('input,textarea').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.value; sp.style.fontWeight = '700'; n.replaceWith(sp); });
         cl.querySelectorAll('select').forEach(function (n) { var sp = document.createElement('span'); sp.textContent = n.options[n.selectedIndex] ? n.options[n.selectedIndex].text : ''; sp.style.fontWeight = '700'; n.replaceWith(sp); });
-        var pj = jobById(e.projectId) || {}, nm = String((pj.customer || pj.name || 'Estimate') + ' ' + (e.name || '')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+        var pj = jobById(e.projectId) || {}, nm = String((pj.customer || pj.name || 'Quote') + ' ' + (e.name || '')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
         var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(nm) + '</title><style>' + ((document.getElementById('fiqx-style') || {}).textContent || '') + 'body{margin:0;padding:18px;background:#fff}.fiqx-win{zoom:1!important;width:auto!important;box-shadow:none!important;border-radius:0!important}.fiqx-body{display:block!important}.fiqx-sum{position:static!important;margin-top:14px}</style></head><body>' + cl.outerHTML + '</body></html>';
         var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })), lnk = document.createElement('a');
         lnk.href = url; lnk.download = nm + '-' + new Date().toISOString().slice(0, 10) + '.html'; document.body.appendChild(lnk); lnk.click(); lnk.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
@@ -938,7 +938,7 @@
         copy.draft = C.clone(e.draft || e.versions[e.versions.length - 1]); ['n', 'savedAt', 'savedBy', 'results'].forEach(function (k) { delete copy.draft[k]; });
         estimates().push(copy); view = { projectId: e.projectId, mode: 'edit', estId: copy.id };
       });
-      case 'archive': return mutate(function () { if (!confirm('Archive this estimate? It stays in the saved data but is hidden from lists.')) return; e.archived = true; view = { projectId: e.projectId, mode: 'choose' }; });
+      case 'archive': return mutate(function () { if (!confirm('Archive this quote? It stays in the saved data but is hidden from lists.')) return; e.archived = true; view = { projectId: e.projectId, mode: 'choose' }; });
     }
   });
 
@@ -990,12 +990,12 @@
       (edit && pending ? '<div class="fiqx-warnbox">' + pending + ' price' + (pending === 1 ? '' : 's') + ' in your Shopping List. <button class="fiqx-btn" data-plact="import">Copy them in</button></div>' : '') +
       '<div class="fiqx-card">' + (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-bottom:8px">+ Add item</button>' : '') + '<table class="fiqx-t"><thead><tr><th>Category</th><th>Name</th><th>Unit</th><th>Cost ' + esc(sym()) + '</th>' + '<th>Supplier</th><th>Link to order</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="' + 7 + '" class="fiqx-sub">No items yet.</td></tr>') + '</tbody></table>' +
       (edit ? '<button class="fiqx-btn fiqx-pri" data-plact="add" style="margin-top:8px">+ Add item</button>' : '') + '</div>' +
-      '<details class="fiqx-more" id="fiqxPLmore"' + (plMoreOpen ? ' open' : '') + '><summary>Settings: new-estimate markup and tax, who can edit</summary>' +
+      '<details class="fiqx-more" id="fiqxPLmore"' + (plMoreOpen ? ' open' : '') + '><summary>Settings: new-quote markup and tax, who can edit</summary>' +
       (isOwner() && fsFns() ? '<div class="fiqx-card"><h3>Who can edit prices</h3><p class="fiqx-sub">Tick who else can change prices.</p>' +
         (!admins.loaded ? '<p class="fiqx-sub">Loading…</p>' : admins.error ? '<div class="fiqx-warnbox">Could not load the company members: ' + esc(admins.error) + '</div>' : admins.members.length ?
           admins.members.map(function (m) { return '<label class="fiqx-row" style="padding:3px 0"><input type="checkbox" data-pladmin="' + esc(m.uid) + '"' + (admins.list.indexOf(m.uid) >= 0 ? ' checked' : '') + '> ' + esc(m.label) + ' <span class="fiqx-sub">(' + esc(m.role || 'member') + ')</span></label>'; }).join('') :
           '<p class="fiqx-sub">No other active members yet.</p>') + '</div>' : '') +
-      '<div class="fiqx-card"><h3>Start new estimates with</h3><div class="fiqx-row"><span class="fiqx-sub">Markup %</span><input class="fiqx-in num" value="' + esc(amt(pl.defaults.markupPct)) + '" data-pld="markupPct"' + dis + '>' +
+      '<div class="fiqx-card"><h3>Start new quotes with</h3><div class="fiqx-row"><span class="fiqx-sub">Markup %</span><input class="fiqx-in num" value="' + esc(amt(pl.defaults.markupPct)) + '" data-pld="markupPct"' + dis + '>' +
       '<span class="fiqx-sub">Tax rate %</span><input class="fiqx-in num" placeholder="blank" value="' + esc(amt(pl.defaults.taxRate)) + '" data-pld="taxRate"' + dis + '>' +
       '<span class="fiqx-sub">Tax label</span><input class="fiqx-in" style="width:90px" placeholder="e.g. VAT" value="' + esc(pl.defaults.taxLabel) + '" data-pld="taxLabel"' + dis + '></div></div>' + '</details></div></div></div>';
   }
@@ -1038,7 +1038,7 @@
     }
     if (act === 'delete') {
       var did = b.getAttribute('data-id'), dit = priceList().items.find(function (i) { return i.id === did; });
-      if (!dit || !confirm('Delete "' + (dit.name || 'this item') + '" from your price list?\n\nSaved estimates are not changed. This cannot be undone.')) return;
+      if (!dit || !confirm('Delete "' + (dit.name || 'this item') + '" from your price list?\n\nSaved quotes are not changed. This cannot be undone.')) return;
       writePriceList(function (pl) { pl.items = pl.items.filter(function (i) { return i.id !== did; }); });
       return renderPriceList();
     }
@@ -1185,7 +1185,7 @@
       return '<tr data-sheet-row="' + esc(x.id) + '"><td><strong>' + esc(x.name) + '</strong>' + (x.synced === false ? ' <span class="fiqx-sub">(not in the cloud yet)</span>' : '') + '</td><td>' + x.w + '</td><td>' + x.h + '</td><td>' + (x.t || '') + '</td>' +
         '<td><button class="fiqx-btn" data-csact="edit" data-id="' + esc(x.id) + '"' + dis + '>Edit</button> <button class="fiqx-btn" data-csact="delete" data-id="' + esc(x.id) + '"' + dis + '>Delete</button></td></tr>';
     }).join('');
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Custom Sheets</h2><span class="fiqx-sub">Your own sheet sizes. Choose one in any estimate instead of typing the size again.</span><span class="fiqx-sp"></span><button class="fiqx-btn" data-csact="close">Close</button></div>' +
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Custom Sheets</h2><span class="fiqx-sub">Your own sheet sizes. Choose one in any quote instead of typing the size again.</span><span class="fiqx-sp"></span><button class="fiqx-btn" data-csact="close">Close</button></div>' +
       '<div class="fiqx-body single"><div>' +
       '<div class="fiqx-card"><div id="fiqxCSStatus" class="' + (z.ok ? 'fiqx-csok' : 'fiqx-cswarn') + '">' + esc(z.text) + '</div><div class="fiqx-row" style="margin-top:8px"><button class="fiqx-btn" data-csact="check">Test company cloud</button>' + (window.fiqBetaGuard ? '<button class="fiqx-btn" data-csact="betacloud">' + (window.fiqBetaGuard.sheetsCloud() ? 'Turn cloud saving OFF (this Beta computer)' : 'Turn cloud saving ON (this Beta computer)') + '</button>' : '') + '</div><pre id="fiqxCSCheck" class="fiqx-sub" style="white-space:pre-wrap;margin:8px 0 0"></pre>' + (can ? '' : '<div class="fiqx-sub">This Studio window is read-only, so sheets cannot be changed here.</div>') + '</div>' +
       '<div class="fiqx-card"><h3>Saved sheets</h3>' + (list.length ? '<table class="fiqx-t" id="fiqxCSTable"><thead><tr><th>Name</th><th>Length mm</th><th>Width mm</th><th>Thickness mm</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="fiqx-sub">No saved sheets yet. Add your first one below, for example Standard Melamine 2800 × 2070.</p>') +
@@ -1253,11 +1253,11 @@
     var o = overlay('fiqxEst');
     var rows = function (q) { q = String(q || '').toLowerCase(); return list.filter(function (p) { return !q || (String(p.customer || '') + ' ' + String(p.name || '') + ' ' + String(p.address || '')).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
       var n = jobEstimates(p.id).length;
-      return '<button class="fiqx-item" data-act="pickjob" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.customer || p.name || 'Untitled job') + '</strong> <span class="fiqx-sub">' + esc(p.name && p.customer ? p.name : '') + (p.id === cur ? ' · open now' : '') + '</span></span><span class="fiqx-sub">' + (n ? n + ' estimate' + (n === 1 ? '' : 's') : 'no estimates') + ' ›</span></button>'; }).join('') || '<p class="fiqx-sub">No matching jobs.</p>'; };
-    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Quote Builder</h2><span class="fiqx-sub">Choose the job to estimate</span><span class="fiqx-sp"></span>' +
+      return '<button class="fiqx-item" data-act="pickjob" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.customer || p.name || 'Untitled job') + '</strong> <span class="fiqx-sub">' + esc(p.name && p.customer ? p.name : '') + (p.id === cur ? ' · open now' : '') + '</span></span><span class="fiqx-sub">' + (n ? n + ' quote' + (n === 1 ? '' : 's') : 'no quotes') + ' ›</span></button>'; }).join('') || '<p class="fiqx-sub">No matching jobs.</p>'; };
+    o.innerHTML = '<div class="fiqx-win"><div class="fiqx-top"><h2>Quote Builder</h2><span class="fiqx-sub">Choose the job to quote</span><span class="fiqx-sp"></span>' +
       '<button class="fiqx-btn fiqx-pri fiqx-pricebtn" data-act="pricelist">Price list</button><button class="fiqx-btn" data-act="close">Close</button></div><div class="fiqx-body single"><div><div class="fiqx-card">' +
       '<input class="fiqx-in wide" id="fiqxJobSearch" placeholder="Search customer, job or address" style="margin-bottom:10px"><div class="fiqx-list" id="fiqxJobList">' + rows('') + '</div>' +
-      (list.length ? '' : '<p class="fiqx-sub">Create a job first (New Job, or a site measurement from Mobile), then estimate it here.</p>') + '</div></div></div></div>';
+      (list.length ? '' : '<p class="fiqx-sub">Create a job first (New Job, or a site measurement from Mobile), then quote it here.</p>') + '</div></div></div></div>';
     var srch = document.getElementById('fiqxJobSearch'); srch.addEventListener('input', function () { document.getElementById('fiqxJobList').innerHTML = rows(srch.value); }); srch.focus();
   }
   document.addEventListener('click', function (ev) {
@@ -1505,7 +1505,7 @@
       }).join('') + '<button type="button" class="fiqx-btn" data-fiqx-new-est="' + esc(p.id) + '">+ New quote</button>';
     }).join('');
     ensureStyle();
-    return '<div class="fiqx-cl"><div class="fiqx-row"><h3 style="margin:0">Cost estimates</h3><span class="fiqx-internal">Internal · not for production</span><span class="fiqx-sp"></span><button type="button" class="fiqx-btn" data-fiqx-pricelist="1">Material Price List</button></div>' + (body || '<p class="fiqx-sub">No jobs.</p>') + '</div>' +
+    return '<div class="fiqx-cl"><div class="fiqx-row"><h3 style="margin:0">Quotes</h3><span class="fiqx-internal">Internal · not for production</span><span class="fiqx-sp"></span><button type="button" class="fiqx-btn" data-fiqx-pricelist="1">Material Price List</button></div>' + (body || '<p class="fiqx-sub">No jobs.</p>') + '</div>' +
       '<h3 style="margin:10px 0 4px">Designs in estimate stage</h3>';
   }
   var origDocs = window.fiqCustomerDocumentsHtml;

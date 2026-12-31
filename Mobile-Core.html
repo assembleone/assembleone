@@ -387,6 +387,17 @@ nav{grid-template-columns:repeat(5,1fr);align-items:stretch}
 .fiq-help-fab{bottom:calc(128px + env(safe-area-inset-bottom, 0px))!important}
 </style>
 
+<style id="fiq-fit-the-phone">
+/* 31 Dec 2026 (Mads): nothing wider than the phone, nothing on top of anything else */
+#install .scan-tool{grid-template-columns:minmax(0,1fr)!important}#install .scan-tool>*{min-width:0;max-width:100%;box-sizing:border-box}
+#install .card h2{font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:20px;font-weight:900}
+#install .bomp-filters{display:flex;flex-wrap:wrap;gap:6px}#install .bomp-bulk-row{display:flex;flex-wrap:wrap;gap:8px}#install .bomp-bulk-row .btn{flex:1 1 150px;min-width:0;white-space:normal}
+#install .scan55-actions:not([style*="1fr"]) .scan-action{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;text-align:center;padding:10px 5px!important}#install .scan55-actions:not([style*="1fr"]) .scan-action b{margin:0}#install .scan55-actions:not([style*="1fr"]) .scan-action span{font-size:14px;line-height:1.2}
+#measure .measure61-room{min-width:0}#measure .measure-room-save-text b{white-space:nowrap}
+@media(max-width:480px){.measure-send-bar{gap:8px}.send-bar-text{min-width:0}.send-bar-text b{font-size:12px;white-space:normal;line-height:1.15}.send-bar-btn{padding:10px 11px}.send-bar-btn span{font-size:13px;white-space:nowrap}}
+@media(max-width:389px){.fitters-header .context{display:none!important}#jobList .job{min-width:0;max-width:calc(100vw - 32px)!important;box-sizing:border-box;grid-template-columns:50px minmax(0,1fr)!important}#jobList .job>*{min-width:0;max-width:100%}#jobList .job .mobile-job-actions{grid-column:1/-1}}
+</style>
+
 <style id="a157-compact-scan-layout">
 /* Compact tool layout: no explanatory banner, more content visible without scrolling. */
 .scan55-tool{gap:10px;padding:8px 10px 96px}.scan55-actions{gap:10px}.scan55-actions .scan-action{min-height:132px;border-radius:20px;padding:12px 8px}.scan55-actions .scan-action b{font-size:46px}.scan55-actions .scan-action span{font-size:21px}.scan55-actions .scan-action small{font-size:13px}.scan55-progress{padding:12px 14px}.scan55-progress .scan-ring{width:118px;height:118px}.scan55-progress .scan-ring-text b{font-size:23px}.scan55-stat{padding:9px}.scan55-stat b{font-size:28px}.scan55-stat span{font-size:13px}.scan55-current{padding:10px 14px;border-radius:16px}.scan55-current strong{font-size:18px}.scan55-folder{font-size:30px}.scan55-recent-row{padding:10px 14px}.scan55-recent-row .state{width:30px;height:30px}.scan55-recent-head strong{font-size:18px}.scan-tools-more{margin-top:0}.
@@ -977,7 +988,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
    <button class="mini-btn measure61-note" id="openRoomNote" type="button" aria-label="Room Note"><span class="measure61-top-icon">📝</span><span>Room Note</span><span class="room-note-count" id="roomNoteCount"></span></button>
    <input id="markupCameraPhoto" class="js-file-input" type="file" accept="image/*" capture="environment">
    <span id="measurePhotoStatus" class="measure-photo-status" aria-live="polite"></span>
-   <button class="mini-btn primary measure-room-save measure61-room" id="saveMeasureToRoom" type="button"><span class="measure61-top-icon">✓</span><span class="measure-room-save-text"><b>DONE</b><small>Back to rooms</small></span></button>
+   <button class="mini-btn primary measure-room-save measure61-room" id="saveMeasureToRoom" type="button"><span class="measure61-top-icon">✓</span><span class="measure-room-save-text"><b>DONE</b></span></button>
   </div>
   <div id="markupStage" class="markup-stage">
    <div id="markupWorld" class="markup-world">
@@ -1451,7 +1462,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
   </div>
   <div id="installPanelCheckStatus"></div>
   <div class="scan-progress-card scan55-progress">
-   <button class="quick-help-btn quick-help-pill" type="button" data-quick-help="Scan or pick a panel to see where it goes on the drawing. Use BOM / Progress below to update status without scanning." aria-label="Help" style="margin:0 auto 8px">? Help</button>
+   <button class="quick-help-btn quick-help-pill" type="button" data-quick-help="Scan or pick a panel to see where it goes on the drawing. Use All panels below to update status without scanning." aria-label="Help" style="margin:0 auto 8px">? Help</button>
    <div class="scan-ring" id="installProgressRing"><div class="scan-ring-text"><b id="installFraction">0 / 0</b><span data-i18n="install.panelsInstalled">Panels installed</span></div></div>
    <div class="scan55-stat"><b id="installInstalledCount">0</b><span data-i18n="install.installedLabel">Installed</span></div>
    <div class="scan55-stat remaining"><b id="installMissingCount">0</b><span data-i18n="install.missingLabel">Missing</span></div>
@@ -1478,7 +1489,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
     <button type="button" id="markPanelInstallChoice"><span>🔧</span><b>Install</b></button>
    </div>
   </div>
-  <div class="card"><h2>BOM / Progress</h2><div id="installWardrobes" class="wardrobe-tabs"></div>
+  <div class="card"><h2>All panels</h2><div id="installWardrobes" class="wardrobe-tabs"></div>
    <div class="bomp-filters" id="bompFilters">
     <button type="button" class="bomp-chip active" data-bomp-filter="all">All</button>
     <button type="button" class="bomp-chip" data-bomp-filter="remaining">Remaining</button>

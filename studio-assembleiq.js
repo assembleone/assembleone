@@ -92,5 +92,10 @@
     return true;
   }
   window.fiqAssembleIQFile = function () { var p = job(), c = unit(); return p && c ? buildFile(p, c) : Promise.resolve(null); };
-  (function wait(n) { if (!place() && n < 120) setTimeout(function () { wait(n + 1); }, 500); })(0);
+  // Only for the FittersIQ team (Mads, 31 Dec 2026): customers do not know what AssembleIQ is.
+  (function wait(n) {
+    var again = function () { if (n < 240) setTimeout(function () { wait(n + 1); }, 500); }, u = window.fiqAuth && window.fiqAuth.currentUser;
+    if (!u || !u.getIdTokenResult) return again();
+    u.getIdTokenResult().then(function (r) { if (r && r.claims && r.claims.fittersiq_admin === true) { if (!place()) again(); } }, again);
+  })(0);
 })();

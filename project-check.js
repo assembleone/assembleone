@@ -172,8 +172,11 @@
 
   // ---------- Expected vs cutting list ----------
   // Cutting-list parts of the cabinets a unit is tied to (its own drawing; if none, every drawing in its room).
+  // One piece of furniture can have more than one drawing (turned round, 31 Dec 2026, Mads): the later ones carry viewOf = the first drawing.
+  function firstSide(p, id) { var c = cabs(p).find(function (x) { return x.id === id; }); return c && c.viewOf && cabs(p).some(function (x) { return x.id === c.viewOf; }) ? c.viewOf : id; }
+  function sidesOf(p, id) { var r = firstSide(p, id); return cabs(p).filter(function (x) { return x.id === r || x.viewOf === r; }); }
   function scopeCabs(p, unit) {
-    if (unit.cabinetId) { var c = cabs(p).find(function (x) { return x.id === unit.cabinetId; }); return c ? [c] : []; }
+    if (unit.cabinetId) return sidesOf(p, unit.cabinetId);
     var rc = roomCabs(p, unit.roomId);
     if (!rc.length && cabs(p).length === 1) return cabs(p);   // one drawing in the job: that is the one (15 Dec 2026)
     return rc;
@@ -662,7 +665,7 @@
     var cab = cabs(p).find(function (c) { return c.id === (cabinetId || (s && s.currentCabinet)); });
     ui.roomId = roomId !== undefined ? roomId : (cab ? (cab.roomId || null) : null);
     var rl = roomList(p); if (!rl.some(function (r) { return r.id === ui.roomId; })) ui.roomId = rl[0].id;
-    ui.cabinetId = cab ? cab.id : null;
+    ui.cabinetId = cab ? firstSide(p, cab.id) : null;
     var us = unitsOfRoom(p, ui.roomId); ui.unitId = us.length ? us[0].id : null; ui.carId = us.length && us[0].carcasses.length ? us[0].carcasses[0].id : null;
     ensureRoot().classList.add('open'); renderPC();
   }
@@ -701,7 +704,7 @@
   }
   function unitHtml(p, u, dis) {
     var car = u.carcasses.find(function (c) { return c.id === ui.carId; }) || u.carcasses[0], sel = u.id === ui.unitId;
-    var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).map(function (c) { return '<option value="' + esc(c.id) + '"' + (u.cabinetId === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
+    var cabOpts = '<option value="">Any drawing in this room</option>' + cabs(p).filter(function (c) { return firstSide(p, c.id) === c.id; }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (firstSide(p, u.cabinetId) === c.id ? ' selected' : '') + '>' + esc((c.name || 'Drawing') + (c.roomId ? ' · ' + roomName(p, c.roomId) : '')) + '</option>'; }).join('');
     var ushape = (car && car.shape) || 'tall';
     var shapes = dis ? '' : '<div class="fiqpc-shapes"><b>What are you building?</b>' + SHAPE_KEYS.map(function (k) {
       var sh = SHAPES[k]; return '<button type="button" class="fiqpc-shp' + (k === ushape ? ' on' : '') + '" data-a="ushape" data-u="' + u.id + '" data-s="' + k + '">' + carcassSvg({ shape: k, comps: { side: 2, top: 1, bottom: 1, back: 1 }, px: .3 }) + '<span>' + esc(sh.l.replace(' carcass', '')) + '</span></button>';
@@ -884,7 +887,7 @@
       var scenes = '', thumbs = '', side = null, selTitle = '', num = 0;
       us.forEach(function (u) {
         var cs = carcassStatus(u, cmp.unitRows[u.id] || cmp.rows, cmp.pool(u.id));
-        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + ' · ' + (function () { var cl = scopeCabs(p, u); return cl.length ? 'drawing: ' + esc(cl.map(function (c) { return c.name || 'Drawing'; }).join(', ')) : 'no drawing yet'; })() + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
+        scenes += '<div style="margin:2px 0 8px"><div style="font-weight:800;color:#9db4d8;font-size:13px;margin:4px 0">' + esc(u.name) + ' · ' + (function () { var cl = scopeCabs(p, u); return cl.length ? 'drawing: ' + esc(cl.map(function (c) { return c.name || 'Drawing'; }).join(' + ')) : 'no drawing yet'; })() + '</div><div class="fiqpc-scene">' + u.carcasses.map(function (c, i) {
           num++; var w = worst(cs[i]), on = sel && sel.c === c.id;
           if (on) { side = carRows(u, c, cs[i]); selTitle = u.name + ' · Carcass ' + (i + 1); }
           thumbs += '<button type="button" class="fiqpc-th' + (on ? ' on' : '') + ' ' + w + '" data-pc-sel="' + c.id + '" data-pc-u="' + u.id + '" data-pc-r="' + esc(rk) + '"><span class="fiqpc-bdg ' + w + '">' + statIcon(w) + ' ' + (i + 1) + '</span>' + carcassSvg({ shape: c.shape, comps: c.comps, stat: cs[i], px: 0.3 }) + '</button>';
@@ -1098,11 +1101,11 @@
     var d = peek(p); if (!d) return null;
     // Drawing shows only THIS drawing (15 Dec 2026, Jo): the furniture tied to it, and only the panels on this page.
     // Everything together is Panel Check's job.
-    var us = d.units.filter(function (u) { return u.cabinetId === cabId; });
-    if (!us.length) us = d.units.filter(function (u) { var sc = scopeCabs(p, u); return !u.cabinetId && sc.length === 1 && sc[0].id === cabId; });   // older furniture with no drawing: only if this is its only drawing
+    var sides = sidesOf(p, cabId), one = firstSide(p, cabId), us = d.units.filter(function (u) { return u.cabinetId && firstSide(p, u.cabinetId) === one; });
+    if (!us.length) us = d.units.filter(function (u) { var sc = scopeCabs(p, u); return !u.cabinetId && sc.length === sides.length && sc.every(function (x) { return firstSide(p, x.id) === one; }); });   // older furniture with no drawing: only if this is its only drawing
     if (!us.length) return null;
     var exp = {}; us.forEach(function (u) { var e = expectedOf(u); Object.keys(e).forEach(function (k) { exp[k] = (exp[k] || 0) + e[k]; }); });
-    var here = foundCounts([c]).by;
+    var here = foundCounts(sides).by;   // every side of this furniture together
     var rows = rowsFrom(exp, here).filter(function (r) { return COMP[r.k] && COMP[r.k].kind === 'panel' && r.exp > 0; });
     try { rows = rows.concat(compareExtras(p, us[0].roomId || null).filter(function (r) { return r.exp > 0; }).map(function (r) { var f = here[r.k] || 0; return { k: r.k, label: r.label, exp: r.exp, found: f, status: f === r.exp ? 'ok' : (f ? 'check' : 'missing') }; })); } catch (e) { }
     return rows.filter(function (r) { return DRAW_NAME[r.k]; });
