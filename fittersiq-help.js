@@ -173,16 +173,16 @@
   const PAGE_NAMES = { jobs:"Home", mark:"Drawing", plan:"Panel Plan", parts:"Panel Check", qr:"QR and Scan", quote:"Quote Builder", cutting:"Cutting List", "m-measure":"Phone measuring", "m-scan":"Phone scanning" };
   const FIRST_KNOWN = ["m-measure"];   // pages whose video is published already, for people who have never opened the Academy (their list is not known yet)
   const WORDS = {
-    en:["Watch the video for this page","No video for this page yet.","All training videos","Close","Opening the video…","The video needs an internet connection. Your work is not affected.","The video could not be opened just now. Please try again in a moment.","Try again","Help"],
-    es:["Ver el vídeo de esta página","Todavía no hay vídeo para esta página.","Todos los vídeos de formación","Cerrar","Abriendo el vídeo…","El vídeo necesita conexión a internet. Tu trabajo no se ve afectado.","No se ha podido abrir el vídeo ahora. Inténtalo de nuevo en un momento.","Intentar de nuevo","Ayuda"],
-    fr:["Voir la vidéo de cette page","Pas encore de vidéo pour cette page.","Toutes les vidéos de formation","Fermer","Ouverture de la vidéo…","La vidéo a besoin d'une connexion internet. Ton travail n'est pas affecté.","La vidéo n'a pas pu s'ouvrir. Réessaie dans un instant.","Réessayer","Aide"],
-    de:["Video zu dieser Seite ansehen","Noch kein Video zu dieser Seite.","Alle Schulungsvideos","Schließen","Video wird geöffnet…","Das Video braucht eine Internetverbindung. Deine Arbeit ist nicht betroffen.","Das Video konnte gerade nicht geöffnet werden. Bitte versuche es gleich noch einmal.","Erneut versuchen","Hilfe"],
-    da:["Se videoen til denne side","Der er ingen video til denne side endnu.","Alle træningsvideoer","Luk","Åbner videoen…","Videoen kræver internetforbindelse. Dit arbejde er ikke påvirket.","Videoen kunne ikke åbnes lige nu. Prøv igen om et øjeblik.","Prøv igen","Hjælp"],
-    ro:["Vezi videoclipul pentru această pagină","Încă nu există un videoclip pentru această pagină.","Toate videoclipurile de instruire","Închide","Se deschide videoclipul…","Videoclipul are nevoie de internet. Munca ta nu este afectată.","Videoclipul nu a putut fi deschis acum. Încearcă din nou imediat.","Încearcă din nou","Ajutor"],
-    it:["Guarda il video di questa pagina","Non c'è ancora un video per questa pagina.","Tutti i video di formazione","Chiudi","Apertura del video…","Il video ha bisogno di una connessione internet. Il tuo lavoro non è interessato.","Non è stato possibile aprire il video. Riprova tra un momento.","Riprova","Aiuto"],
-    pt:["Ver o vídeo desta página","Ainda não há vídeo para esta página.","Todos os vídeos de formação","Fechar","A abrir o vídeo…","O vídeo precisa de ligação à internet. O teu trabalho não é afetado.","Não foi possível abrir o vídeo agora. Tenta novamente daqui a pouco.","Tentar novamente","Ajuda"],
-    nl:["Bekijk de video van deze pagina","Nog geen video voor deze pagina.","Alle trainingsvideo's","Sluiten","Video wordt geopend…","De video heeft internet nodig. Je werk blijft gewoon staan.","De video kon nu niet worden geopend. Probeer het zo opnieuw.","Opnieuw proberen","Hulp"],
-    pl:["Obejrzyj film do tej strony","Nie ma jeszcze filmu do tej strony.","Wszystkie filmy szkoleniowe","Zamknij","Otwieranie filmu…","Film wymaga połączenia z internetem. Twoja praca jest bezpieczna.","Nie udało się teraz otworzyć filmu. Spróbuj ponownie za chwilę.","Spróbuj ponownie","Pomoc"]
+    en:["Watch the video for this page","No video for this page yet.","All training videos","Close","Opening the video…","The video needs an internet connection. Your work is not affected.","The video could not be opened just now. Please try again in a moment.","Try again","Help","Video"],
+    es:["Ver el vídeo de esta página","Todavía no hay vídeo para esta página.","Todos los vídeos de formación","Cerrar","Abriendo el vídeo…","El vídeo necesita conexión a internet. Tu trabajo no se ve afectado.","No se ha podido abrir el vídeo ahora. Inténtalo de nuevo en un momento.","Intentar de nuevo","Ayuda","Vídeo"],
+    fr:["Voir la vidéo de cette page","Pas encore de vidéo pour cette page.","Toutes les vidéos de formation","Fermer","Ouverture de la vidéo…","La vidéo a besoin d'une connexion internet. Ton travail n'est pas affecté.","La vidéo n'a pas pu s'ouvrir. Réessaie dans un instant.","Réessayer","Aide","Vidéo"],
+    de:["Video zu dieser Seite ansehen","Noch kein Video zu dieser Seite.","Alle Schulungsvideos","Schließen","Video wird geöffnet…","Das Video braucht eine Internetverbindung. Deine Arbeit ist nicht betroffen.","Das Video konnte gerade nicht geöffnet werden. Bitte versuche es gleich noch einmal.","Erneut versuchen","Hilfe","Video"],
+    da:["Se videoen til denne side","Der er ingen video til denne side endnu.","Alle træningsvideoer","Luk","Åbner videoen…","Videoen kræver internetforbindelse. Dit arbejde er ikke påvirket.","Videoen kunne ikke åbnes lige nu. Prøv igen om et øjeblik.","Prøv igen","Hjælp","Video"],
+    ro:["Vezi videoclipul pentru această pagină","Încă nu există un videoclip pentru această pagină.","Toate videoclipurile de instruire","Închide","Se deschide videoclipul…","Videoclipul are nevoie de internet. Munca ta nu este afectată.","Videoclipul nu a putut fi deschis acum. Încearcă din nou imediat.","Încearcă din nou","Ajutor","Video"],
+    it:["Guarda il video di questa pagina","Non c'è ancora un video per questa pagina.","Tutti i video di formazione","Chiudi","Apertura del video…","Il video ha bisogno di una connessione internet. Il tuo lavoro non è interessato.","Non è stato possibile aprire il video. Riprova tra un momento.","Riprova","Aiuto","Video"],
+    pt:["Ver o vídeo desta página","Ainda não há vídeo para esta página.","Todos os vídeos de formação","Fechar","A abrir o vídeo…","O vídeo precisa de ligação à internet. O teu trabalho não é afetado.","Não foi possível abrir o vídeo agora. Tenta novamente daqui a pouco.","Tentar novamente","Ajuda","Vídeo"],
+    nl:["Bekijk de video van deze pagina","Nog geen video voor deze pagina.","Alle trainingsvideo's","Sluiten","Video wordt geopend…","De video heeft internet nodig. Je werk blijft gewoon staan.","De video kon nu niet worden geopend. Probeer het zo opnieuw.","Opnieuw proberen","Hulp","Video"],
+    pl:["Obejrzyj film do tej strony","Nie ma jeszcze filmu do tej strony.","Wszystkie filmy szkoleniowe","Zamknij","Otwieranie filmu…","Film wymaga połączenia z internetem. Twoja praca jest bezpieczna.","Nie udało się teraz otworzyć filmu. Spróbuj ponownie za chwilę.","Spróbuj ponownie","Pomoc","Film"]
   };
   const W = i => { let l="en"; try{ l=localStorage.getItem("assembleone_mobile_lang")||"en"; }catch(e){} return (WORDS[l]||WORDS.en)[i]; };
   const appName = () => window.FIQ_HELP_APP==="mobile" ? "mobile" : "studio";
@@ -215,9 +215,12 @@
       if(myUid()===uid){ lessons=out; paint(); }
     }catch(e){ /* not an Academy member yet: the button then asks the server when it is pressed */ }
   }
+  // The measurements card and the Start here window lie over the page: there the Home video ("Where did my job go?") is the one that helps.
+  const cardOpen = () => { const m=document.getElementById("siteRoomDetailsModal"); return !!m&&m.classList.contains("open"); };
+  const startOpen = () => !!document.getElementById("newProjectLanding");
   function topicKey(){
     const c=currentContext(), s=c.key.slice(c.key.indexOf("-")+1);
-    if(appName()==="studio") return s;
+    if(appName()==="studio") return cardOpen()||startOpen() ? "jobs" : s;
     if(["measure","newSiteJob","siteVisitSummary","sentToStudio"].includes(s)) return "m-measure";
     if(s==="scan"||s==="install") return "m-scan";
     if(s==="projects"){ try{ if((0,eval)("typeof projectsListMode!=='undefined' && projectsListMode")==="site") return "m-measure"; }catch(e){} }
@@ -288,11 +291,11 @@
 
   // The button itself. Studio: small, under the icon of the page you are on (Mads, 31 Dec 2026). Panel Plan and Quote Builder open over the whole page,
   // so there it sits in the bottom corner. Mobile: under the top bar, when measuring a job and when scanning and sorting the panels.
-  function place(id, cls, on, put){
+  function place(id, cls, on, put, word){
     let b=document.getElementById(id);
     if(!on){ if(b) b.hidden=true; return; }
     if(!b){ b=el("button",cls); b.id=id; b.type="button"; b.title=W(0); b.setAttribute("aria-label",W(0)); b.onclick=e=>{ e.stopPropagation(); playForPage(); }; }
-    const text="▶ "+W(8); if(b.textContent!==text){ b.textContent=text; b.title=W(0); b.setAttribute("aria-label",W(0)); }
+    const text="▶ "+W(word||8); if(b.textContent!==text){ b.textContent=text; b.title=W(0); b.setAttribute("aria-label",W(0)); }
     b.hidden=false; put(b);
   }
   function paint(){
@@ -304,7 +307,12 @@
       return;
     }
     const side=document.querySelector(".app>.sidebar"), icon=side&&side.querySelector('.nav-btn[data-screen="'+v.topic+'"]');
-    place("fiqHelpSide","fiq-hv-side",on&&!big&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; });
+    // Home: in the Start here box instead of under the icon, and at the top of the measurements card (Mads, 31 Dec 2026)
+    const home=v.topic==="jobs", start=document.getElementById("newJobBtn"), card=cardOpen(), x=document.getElementById("siteRoomDetailsClose");
+    place("fiqHelpStart","fiq-hv-pill fiq-hv-start",on&&home&&!card&&!startOpen()&&!!start&&!!start.offsetHeight,b=>{ const h=start.parentElement; if(b.parentElement!==h){ h.style.position="relative"; h.appendChild(b); } start.classList.add("fiq-hv-room"); const right=(h.clientWidth-start.offsetLeft-start.offsetWidth+12)+"px", top=(start.offsetTop+start.offsetHeight-46)+"px"; if(b.style.right!==right) b.style.right=right; if(b.style.top!==top) b.style.top=top; },9);
+    if(start) start.classList.toggle("fiq-hv-room",on&&home);   // its own strip at the bottom of the box, so it never covers the picture, the words or the arrow
+    place("fiqHelpCard","fiq-hv-card",on&&card&&!!x,b=>{ if(b.nextElementSibling!==x) x.insertAdjacentElement("beforebegin",b); },9);
+    place("fiqHelpSide","fiq-hv-side",on&&!big&&!home&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; });
     place("fiqHelpBig","fiq-hv-pill",on&&big,b=>{ if(!b.isConnected) document.body.appendChild(b); });
   }
 
@@ -455,12 +463,15 @@
       .fiq-help-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #eee}
       .fiq-help-form input{flex:1;border:1px solid #d7dfea;border-radius:9px;padding:10px 12px;font-size:13px;font:inherit}
       .fiq-help-form button{border:0;border-radius:9px;background:#69d22e;color:#fff;padding:0 16px;font-weight:900;cursor:pointer}
-      .fiq-hv-side,.fiq-hv-pill,.fiq-hv-phone{border:0;border-radius:999px;background:#15803d;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;font-weight:800;cursor:pointer;white-space:nowrap}
+      .fiq-hv-side,.fiq-hv-pill,.fiq-hv-card,.fiq-hv-phone{border:0;border-radius:999px;background:#15803d;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;font-weight:800;cursor:pointer;white-space:nowrap}
       .fiq-hv-side{position:absolute;transform:translateX(-50%);z-index:3;height:22px;min-width:58px;padding:0 8px;font-size:11px;line-height:1}
       .fiq-hv-side:after{content:"";position:absolute;inset:-3px -8px}
       .fiq-hv-pill{position:fixed;left:6px;bottom:12px;z-index:2147483100;min-height:44px;border:2px solid #fff;font-size:14px;padding:8px 20px;box-shadow:0 6px 18px rgba(11,37,69,.3)}
+      .fiq-hv-start{position:absolute;left:auto;bottom:auto;z-index:3;min-height:34px;border:0;box-shadow:none;font-size:13px;padding:0 14px}
+      .home-action-card.fiq-hv-room{padding-bottom:54px!important}.fiq-hv-room .a205-arrow{position:relative;top:14px}
+      .fiq-hv-card{flex:none;min-height:44px;padding:0 18px;margin-right:8px;font-size:14px}
       .fiq-hv-phone{display:block;margin:6px 10px 6px auto;min-height:40px;padding:0 20px;font-size:14px}
-      .fiq-hv-side[hidden],.fiq-hv-pill[hidden],.fiq-hv-phone[hidden],body.fiq-hv-on .quick-help-pill{display:none!important}
+      .fiq-hv-side[hidden],.fiq-hv-pill[hidden],.fiq-hv-card[hidden],.fiq-hv-phone[hidden],body.fiq-hv-on .quick-help-pill{display:none!important}
       .fiq-hv-steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
       .fiq-hv-steps[hidden]{display:none}
       .fiq-hv-steps button{min-height:40px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0b2545;font:700 13px Inter,Segoe UI,Arial,sans-serif;padding:6px 12px;cursor:pointer}
