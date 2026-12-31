@@ -1320,7 +1320,7 @@
   function quoteCabs(p) {
     var c = null; try { c = typeof cabinet === 'function' ? cabinet() : null; } catch (e) { }
     var roomId = (c && c.roomId) || ((st() || {}).currentRoom) || '';
-    return p && roomId ? cabs(p).filter(function (x) { return x.roomId === roomId; }) : (c ? [c] : []);
+    return p && roomId ? cabs(p).filter(function (x) { return x.roomId === roomId || (c && !c.roomId && !x.roomId); }) : (c ? [c] : []);
   }
   function quoteStrip() {
     var box = document.getElementById('cuttingListReturnStrip'); if (!box || !box.innerHTML.trim()) return;

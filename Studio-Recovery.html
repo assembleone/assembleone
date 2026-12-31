@@ -12850,8 +12850,9 @@ body.fiq-locked .app{display:none!important}
     // only the open cabinet could promise a card while a sibling cabinet was unchecked.
     const p=typeof project==='function'?project():null;
     const c=typeof cabinet==='function'?cabinet():null;
-    const roomId=(c&&c.roomId)||state.currentRoom||'';
-    const cabinets=p&&roomId?(p.cabinets||[]).filter(x=>x.roomId===roomId):(c?[c]:[]);
+    const roomId=(c&&c.roomId)||(p&&(p.rooms||[]).some(r=>r.id===state.currentRoom)?state.currentRoom:'');
+    // 31 Dec 2026 (Mads): an open drawing with no room counts with the room that is open (finishDesignToCard links it there); before, this box stayed empty.
+    const cabinets=p&&roomId?(p.cabinets||[]).filter(x=>x.roomId===roomId||(c&&!c.roomId&&!x.roomId)):(c?[c]:[]);
     const panels=cabinets.flatMap(x=>x.parts||[]);
     const ready=panels.length&&panels.every(p=>typeof isCompleteSupplierPart==='function'&&isCompleteSupplierPart(p));
     if(!ready){
@@ -12885,6 +12886,7 @@ body.fiq-locked .app{display:none!important}
       btn.disabled=true;
       try{
         // Save this job's exact Cutting List as sent (a new version only if it changed).
+        if(roomId)cabinets.forEach(x=>{if(!x.roomId&&(x.parts||[]).length)x.roomId=roomId});   // same link as finishDesignToCard, before the list is saved as sent
         if(typeof window.fiqRecordSentCuttingList==='function')window.fiqRecordSentCuttingList(p,roomId,c&&c.id);
         await finishDesignToCard(p.id);
       }catch(error){
