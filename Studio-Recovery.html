@@ -1216,6 +1216,9 @@ thead{background:#293a4e;color:white}tbody tr:nth-child(even){background:#fafbfc
 <style id="a176-friendly-icons-flags">
 /* Version 10.87 country flag language chooser */
 .nav-btn{width:72px;min-height:62px;display:grid;place-items:center;padding:6px!important}
+/* Panel Plan and Panel Check are a pair: the same puzzle piece, with a small pencil or a small tick (Mads, 31 Dec 2026). */
+.fiq-pz{position:relative;display:inline-block;line-height:1}.fiq-pz::after{content:"";position:absolute;right:-.24em;bottom:-.12em;width:.56em;height:.56em;box-sizing:border-box;border-radius:50%;border:.06em solid #fff;background-repeat:no-repeat;background-position:center;background-size:72%}
+.fiq-pz-plan::after{background-color:#2563eb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l1-4L16 5l3 3L9 18z'/%3E%3C/svg%3E")}.fiq-pz-check::after{background-color:#15803d;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E")}
 .nav-colour-icon{font-size:31px;line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18));transition:transform .15s ease}.nav-colour-icon svg{width:24px;height:24px;display:block}
 .nav-btn:hover .nav-colour-icon,.nav-btn.active .nav-colour-icon{transform:scale(1.1)}
 .flag-language-label{min-width:120px;font-size:13px;font-weight:800;color:var(--ink);display:grid;gap:4px}
@@ -1477,7 +1480,7 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
 
 <button class="nav-btn active" data-screen="jobs" title="Project" aria-label="Project" data-i18n-title="proj.projectFallback" data-i18n-aria="proj.projectFallback"><span class="nav-colour-icon">🏠</span><span class="nav-word" data-i18n="studio.nav.homeTab">Home</span></button>
 <button class="nav-btn" data-screen="mark" title="Drawing" aria-label="Drawing" data-i18n-title="studio.nav.drawingTab" data-i18n-aria="studio.nav.drawingTab"><span class="nav-colour-icon">✏️</span><span class="nav-word" data-i18n="studio.nav.drawingTab">Drawing</span></button>
-<button class="nav-btn" data-screen="parts" title="Panel Check" aria-label="Panel Check" data-i18n-title="studio.panelCheck.screenTitle" data-i18n-aria="studio.panelCheck.screenTitle"><span class="nav-colour-icon">🧩</span><span class="nav-word" data-i18n="studio.panelCheck.screenTitle">Panel Check</span></button>
+<button class="nav-btn" data-screen="parts" title="Panel Check" aria-label="Panel Check" data-i18n-title="studio.panelCheck.screenTitle" data-i18n-aria="studio.panelCheck.screenTitle"><span class="nav-colour-icon"><span class="fiq-pz fiq-pz-check">🧩</span></span><span class="nav-word" data-i18n="studio.panelCheck.screenTitle">Panel Check</span></button>
 <button class="nav-btn" data-screen="qr" title="QR and Scan" aria-label="QR and Scan" data-i18n-title="studio.nav.qrAndScanTab" data-i18n-aria="studio.nav.qrAndScanTab"><span class="nav-colour-icon">📲</span><span class="nav-word" data-i18n="studio.nav.qrAndScanTab">QR and Scan</span></button>
 <button class="nav-btn" data-screen="cutting" title="Cutting List" aria-label="Cutting List" data-i18n-title="detail.cuttingList" data-i18n-aria="detail.cuttingList"><span class="nav-colour-icon">📋</span><span class="nav-word" data-i18n="detail.cuttingList">Cutting List</span></button>
 </aside>
@@ -13329,7 +13332,7 @@ body.fiq-locked .app{display:none!important}
 .fiq-onboard-back{background:#F5F7FA;color:#061a33}
 .fiq-onboard-next{background:#6BBF3A;color:#fff}
 .fiq-onboard-skip{background:none;border:none;color:#061a33;font-size:13px;margin-top:12px;cursor:pointer;text-decoration:underline;padding:6px}
-.fiq-onboard-menu-list{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px;max-height:52vh;overflow-y:auto}
+.fiq-onboard-menu-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;margin-top:6px;max-height:52vh;overflow-y:auto}
 .fiq-onboard-menu-item{display:flex;align-items:center;gap:10px;border:1px solid #E2E7EB;border-radius:12px;padding:11px 12px;background:#F5F7FA;font-weight:800;font-size:13px;color:#061a33;cursor:pointer;text-align:left}
 .fiq-onboard-menu-item span{font-size:20px}
 .fiq-onboard-close{position:absolute;top:-38px;right:0;background:none;border:none;font-size:28px;color:#fff;cursor:pointer;line-height:1}
@@ -13343,12 +13346,12 @@ body.fiq-locked .app{display:none!important}
   function hasSeen(){try{return localStorage.getItem(SEEN_KEY)==='1'}catch(e){return false}}
   function markSeen(){try{localStorage.setItem(SEEN_KEY,'1')}catch(e){}}
 
-  // The eleven stages of the whole Studio workflow -- reused for the
-  // welcome/finish screens (the full chain) and as the tappable Help menu.
+  // The stages of the whole workflow -- reused for the welcome/finish screens (the full chain).
+  const PLAN='<span class="fiq-pz fiq-pz-plan">🧩</span>',CHECK='<span class="fiq-pz fiq-pz-check">🧩</span>';
   const FLOW=[
-    {icon:'👤',key:'studio.onboarding.flowCustomer'},{icon:'📐',key:'studio.onboarding.flowMeasure'},{icon:'✏️',key:'studio.onboarding.flowDesign'},
-    {icon:'🪚',key:'studio.onboarding.flowPanels'},{icon:'✅',key:'studio.onboarding.flowCheck'},{icon:'🖨',key:'studio.onboarding.flowCut'},
-    {icon:'🔲',key:'studio.onboarding.flowQr'},{icon:'👥',key:'studio.onboarding.flowFitter'},{icon:'🔍',key:'studio.onboarding.flowScan'},
+    {icon:'📐',key:'studio.onboarding.flowMeasure'},{icon:'✏️',key:'studio.onboarding.flowDesign'},{icon:PLAN,key:'studio.onboarding.flowPlan'},
+    {icon:'🪚',key:'studio.onboarding.flowPanels'},{icon:CHECK,key:'studio.onboarding.flowCheck'},{icon:'💰',key:'studio.onboarding.flowQuote'},
+    {icon:'📋',key:'studio.onboarding.flowCut'},{icon:'👥',key:'studio.onboarding.flowFitter'},{icon:'🔲',key:'studio.onboarding.flowScan'},
     {icon:'🔧',key:'studio.onboarding.flowFit'},{icon:'🏁',key:'studio.onboarding.flowComplete'}
   ];
   function flowHtml(highlight){
@@ -13359,42 +13362,15 @@ body.fiq-locked .app{display:none!important}
     }).join('')+'</div>';
   }
 
+  // The guide in eleven short steps (new text approved by Mads, 31 Dec 2026). Words: studio.onboarding.h1-h11 and body1-body11 in i18n.js.
+  const ICONS=['📐','📂','✏️',PLAN,'🪚',CHECK,'💰','📋','👥','🔲','🏁'];
   const STEPS=[
     { headingKey:'studio.onboarding.introHeading',
-      body:()=>'<p>'+t('studio.onboarding.introBody')+'</p>'+flowHtml([]) },
-    { stepNum:1, headingKey:'studio.onboarding.headingCustomerJob', icon:'👤',
-      body:()=>'<p>'+t('studio.onboarding.body1')+'</p>' },
-    { stepNum:2, headingKey:'studio.onboarding.headingOpenRoom', icon:'🚪',
-      body:()=>'<p>'+t('studio.onboarding.body2')+'</p>' },
-    { stepNum:3, headingKey:'studio.onboarding.headingCreateDesign', icon:'✏️',
-      body:()=>'<p>'+t('studio.onboarding.body3')+'</p>' },
-    { stepNum:4, headingKey:'studio.onboarding.headingCreatePanels', icon:'🪚',
-      body:()=>'<p>'+t('studio.onboarding.body4')+'</p>' },
-    { stepNum:5, headingKey:'studio.onboarding.headingPanelCheck', icon:'✅',
-      body:()=>'<p>'+t('studio.onboarding.body5')+'</p>' },
-    { stepNum:6, headingKey:'studio.onboarding.headingCuttingListQrCodes', icon:'🖨',
-      body:()=>'<p>'+t('studio.onboarding.body6')+'</p>' },
-    { stepNum:7, headingKey:'studio.onboarding.headingAssignFitter', icon:'👥',
-      body:()=>'<p>'+t('studio.onboarding.body7')+'</p>' },
-    { stepNum:8, headingKey:'studio.onboarding.headingSendToMobile', icon:'📱',
-      body:()=>'<p>'+t('studio.onboarding.body8')+'</p>' },
-    { stepNum:9, headingKey:'studio.onboarding.headingPanelCheckOnSite', icon:'🔍',
-      body:()=>'<p>'+t('studio.onboarding.body9')+'</p>' },
-    { stepNum:10, headingKey:'studio.onboarding.headingInstallationProgress', icon:'🔧',
-      body:()=>'<p>'+t('studio.onboarding.body10')+'</p>' },
-    { stepNum:11, headingKey:'studio.onboarding.headingCompleteJob', icon:'🏁',
-      body:()=>'<p>'+t('studio.onboarding.body11')+'</p>'+
-           flowHtml([])+'<div class="fiq-onboard-tagline">'+t('studio.onboarding.tagline')+'</div>' }
-  ];
+      body:()=>'<p>'+t('studio.onboarding.introBody')+'</p>'+flowHtml([]) }
+  ].concat(ICONS.map((icon,i)=>({ stepNum:i+1, headingKey:'studio.onboarding.h'+(i+1), icon,
+      body:()=>'<p>'+t('studio.onboarding.body'+(i+1))+'</p>'+(i===ICONS.length-1?flowHtml([])+'<div class="fiq-onboard-tagline">'+t('studio.onboarding.tagline')+'</div>':'') })));
 
-  const MENU=[
-    {labelKey:'studio.onboarding.headingCustomerJob',icon:'👤',step:1},{labelKey:'studio.onboarding.headingOpenRoom',icon:'🚪',step:2},
-    {labelKey:'studio.onboarding.headingCreateDesign',icon:'✏️',step:3},{labelKey:'studio.onboarding.headingCreatePanels',icon:'🪚',step:4},
-    {labelKey:'studio.onboarding.headingPanelCheck',icon:'✅',step:5},{labelKey:'studio.onboarding.menuCuttingListQr',icon:'🖨',step:6},
-    {labelKey:'studio.onboarding.headingAssignFitter',icon:'👥',step:7},{labelKey:'studio.onboarding.headingSendToMobile',icon:'📱',step:8},
-    {labelKey:'studio.onboarding.headingPanelCheckOnSite',icon:'🔍',step:9},{labelKey:'studio.onboarding.headingInstallationProgress',icon:'🔧',step:10},
-    {labelKey:'studio.onboarding.headingCompleteJob',icon:'🏁',step:11}
-  ];
+  const MENU=ICONS.map((icon,i)=>({labelKey:'studio.onboarding.h'+(i+1),icon,step:i+1}));
 
   let mode='intro',idx=0;
   function overlayEl(){return document.getElementById('fiqStudioOnboardOverlay')}

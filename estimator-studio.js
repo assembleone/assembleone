@@ -292,9 +292,9 @@
     var off = d.offDesigns || {}, anyOff = Object.keys(off).length > 0;
     if (anyOff) (d.sections || []).forEach(function (sec) { sec.lines = (sec.lines || []).filter(function (l) { return !(l.type === 'panel' && l.src && off[l.src.unitId]); }); });
     // Panel Check's sheet count is for the whole job, so with a design out the sheets are worked out here instead.
-    var pcs = pcSheetsFor(job); if (anyOff) d.pcSheets = null; else if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Project Check hardware', x); }
+    var pcs = pcSheetsFor(job); if (anyOff) d.pcSheets = null; else if (pcs) d.pcSheets = pcs; try { syncPCHardware(e, job); } catch (x) { console.error('Estimator: Panel Plan hardware', x); }
   }
-  // Bought-in items counted in Project Check (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
+  // Bought-in items counted in Panel Plan (hinges, LED strips, transformers, sensors, rails, supports, LED profiles, drawers)
   // fill the matching price-list lines. A quantity the person typed or changed is never overwritten.
   var PC_HW = [['hinge', /hinge/i], ['led', /^(?!.*(profile|channel|driver|transformer|sensor|switch)).*(\bled\b|light)/i], ['ledprofile', /profile|channel/i], ['transformer', /driver|transformer/i], ['sensor', /sensor|switch/i], ['pole', /rail|pole/i], ['support', /support|bracket/i], ['drawer', /drawer/i], ['tracktop', /top\s*track/i], ['trackbottom', /bottom\s*track|floor\s*track/i], ['softclose', /soft/i], ['topwheels', /top\s*(wheel|roller)/i], ['bottomwheels', /bottom\s*(wheel|roller)/i]];
   function syncPCHardware(e, job) {
@@ -308,7 +308,7 @@
       var key = m[0], it = items.filter(function (i) { return m[1].test(String(i.name || '')); })[0];
       // A hinge line in the price list is found by its category too (it may be called "soft closing"), when it is the only one there.
       if (!it && key === 'hinge') { var hs = items.filter(function (i) { return i.category === 'hinges'; }); if (hs.length === 1) it = hs[0]; }
-      // The price list now has a matching line: move the count from the plain Project Check line onto it.
+      // The price list now has a matching line: move the count from the plain Panel Plan line onto it.
       if (it) d.sections.forEach(function (s) { var keep = (s.lines || []).filter(function (l) { return !(l.type === 'custom' && l.pcKey === key); }); if (keep.length !== (s.lines || []).length) { s.lines = keep; d.pcHw[key] = 0; } });
       var want = need[key] || 0, line = null, sec = null;
       if (!it && !want && !d.pcHw[key]) return;
@@ -537,11 +537,11 @@
       '<button class="fiqx-btn fiqx-lg" data-act="togglesheets">' + (open ? 'HIDE' : 'SHOW') + '</button></div>' +
       (open ? '<div class="fiqx-pbody" id="fiqxSettingsBody">' + (ro ? settingsBodyHtml(v, true) : '') + '</div>' : '') + '</div>';
   }
-  // Items counted in Project Check that have no matching price-list line yet: shown with their count so nothing seems missing.
+  // Items counted in Panel Plan that have no matching price-list line yet: shown with their count so nothing seems missing.
   function pcLinesHtml(v) {
     var rows = []; (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'custom' && l.pcKey) rows.push(l); }); });
     if (!rows.length) return '';
-    return '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">From Project Check</div><div class="fiqx-sub">Counted in Project Check. Add it to your <a href=\"#\" data-act=\"pricelist\">Price list</a> to give it a price.</div>' +
+    return '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">From Panel Plan</div><div class="fiqx-sub">Counted in Panel Plan. Add it to your <a href=\"#\" data-act=\"pricelist\">Price list</a> to give it a price.</div>' +
       rows.map(function (l) { return '<div class="fiqx-ai-row"><div class="fiqx-ai-name">' + esc(l.name) + '<span class="fiqx-sub">' + (l.unitCost !== null && l.unitCost !== undefined ? money(l.unitCost) + ' / ' + esc(l.unit || 'each') : '<span class="fiqx-ovr">no price</span>') + '</span></div><div class="fiqx-ai-step"><span class="fiqx-ai-n on">' + (Number(l.qty) || 0) + '</span></div></div>'; }).join('') + '</div>';
   }
   function quickItemsHtml(v, ro) {
@@ -551,13 +551,13 @@
     if (!items.length) return pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h">Items from your price list</div><div class="fiqx-sub">Nothing here yet. Open the <a href="#" data-act="pricelist">Price list</a> and add your lights, hinges, drawers and handles once. They will appear here with a + button.</div></div>';
     var qty = {};
     (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type === 'item' && l.itemId) qty[l.itemId] = (qty[l.itemId] || 0) + (Number(l.qty) || 0); }); });
-    // Only the items in THIS quote are listed (the ones Project Check filled in, or picked below); the rest of the price list stays
+    // Only the items in THIS quote are listed (the ones Panel Plan filled in, or picked below); the rest of the price list stays
     // in the price list and is picked with "+ Add from price list" (Mads, 19 Dec 2026).
     var inQuote = items.filter(function (i) { return (qty[i.id] || 0) > 0; }), others = items.filter(function (i) { return !((qty[i.id] || 0) > 0); });
     var picker = others.length ? '<select class="fiqx-in fiqx-addpl" data-fiqx-addpl aria-label="Add an item from your price list"><option value="">+ Add from price list…</option>' +
       C.CATEGORIES.map(function (c) { var g = others.filter(function (i) { return i.category === c[0]; }); return g.length ? '<optgroup label="' + esc(c[1]) + '">' + g.map(function (i) { return '<option value="' + esc(i.id) + '">' + esc(i.name) + (i.cost !== null && i.cost !== undefined ? ' – ' + money(i.cost) + ' / ' + esc(i.unit) : '') + '</option>'; }).join('') + '</optgroup>' : ''; }).join('') + '</select>' : '';
     var html = pcBlock + '<div class="fiqx-ai"><div class="fiqx-ai-h" style="font-size:17px;margin-top:0">Items in this quote</div>' +
-      (inQuote.length ? '' : '<div class="fiqx-sub">None yet. Items chosen in Project Check show here; add anything extra from your price list below.</div>');
+      (inQuote.length ? '' : '<div class="fiqx-sub">None yet. Items chosen in Panel Plan show here; add anything extra from your price list below.</div>');
     C.CATEGORIES.forEach(function (c) {
       var rows = inQuote.filter(function (i) { return i.category === c[0]; }); if (!rows.length) return;
       html += '<div class="fiqx-ai-h">' + esc(c[1]) + '</div>' + rows.map(function (i) {
@@ -572,7 +572,7 @@
   }
   function extrasCardHtml(p, e, v, ro) {
     var i = v.inputs, dis = ro ? ' disabled' : '', extra = [], first = (v.sections || [])[0];
-    // Price-list items are counted with the + / − buttons and Project Check items show above them, so the table only
+    // Price-list items are counted with the + / − buttons and Panel Plan items show above them, so the table only
     // lists lines typed by hand before (so they can still be seen and removed). New things go in the price list.
     (v.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { if (l.type !== 'panel' && l.type !== 'item' && !(l.type === 'custom' && l.pcKey)) extra.push(lineRow(s, l, ro)); }); });
     var secAttr = first ? ' data-sec="' + esc(first.id) + '"' : '';
@@ -1322,7 +1322,7 @@
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest && ev.target.closest('button,a,[role="button"]'); if (!el) return;
     if (el.hasAttribute('data-fiqx-from-studio') || el.hasAttribute('data-fiqx-job-est') || el.hasAttribute('data-fiqx-sidebar-est')) return; // these buttons have their own handlers
-    if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side') && /^\W*(estimator|quote\s*builder)\s*$/i.test(String(el.textContent || '').trim()))) {
+    if (el.hasAttribute('data-fiqx-header-estimator') || (!el.closest('#fiqxEst,#fiqxPL,.fiqx-side,#fiqStudioOnboardOverlay') && /^\W*(estimator|quote\s*builder)\s*$/i.test(String(el.textContent || '').trim()))) {
       ev.preventDefault(); ev.stopImmediatePropagation(); openPicker();
     }
   }, true);

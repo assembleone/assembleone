@@ -1,6 +1,6 @@
-/* FittersIQ PROJECT CHECK (BETA first version).
+/* FittersIQ PANEL PLAN (BETA first version).
    Remember everything a furniture job needs, then check the cutting list for it.
-   - Lives inside Design: a PROJECT CHECK button next to "Delete drawing".
+   - Lives inside Design: a PANEL PLAN button next to "Delete drawing".
    - Data is kept on the job itself: project.projectCheck (units -> carcasses -> components, plus room extras).
    - Panel Check shows a comparison card (green found / amber check / red missing, with quantities).
    - Nothing here changes, removes or replaces existing Studio, Panel Check, Estimator or Shopping List code.
@@ -15,7 +15,7 @@
   function jobs() { var s = st(); return (s && s.projects) || []; }
   function jobById(id) { return jobs().find(function (p) { return p.id === id; }) || null; }
   function canWrite() { var g = window.fiqEditor; return !(g && g.role && g.role !== 'editor'); }
-  function saveNow() { try { if (typeof save === 'function') save(); else (0, eval)('save()'); } catch (e) { console.error('Project Check: save', e); } }
+  function saveNow() { try { if (typeof save === 'function') save(); else (0, eval)('save()'); } catch (e) { console.error('Panel Plan: save', e); } }
   var idn = 0;
   function nid(p) { idn++; return (p || 'pc') + Date.now().toString(36) + idn.toString(36) + Math.random().toString(36).slice(2, 5); }
   function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -208,7 +208,7 @@
       if (!exp && !(c.kind === 'panel' && found)) return;
       var row = { k: c.k, label: c.l, exp: exp, found: found, status: 'ok', note: '' };
       if (c.kind === 'panel') {
-        if (!exp) { row.status = 'check'; row.note = 'In the cutting list but not in Project Check'; }
+        if (!exp) { row.status = 'check'; row.note = 'In the cutting list but not in Panel Plan'; }
         else if (found === exp) row.status = 'ok';
         else if (found === 0) { row.status = 'missing'; row.note = 'Not in the cutting list'; }
         else { row.status = 'check'; row.note = found < exp ? 'Only ' + found + ' of ' + exp + ' found' : found + ' found, ' + exp + ' expected'; }
@@ -248,7 +248,7 @@
     var f = foundCounts(rc);
     EXTRAS.forEach(function (e) {
       var x = extraOf(p, roomId, e.k), found = f.by[e.k] || 0;
-      if (!x) { if (e.kind === 'panel' && (e.ask || found)) out.push({ k: e.k, label: e.l, status: found ? 'check' : 'check', exp: 0, found: found, note: found ? 'In the cutting list but not answered in Project Check' : 'Not answered yet. Is it needed?' }); return; }
+      if (!x) { if (e.kind === 'panel' && (e.ask || found)) out.push({ k: e.k, label: e.l, status: found ? 'check' : 'check', exp: 0, found: found, note: found ? 'In the cutting list but not answered in Panel Plan' : 'Not answered yet. Is it needed?' }); return; }
       if (x.state === 'no') { out.push({ k: e.k, label: e.l, status: 'none', exp: 0, found: found, note: 'Confirmed not required' }); return; }
       var exp = Math.max(1, Math.floor(num(x.qty, 1)));
       if (e.kind === 'note') { out.push({ k: e.k, label: e.l, status: 'info', exp: exp, found: null, note: 'Noted for ordering' + (x.note ? ': ' + x.note : '') }); return; }
@@ -405,18 +405,18 @@
     if (D3.state !== 'idle' || !BASE3) return; D3.state = 'loading';
     var el = document.createElement('script'); el.src = BASE3 + 'pc-3d.js' + (QS3 ? '?' + QS3 : '');
     el.onload = function () { try { D3.state = window.FiqPC3D && window.FiqPC3D.ok() ? 'ready' : 'failed'; D3.api = D3.state === 'ready' ? window.FiqPC3D : null; } catch (e) { D3.state = 'failed'; }
-      if (D3.state === 'ready') { lastSig = ''; try { if (root && root.classList.contains('open')) renderPC(); refreshAll(); } catch (e2) { console.error('Project Check 3D', e2); } } };
+      if (D3.state === 'ready') { lastSig = ''; try { if (root && root.classList.contains('open')) renderPC(); refreshAll(); } catch (e2) { console.error('Panel Plan 3D', e2); } } };
     el.onerror = function () { D3.state = 'failed'; }; document.head.appendChild(el);
   }
   function carcassSvg(o) {
-    if (D3.api) { try { var r = D3.api.carcass({ shape: o.shape, comps: o.comps, stat: o.stat || null }, 2), px = num(o.px, 1); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round(r.cmH * px) + 'px;width:' + Math.round(r.cmW * px) + 'px">'; } catch (e) { console.error('Project Check 3D carcass', e); } }
+    if (D3.api) { try { var r = D3.api.carcass({ shape: o.shape, comps: o.comps, stat: o.stat || null }, 2), px = num(o.px, 1); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round(r.cmH * px) + 'px;width:' + Math.round(r.cmW * px) + 'px">'; } catch (e) { console.error('Panel Plan 3D carcass', e); } }
     return carcassSvgFallback(o);
   }
   function carcassPersp(o) {
-    if (D3.api) { try { var r = D3.api.carcassPersp({ shape: o.shape, comps: o.comps }, 560, 700); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round({ tall: 400, sloped: 380, slopedr: 380, tallslim: 400, tallmid: 400, low: 190, lowslim: 190, lowmid: 190, topbox: 110, widelow: 150 }[o.shape] || 380) + 'px;max-height:none">'; } catch (e) { console.error('Project Check 3D', e); } }
+    if (D3.api) { try { var r = D3.api.carcassPersp({ shape: o.shape, comps: o.comps }, 560, 700); return '<img class="fiqpc-pic" alt="" draggable="false" src="' + r.url + '" style="height:' + Math.round({ tall: 400, sloped: 380, slopedr: 380, tallslim: 400, tallmid: 400, low: 190, lowslim: 190, lowmid: 190, topbox: 110, widelow: 150 }[o.shape] || 380) + 'px;max-height:none">'; } catch (e) { console.error('Panel Plan 3D', e); } }
     return carcassSvgFallback({ shape: o.shape, comps: o.comps, px: 1.05 });
   }
-  function pic(k, cls) { if (D3.api && D3.api.has(k)) { try { var r = D3.api.icon(k); if (r) return '<img class="' + cls + '" alt="" draggable="false" src="' + r.url + '">'; } catch (e) { console.error('Project Check 3D icon', e); } } return null; }
+  function pic(k, cls) { if (D3.api && D3.api.has(k)) { try { var r = D3.api.icon(k); if (r) return '<img class="' + cls + '" alt="" draggable="false" src="' + r.url + '">'; } catch (e) { console.error('Panel Plan 3D icon', e); } } return null; }
   // Pictures for the choices.
   var METAL = '<linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset=".5" stop-color="#a3adba"/><stop offset="1" stop-color="#6b7684"/></linearGradient>';
   function iconSvgFallback(k) {
@@ -463,9 +463,9 @@
   }
   function iconSvg(k) { if (k === 'hinge') return hingeSvg(); return pic(k, 'fiqpc-ico') || iconSvgFallback(k); }
   function catIcon(k) { if (k === 'hardware') return hingeSvg(); return pic('cat:' + k, 'fiqpc-ico') || catIconFallback(k); }
-  function projectCheckIcon() {
-    return '<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:6px" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10 L14 5 L24 10 L24 24 L14 29 L4 24 Z"/><path d="M4 10 L14 15 L24 10 M14 15 L14 29"/><path d="M19 19 l3 3 l6 -7" stroke="#2f7d16" stroke-width="2.6"/></svg>';
-  }
+  // The puzzle piece with a small pencil: the pair of Panel Check's puzzle piece with a tick (Mads, 31 Dec 2026; "Project Check" became "Panel Plan").
+  // The look (.fiq-pz) is in Studio-Recovery.html, shared with the Panel Check button and the How It Works guide.
+  function projectCheckIcon() { return '<span class="fiq-pz fiq-pz-plan" aria-hidden="true" style="font-size:20px;margin-right:9px">\u{1F9E9}</span>'; }
 
   // ---------- Styles ----------
   var STYLE_ID = 'fiqpc-style';
@@ -635,7 +635,7 @@
     document.head.appendChild(s);
   }
 
-  // ---------- The Project Check window ----------
+  // ---------- The Panel Plan window ----------
   var ui = { jobId: null, roomId: null, unitId: null, carId: null, addingRoom: false, from: 'design', cat: 'panels', comp: 'side', pickShape: null };
   var root = null, saveTimer = null;
   function ro() { return !canWrite(); }
@@ -652,7 +652,7 @@
 
   function ensureRoot() {
     if (root && document.body.contains(root)) return root;
-    ensureStyle(); root = document.createElement('div'); root.id = 'fiqpc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Project Check');
+    ensureStyle(); root = document.createElement('div'); root.id = 'fiqpc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Panel Plan');
     root.addEventListener('click', anchorClick, true); root.addEventListener('wheel', anchorCancel, { passive: true }); root.addEventListener('touchmove', anchorCancel, { passive: true }); root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePC(); if (e.key === 'Enter' && e.target && e.target.id === 'fiqpcNewRoom') { var b = root.querySelector('[data-a="roomsave"]'); if (b) b.click(); } });
     document.body.appendChild(root); return root;
   }
@@ -712,7 +712,7 @@
       try {
         roomObj = D3.api.room({ w: 1180, h: 540, dpr: window.devicePixelRatio || 1, carcasses: u.carcasses.map(function (c) { var on = sel && car && c.id === car.id; return { id: c.id, shape: c.shape, comps: c.comps, on: !!c.on, under: !!c.under, lift: (c.on || c.under) ? 0 : num(c.lift), pos: c.pos ? { x: num(c.pos.x), y: num(c.pos.y) } : null, size: c.size ? { w: num(c.size.w), h: num(c.size.h) } : null, open: !!(ui.open && ui.open[c.id]), stat: (on && ui.comp) ? (function () { var o = {}; o[ui.comp] = 'sel'; return o; })() : null }; }) });
         ui.roomObj = ui.roomObj || {}; ui.roomObj[u.id] = roomObj;
-      } catch (e) { console.error('Project Check room 3D', e); roomObj = null; }
+      } catch (e) { console.error('Panel Plan room 3D', e); roomObj = null; }
     }
     if (roomObj) {
       scene = shapes + '<div class="fiqpc-room3d" data-u="' + u.id + '"><img class="fiqpc-roomimg" alt="" draggable="false" src="' + roomObj.url + '">' + roomObj.rects.map(function (r, i) {
@@ -770,7 +770,7 @@
       (dis ? '' : (ui.addingRoom ? '<span style="display:inline-flex;gap:6px"><input id="fiqpcNewRoom" placeholder="Room name" style="font:inherit;border:2px solid #b9c9e8;border-radius:999px;padding:6px 12px"><button type="button" class="fiqpc-btn sm pri" data-a="roomsave">Add</button></span>' : '<button type="button" class="tab" data-a="roomadd">+ Room</button>'));
     var pu = !dis && ui.pickShape ? us.find(function (x) { return x.id === ui.pickShape; }) : null, modal = pu ? shapePickerHtml(pu) : '';
     var addUnit = dis ? '' : '<section class="fiqpc-sec" style="text-align:center"><button type="button" class="fiqpc-btn pri" data-a="addunit" style="font-size:17px;padding:12px 22px">+ Add ' + (us.length ? 'more furniture' : 'furniture') + ' to ' + esc(roomName(p, ui.roomId)) + '</button></section>';
-    root.innerHTML = '<div class="win"><div class="bar"><span class="brand">Fitters<em>IQ</em></span><h2>Project Check – Wardrobe<small>' + esc(jobTitle(p)) + '</small></h2>' + (q ? '<span class="fiqpc-pill" style="border-color:#f59e0b;background:#fffbeb;color:#061a33">' + q + ' question' + (q === 1 ? '' : 's') + ' open</span>' : '') + '<button type="button" class="hb x" data-a="close">✓ Job Complete</button></div>' +
+    root.innerHTML = '<div class="win"><div class="bar"><span class="brand">Fitters<em>IQ</em></span><h2>Panel Plan – Wardrobe<small>' + esc(jobTitle(p)) + '</small></h2>' + (q ? '<span class="fiqpc-pill" style="border-color:#f59e0b;background:#fffbeb;color:#061a33">' + q + ' question' + (q === 1 ? '' : 's') + ' open</span>' : '') + '<button type="button" class="hb x" data-a="close">✓ Job Complete</button></div>' +
       (ui.help ? '<div class="fiqpc-helpbox"><b>How it works.</b> Pick a carcass on the left, then pick a category and a component below the wardrobe. The part lights up blue in the wardrobe, and the + and − buttons change how many there are. You can also click a part in the wardrobe to jump to it. Copy this carcass and Same-for-all save time with repeated carcasses.</div>' : '') +
       '<div class="tabs">' + tabs + '</div><div class="body">' + (dis ? '<div class="fiqpc-sec">View only. You do not have permission to change this job.</div>' : '') +
       (us.length ? us.map(function (u) { return unitHtml(p, u, dis); }).join('') : '<div class="fiqpc-sec fiqpc-empty">Nothing added to this room yet.</div>') +
@@ -867,7 +867,7 @@
   }
   function cardHtml(p) {
     var d = peek(p), units = d ? d.units : [];
-    if (!units.length) return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PROJECT CHECK</h3><div class="sub">Tell Project Check what is going in, and Panel Check will check the cutting list for it.</div><button type="button" class="fiqpc-btn pri" data-pc-open>Start Project Check</button></div>';
+    if (!units.length) return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PANEL PLAN</h3><div class="sub">Tell Panel Plan what is going in, and Panel Check will check the cutting list for it.</div><button type="button" class="fiqpc-btn pri" data-pc-open>Start Panel Plan</button></div>';
     var counts = { ok: 0, check: 0, missing: 0 }, body = '';
     roomList(p).forEach(function (r) {
       var us = unitsOfRoom(p, r.id); if (!us.length) return;
@@ -894,7 +894,7 @@
       var oth = Object.keys(cmp.other), rowsHtml = side ? '<div style="display:flex;gap:8px;align-items:center;padding:4px 6px"><b style="color:#fff;flex:1">' + esc(selTitle) + '</b><button type="button" class="fiqpc-btn sm" data-pc-sel="" data-pc-r="' + esc(rk) + '">Show all</button></div>' + (side.length ? '<div data-pc-unit="' + esc(sel.u) + '">' + side.map(sideRow).join('') + '</div>' : '<div class="nt" style="padding:8px">Nothing added to this carcass yet.</div>') : groupedHtml;
       body += '<div style="margin-top:12px" data-pc-room="' + esc(rk) + '"><b style="font-size:16px;color:#fff">' + esc(r.name) + '</b><div class="fiqpc-layout"><div class="fiqpc-stage">' + scenes + '</div><div class="fiqpc-side">' + rowsHtml + '</div></div><div class="fiqpc-strip"><button type="button" class="fiqpc-edit" data-pc-edit="' + esc(rk) + '" data-pc-u="' + esc(sel ? sel.u : '') + '" data-pc-c="' + esc(sel ? sel.c : '') + '">Edit</button><div class="fiqpc-thumbs">' + thumbs + '</div></div>' + (oth.length ? '<div class="sub" style="margin-top:6px">Other parts in the cutting list (not matched): ' + esc(oth.slice(0, 8).join(', ')) + (oth.length > 8 ? '…' : '') + '</div>' : '') + '</div>';
     });
-    return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PROJECT CHECK <span class="fiqpc-tot"><span class="g">' + counts.ok + ' found</span><span class="a">' + counts.check + ' to check</span><span class="r">' + counts.missing + ' missing</span></span><button type="button" class="fiqpc-btn sm" data-pc-open style="margin-left:auto">Open Project Check</button></h3><div class="sub">What you said the job needs, checked against the cutting list. Tap a carcass to see just its parts.</div>' + body + '</div>';
+    return '<div class="fiqpc-card dark" data-fiqpc-card><h3>' + projectCheckIcon() + 'PANEL PLAN <span class="fiqpc-tot"><span class="g">' + counts.ok + ' found</span><span class="a">' + counts.check + ' to check</span><span class="r">' + counts.missing + ' missing</span></span><button type="button" class="fiqpc-btn sm" data-pc-open style="margin-left:auto">Open Panel Plan</button></h3><div class="sub">What you said the job needs, checked against the cutting list. Tap a carcass to see just its parts.</div>' + body + '</div>';
   }
   function sigOf(p, host) {
     var parts = [];
@@ -912,8 +912,8 @@
   }
   function injectButton() {
     var del = document.getElementById('deleteDrawingBtn'); if (!del || document.getElementById('projectCheckBtn')) return;
-    ensureStyle(); var b = document.createElement('button'); b.type = 'button'; b.id = 'projectCheckBtn'; b.className = del.className.replace(/\b(danger|delete|red)\b/g, '').trim(); b.title = 'Project Check: remember everything the job needs';
-    b.innerHTML = projectCheckIcon() + 'PROJECT CHECK'; del.after(b);
+    ensureStyle(); var b = document.createElement('button'); b.type = 'button'; b.id = 'projectCheckBtn'; b.className = del.className.replace(/\b(danger|delete|red)\b/g, '').trim(); b.title = 'Panel Plan: remember everything the job needs';
+    b.innerHTML = projectCheckIcon() + 'PANEL PLAN'; del.after(b);
   }
 
 
@@ -1043,7 +1043,7 @@
     justDragged = Date.now(); d0.hb.style.transform = ''; d0.hb.classList.remove('fiqpc-dragging'); if (d0.ghost) d0.ghost.remove(); d0.hb.style.opacity = ''; d0.hb.style.visibility = ''; if (cancel) return;
     var rr = d0.box.getBoundingClientRect(), a0 = d0.ro3.toCm((d0.sx - rr.left) / rr.width, (d0.sy - rr.top) / rr.height), a1 = d0.ro3.toCm((e.clientX - rr.left) / rr.width, (e.clientY - rr.top) / rr.height);
     if (!a0 || !a1) return;
-    try { if (d0.rsz) resizeCarcass(d0.uid, d0.cid, d0.rsz, a1.x - a0.x, a1.y - a0.y, d0.ro3); else dropCarcass(d0.uid, d0.cid, a1.x - a0.x, a1.y - a0.y, d0.ro3); } catch (x) { console.error('Project Check drag', x); }
+    try { if (d0.rsz) resizeCarcass(d0.uid, d0.cid, d0.rsz, a1.x - a0.x, a1.y - a0.y, d0.ro3); else dropCarcass(d0.uid, d0.cid, a1.x - a0.x, a1.y - a0.y, d0.ro3); } catch (x) { console.error('Panel Plan drag', x); }
   }
   document.addEventListener('pointerup', function (e) { endDrag(e, false); }, true);
   document.addEventListener('pointercancel', function (e) { endDrag(e, true); }, true);
@@ -1067,7 +1067,7 @@
       s.currentCabinet = cab.id; s.currentPart = first ? first.id : null; s.selectedCopy = -1;
       if (!first) { var nm = DRAW_NAME[k]; if (nm && typeof window.setPartName === 'function') window.setPartName(nm); }
       saveNow(); var ra = (0, eval)('renderAll'); if (typeof ra === 'function') ra(); (0, eval)('show')('mark');
-    } catch (e) { console.error('Project Check: open drawing', e); return; }
+    } catch (e) { console.error('Panel Plan: open drawing', e); return; }
     lightUp(null);   // one highlight only: Studio's own selected panel (15 Dec 2026, Jo)
     setTimeout(function () { var stg = document.getElementById('drawingStage'); if (stg) stg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
     var label = (COMP[k] || EXTRA[k] || {}).l || 'panels', rest = total - (best ? best.n : 0);
@@ -1083,9 +1083,9 @@
     e.preventDefault(); e.stopPropagation(); goFix(row.getAttribute('data-pc-go'), rk, un ? un.getAttribute('data-pc-unit') : null);
   }, true);
 
-  // ---------- Project Check click list in Drawing (15 Dec 2026, Jo) ----------
+  // ---------- Panel Plan click list in Drawing (15 Dec 2026, Jo) ----------
   // Takes the place of "+ Custom Part" on the quick row (that button is only hidden, its code is untouched; typed names
-  // still go in Chosen Parts). The button shows how many Project Check panels are still to draw for the open drawing.
+  // still go in Chosen Parts). The button shows how many Panel Plan panels are still to draw for the open drawing.
   // Pressing it opens a small list: still-missing first, done ones greyed below. Tapping a name runs Studio's own
   // setPartName, exactly like Side / Top / Bottom / Back: the selected panel is renamed, or the next dot gets the name.
   var DRAW_NAME = { side: 'Side', topbottom: 'Top / Bottom', back: 'Back', shelf: 'Shelf', divider: 'Divider', endpanel: 'End side panel',
@@ -1112,8 +1112,8 @@
   var pcBox = null;
   function closeList() { if (pcBox) { pcBox.remove(); pcBox = null; } var b = document.getElementById('fiqpcQuickBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
   function listHtml(rows) {
-    if (!rows) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">No furniture for this drawing yet. Press Project Check (next to Delete drawing) and add the furniture while this drawing is open: it is tied to this drawing and the list shows here.</div>';
-    if (!rows.length) return '<div class="fiqpc-ql-t">Project Check</div><div class="fiqpc-ql-empty">Project Check has no panels for this drawing yet.</div>';
+    if (!rows) return '<div class="fiqpc-ql-t">Panel Plan</div><div class="fiqpc-ql-empty">No furniture for this drawing yet. Press Panel Plan (next to Delete drawing) and add the furniture while this drawing is open: it is tied to this drawing and the list shows here.</div>';
+    if (!rows.length) return '<div class="fiqpc-ql-t">Panel Plan</div><div class="fiqpc-ql-empty">Panel Plan has no panels for this drawing yet.</div>';
     var todo = rows.filter(function (r) { return r.status !== 'ok'; }), done = rows.filter(function (r) { return r.status === 'ok'; });
     function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '" data-k="' + esc(r.k) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
     return '<div class="fiqpc-ql-t">' + (todo.length ? 'Still to draw: tap one, then place the dot' : 'Everything is drawn ✓') + '</div>' + todo.map(li).join('') +
@@ -1129,14 +1129,14 @@
     pcBox.addEventListener('click', function (e) {
       var it = e.target.closest && e.target.closest('[data-pcname]'); if (!it) return;
       if (!canWrite()) { closeList(); return; }
-      try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Project Check list', x); }
+      try { if (typeof window.setPartName === 'function') window.setPartName(it.getAttribute('data-pcname')); } catch (x) { console.error('Panel Plan list', x); }
       closeList(); lightUp(null);
     });
   }
   document.addEventListener('mousedown', function (e) { if (pcBox && !pcBox.contains(e.target) && !(e.target.closest && e.target.closest('#fiqpcQuickBtn'))) closeList(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeList(); });
 
-  // Light up the dots (15 Dec 2026, Jo): tapping a name in the Project Check list also lights up every dot of that kind
+  // Light up the dots (15 Dec 2026, Jo): tapping a name in the Panel Plan list also lights up every dot of that kind
   // on the open drawing (green, big, pulsing, like a scanned panel), so it is easy to see where they all are and check them.
   // Stays lit 30 seconds, or until another name is tapped or Esc. The drawing redraws its dots often, so it is re-applied.
   var litKey = null, litTimer = 0;
@@ -1159,7 +1159,7 @@
     var btn = document.getElementById('fiqpcQuickBtn');
     if (!btn) {
       btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fiqpcQuickBtn'; btn.className = 'quick-main-btn fiqpc-qbtn';
-      btn.setAttribute('aria-expanded', 'false'); btn.title = 'Project Check list: tap a name for the next panel';
+      btn.setAttribute('aria-expanded', 'false'); btn.title = 'Panel Plan list: tap a name for the next panel';
       // (16 Dec 2026, Jo) with a name showing ("Shelf 10 too many"), a tap also lights up every dot of that kind on the
       // drawing; a second tap closes the list and turns the lights off.
       btn.addEventListener('click', function (e) {
@@ -1171,8 +1171,8 @@
       var chosen = qm.querySelector('.chosen-parts'); if (chosen) qm.insertBefore(btn, chosen); else qm.appendChild(btn);
     }
     // Count down (15 Dec 2026, Jo): with a name chosen the button shows that name and how many are still left on this
-    // drawing, going down with every dot placed; otherwise "Project Check" with the number of names still to draw.
-    var rows = curRows(), n = todoCount(rows), label = 'Project Check' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : ''), btnK = '';
+    // drawing, going down with every dot placed; otherwise "Panel Plan" with the number of names still to draw.
+    var rows = curRows(), n = todoCount(rows), label = 'Panel Plan' + (n ? ' <span class="fiqpc-qn">' + n + '</span>' : ''), btnK = '';
     try {
       var s0 = st(), pj = s0 && jobById(s0.currentProject), cb = pj && cabs(pj).find(function (x) { return x.id === s0.currentCabinet; });
       var sp = cb && s0.currentPart && (cb.parts || []).find(function (x) { return x.id === s0.currentPart; });
@@ -1187,7 +1187,7 @@
     if (btnK) btn.setAttribute('data-k', btnK); else btn.removeAttribute('data-k');
     if (!scr.classList.contains('active') && scr.offsetParent === null) closeList();
   }
-  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Project Check', e); } try { injectQuickBtn(); } catch (e) { console.error('Project Check list', e); } try { if (litKey) applyLit(); } catch (e) { } }
+  function refreshAll() { try { injectButton(); injectCard(); } catch (e) { console.error('Panel Plan', e); } try { injectQuickBtn(); } catch (e) { console.error('Panel Plan list', e); } try { if (litKey) applyLit(); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var sl = e.target.closest && e.target.closest('[data-pc-sel]');
     if (sl) { var rk = sl.getAttribute('data-pc-r'), cid = sl.getAttribute('data-pc-sel'); if (!cid || (selCar[rk] && selCar[rk].c === cid)) delete selCar[rk]; else selCar[rk] = { u: sl.getAttribute('data-pc-u'), c: cid }; lastSig = ''; refreshAll(); return; }
@@ -1197,8 +1197,8 @@
     e.preventDefault(); openPC(null, undefined, undefined, t.id === 'projectCheckBtn' ? 'design' : 'panelcheck');
   });
 
-  // ---------- Deleting a drawing also removes the Project Check that belonged to it ----------
-  // "Delete drawing" removes the picture and its panels. The Project Check furniture it was checked against would
+  // ---------- Deleting a drawing also removes the Panel Plan that belonged to it ----------
+  // "Delete drawing" removes the picture and its panels. The Panel Plan furniture it was checked against would
   // otherwise stay behind and show 0 of 4 forever. We only act after the person pressed Delete drawing, saw the drawing
   // really go (not cancelled, not replaced), and only for furniture that has no other drawing left to be checked against.
   function hasPic(c) { return !!(c && (c.drawing || c.hasStoredDrawing)); }
@@ -1213,7 +1213,7 @@
     if (!gone.length) return;
     gone.forEach(function (u) { Object.keys(selCar).forEach(function (k) { if (selCar[k] && selCar[k].u === u.id) delete selCar[k]; }); });
     saveNow(); refreshAll();
-    try { if (typeof toast === 'function') toast('Project Check for this drawing removed too (' + gone.length + ' furniture).'); } catch (e) { }
+    try { if (typeof toast === 'function') toast('Panel Plan for this drawing removed too (' + gone.length + ' furniture).'); } catch (e) { }
   }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('#deleteDrawingBtn'); if (!b) return;
@@ -1223,14 +1223,14 @@
     var iv = setInterval(function () {
       var pj = jobById(pid), cb = pj && cabs(pj).find(function (x) { return x.id === cid; });
       if (!cb || Date.now() - t0 > 60000) { clearInterval(iv); return; }
-      if (!hasPic(cb)) { clearInterval(iv); try { dropForDeletedDrawing(pj, cb); } catch (er) { console.error('Project Check: delete drawing', er); } }
+      if (!hasPic(cb)) { clearInterval(iv); try { dropForDeletedDrawing(pj, cb); } catch (er) { console.error('Panel Plan: delete drawing', er); } }
     }, 400);
   }, true);
 
   // ---------- A Delete room button on the site-room screen ----------
   // A room that came from a site visit opens its own screen (photos, measurement, notes) which had no way to delete the room.
   // This adds one, with a clear warning first. It does exactly what the normal Delete room does (the room is remembered as
-  // deleted so the phone cannot bring it back, wardrobes in it become unassigned) and also removes the Project Check furniture
+  // deleted so the phone cannot bring it back, wardrobes in it become unassigned) and also removes the Panel Plan furniture
   // that was planned for that room.
   var lastSiteRoom = null;
   document.addEventListener('click', function (e) {
@@ -1247,7 +1247,7 @@
     var canEdit = !(window.fiqEditor && window.fiqEditor.role && window.fiqEditor.role !== 'editor');
     if (!canEdit) { alert('Another Studio page is open and is the one that can make changes. Close the other page, reload this one, then try again.'); return; }
     var nu = unitsOfRoom(p, r.id).length;
-    if (!confirm('Delete room "' + (r.name || 'Room') + '"?\n\nThis also deletes its site measurement, photos and notes from this job' + (nu ? ', and the Project Check furniture planned for it' : '') + '.\n\nThis cannot be undone.')) return;
+    if (!confirm('Delete room "' + (r.name || 'Room') + '"?\n\nThis also deletes its site measurement, photos and notes from this job' + (nu ? ', and the Panel Plan furniture planned for it' : '') + '.\n\nThis cannot be undone.')) return;
     p.deletedRoomIds = Array.from(new Set((p.deletedRoomIds || []).concat([r.id])));
     cabs(p).forEach(function (c) { if (c.roomId === r.id) c.roomId = ''; });
     p.rooms = rooms(p).filter(function (x) { return x.id !== r.id; });
@@ -1268,7 +1268,7 @@
   try { new MutationObserver(function () { try { injectSiteRoomDelete(); } catch (e) { } }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] }); } catch (e) { }
 
   // ---------- For the Estimator later (nothing in the Estimator changes today) ----------
-  // Returns what Project Check knows the job needs that is NOT already in the cutting list.
+  // Returns what Panel Plan knows the job needs that is NOT already in the cutting list.
   function forEstimator(jobId) {
     var p = jobById(jobId || (st() || {}).currentProject), out = { items: [], notes: [] }; if (!p) return out;
     var d = peek(p); if (!d) return out;
@@ -1287,9 +1287,9 @@
   window.fiqProjectCheckForEstimator = forEstimator;
 
   // ---------- The stop before Send to Job Overview ----------
-  // If Project Check was used for this room and panels it expects are not in the cutting list, "Send to Job Overview"
+  // If Panel Plan was used for this room and panels it expects are not in the cutting list, "Send to Job Overview"
   // is replaced by a clear stop. "Send anyway" is there on purpose: matching against a real drawing can be wrong, and
-  // the person must never be trapped. A room without Project Check is never stopped.
+  // the person must never be trapped. A room without Panel Plan is never stopped.
   var sendAnyway = {};
   function shortfalls(p, roomId) {
     var us = unitsOfRoom(p, roomId || null); if (!us.length) return [];
@@ -1303,10 +1303,10 @@
     var roomId = (c && c.roomId) || (st && st.currentRoom) || '', key = p.id + '::' + roomId;
     if (sendAnyway[key]) return;
     var miss = shortfalls(p, roomId); if (!miss.length) return;
-    box.innerHTML = '<div class="fiq-edge-warning fiq-send-blocked" data-pc-stop><h4>Project Check: panels still missing</h4>' +
-      '<p>Your Project Check says these panels belong in this job, but they are not all in the cutting list yet. Add them in Drawing and check them in Panel Check before you send the job.</p>' +
+    box.innerHTML = '<div class="fiq-edge-warning fiq-send-blocked" data-pc-stop><h4>Panel Plan: panels still missing</h4>' +
+      '<p>Your Panel Plan says these panels belong in this job, but they are not all in the cutting list yet. Add them in Drawing and check them in Panel Check before you send the job.</p>' +
       miss.map(function (m) { return '<p><b>' + esc(m.label) + '</b> — ' + m.found + ' of ' + m.exp + ' found</p>'; }).join('') +
-      '<div class="fiq-edge-actions"><button type="button" class="btn primary" data-pc-stop-open>Open Project Check</button><button type="button" class="btn" data-pc-stop-anyway>Send anyway</button></div></div>';
+      '<div class="fiq-edge-actions"><button type="button" class="btn primary" data-pc-stop-open>Open Panel Plan</button><button type="button" class="btn" data-pc-stop-anyway>Send anyway</button></div></div>';
     box.querySelector('[data-pc-stop-open]').onclick = function () { openPC(p.id, roomId || null); };
     box.querySelector('[data-pc-stop-anyway]').onclick = function () { sendAnyway[key] = true; try { if (typeof window.renderCutting === 'function') window.renderCutting(); } catch (e) { console.error(e); } };
   }
@@ -1366,7 +1366,7 @@
   function hookCutting() {
     try { hookQuoteStatus(); } catch (e) { }
     var prev = window.renderCutting; if (typeof prev !== 'function' || prev.__fiqPcStop) return;
-    var w = function () { var r = prev.apply(this, arguments); try { guardStrip(); quoteStrip(); } catch (e) { console.error('Project Check stop', e); } return r; }; w.__fiqPcStop = true;
+    var w = function () { var r = prev.apply(this, arguments); try { guardStrip(); quoteStrip(); } catch (e) { console.error('Panel Plan stop', e); } return r; }; w.__fiqPcStop = true;
     window.renderCutting = w; try { (0, eval)('renderCutting = window.renderCutting'); } catch (e) { }
   }
   window.fiqProjectCheck.shortfalls = function (jobId, roomId) { var p = jobById(jobId); return p ? shortfalls(p, roomId) : []; };
