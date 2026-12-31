@@ -1770,12 +1770,12 @@ window.dispatchEvent(new Event('fiqFirebaseReady'));
 </div>
 <label class="fiq-stickers-tick"><input type="checkbox" data-stickers-tick> Include stickers in the Supplier PDF and WhatsApp</label>
 <div class="supplier-feedback" id="supplierActionStatus" aria-live="polite"></div>
+<div id="cuttingListReturnStrip"></div>
 <h3 class="supplier-section-title">Cutting List</h3><div class="supplier-panel-cards" id="supplierPanelCards"></div>
 <div hidden><table><tbody id="cuttingBody"></tbody></table><button id="downloadCsvBtn"></button><button id="printCuttingBtn"></button></div>
 <div class="supplier-sticker-settings fiq-label-mode-settings"><div><h3>Label scanning</h3><div class="muted">What the fitter scans. Each label carries one method only.</div></div><div class="fiq-label-mode-switch" role="radiogroup" aria-label="Label scanning"><button class="btn" type="button" role="radio" data-label-mode="qr">QR Code</button><button class="btn" type="button" role="radio" data-label-mode="number">Panel Number</button></div></div>
 <div class="supplier-sticker-settings"><div><h3 data-i18n="studio.supplier.stickerSizeHeading">QR sticker size</h3><div class="muted" data-i18n="studio.supplier.stickerSizeSubtitle">Choose a common size or enter your own measurements.</div></div><div class="sticker-size-grid"><label><span data-i18n="studio.supplier.widthMmLabel">Width mm</span><input id="stickerWidth" inputmode="decimal" max="300" min="20" step="1" type="number" value="70"/></label><label><span data-i18n="studio.supplier.heightMmLabel">Height mm</span><input id="stickerHeight" inputmode="decimal" max="300" min="20" step="1" type="number" value="50"/></label></div><div aria-label="Quick sticker sizes" data-i18n-aria="studio.supplier.quickStickerSizesAria" class="size-presets"><button class="btn sticker-preset" data-h="30" data-w="50" type="button">50 × 30</button><button class="btn sticker-preset" data-h="50" data-w="70" type="button">70 × 50</button><button class="btn sticker-preset" data-h="75" data-w="100" type="button">100 × 75</button></div></div>
 <h3 class="supplier-section-title" data-i18n="studio.supplier.stickerPreviewHeading">Sticker preview</h3><div class="supplier-labels" id="supplierLabels"></div>
-<div id="cuttingListReturnStrip"></div>
 </section>
 <section class="screen" id="screen-qr">
 <div class="title-row"><div><h2>QR labels — selected wardrobe only</h2><div class="muted">QR codes from other jobs and wardrobes are kept separate.</div></div></div>
