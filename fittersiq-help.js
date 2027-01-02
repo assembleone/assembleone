@@ -171,7 +171,7 @@
   // Only lessons in a published course ticked "Included with FittersIQ" and shown in this app count, because every customer can watch those.
   // The Academy server is asked only after somebody presses a video button: the first signed-in call gives a company one of the free founding places.
   const PAGE_NAMES = { jobs:"Home", mark:"Drawing", next:"Next drawing", plan:"Panel Plan", parts:"Panel Check", qr:"QR and Scan", quote:"Quote Builder", cutting:"Cutting List", "m-measure":"Phone measuring", "m-scan":"Phone scanning" };
-  const FIRST_KNOWN = ["m-measure"];   // pages whose video is published already, for people who have never opened the Academy (their list is not known yet)
+  const FIRST_KNOWN = ["jobs","mark","next","plan","parts","qr","quote","cutting","m-measure"];   // pages whose video is published already, for people who have never opened the Academy (their list is not known yet)
   const WORDS = {
     en:["Watch the video for this page","No video for this page yet.","All training videos","Close","Opening the video…","The video needs an internet connection. Your work is not affected.","The video could not be opened just now. Please try again in a moment.","Try again","Help","Video"],
     es:["Ver el vídeo de esta página","Todavía no hay vídeo para esta página.","Todos los vídeos de formación","Cerrar","Abriendo el vídeo…","El vídeo necesita conexión a internet. Tu trabajo no se ve afectado.","No se ha podido abrir el vídeo ahora. Inténtalo de nuevo en un momento.","Intentar de nuevo","Ayuda","Vídeo"],
@@ -185,6 +185,31 @@
     pl:["Obejrzyj film do tej strony","Nie ma jeszcze filmu do tej strony.","Wszystkie filmy szkoleniowe","Zamknij","Otwieranie filmu…","Film wymaga połączenia z internetem. Twoja praca jest bezpieczna.","Nie udało się teraz otworzyć filmu. Spróbuj ponownie za chwilę.","Spróbuj ponownie","Pomoc","Film"]
   };
   const W = i => { let l="en"; try{ l=localStorage.getItem("assembleone_mobile_lang")||"en"; }catch(e){} return (WORDS[l]||WORDS.en)[i]; };
+  // First time in Studio (Mads, 2 Jan 2027): big letters and an arrow point at the Home video, which then sits under the house icon. Gone once the video
+  // was pressed, the x was pressed, or a job has its first panel.
+  const FIRST = {
+    en:["New here?","Watch this video first"],es:["¿Es tu primera vez?","Mira primero este vídeo"],fr:["Première visite ?","Regarde d'abord cette vidéo"],de:["Neu hier?","Schau zuerst dieses Video"],da:["Ny her?","Se denne video først"],
+    ro:["Ești nou aici?","Vezi mai întâi acest videoclip"],it:["È la prima volta?","Guarda prima questo video"],pt:["É a primeira vez?","Vê primeiro este vídeo"],nl:["Nieuw hier?","Bekijk eerst deze video"],pl:["Pierwszy raz tutaj?","Najpierw obejrzyj ten film"]
+  };
+  const firstKey = () => "fiq_home_video_seen_"+myUid();
+  const firstDone = () => { try{ localStorage.setItem(firstKey(),"1"); }catch(e){} };
+  function isFirstTime(){
+    try{
+      if(!myUid()||localStorage.getItem(firstKey())) return false;
+      const st=(0,eval)("typeof state!=='undefined'?state:null"); if(!st||!Array.isArray(st.projects)) return false;
+      if(st.projects.some(p=>(p.cabinets||[]).some(c=>(c.parts||[]).length))){ firstDone(); return false; }
+      return true;
+    }catch(e){ return false; }
+  }
+  function paintFirst(on, side, icon){
+    let b=document.getElementById("fiqFirst"); const screen=document.getElementById("screen-jobs");
+    if(!on||!screen){ if(b) b.remove(); return; }
+    let l="en"; try{ l=localStorage.getItem("assembleone_mobile_lang")||"en"; }catch(e){} const w=FIRST[l]||FIRST.en;
+    if(!b){ b=el("div","fiq-first"); b.id="fiqFirst"; b.innerHTML='<button type="button" class="fiq-first-go"><span class="fiq-first-arrow" aria-hidden="true"></span><span><b></b><strong></strong></span></button><button type="button" class="fiq-first-x">×</button>';
+      b.querySelector(".fiq-first-go").onclick=()=>playForPage(); b.querySelector(".fiq-first-x").onclick=()=>{ firstDone(); paint(); }; }
+    if(b.dataset.l!==l){ b.dataset.l=l; b.querySelector("b").textContent=w[0]; b.querySelector("strong").textContent=w[1]; b.querySelector(".fiq-first-x").setAttribute("aria-label",W(3)); }
+    b.classList.toggle("fiq-first-plain",!icon); if(screen.firstElementChild!==b) screen.prepend(b);
+  }
   const appName = () => window.FIQ_HELP_APP==="mobile" ? "mobile" : "studio";
   let lessons = null, lessonsFor = "", readAt = 0, player = null;
 
@@ -245,7 +270,7 @@
   function closePlayer(){ if(!player) return; const p=player; player=null; p.remove(); document.removeEventListener("keydown",escClose,true); }
   function escClose(e){ if(e.key==="Escape"){ e.stopPropagation(); e.preventDefault(); closePlayer(); } }
   async function playForPage(){
-    const v=videoState(); let now=0, turn=0; closePlayer();
+    const v=videoState(); let now=0, turn=0; closePlayer(); if(v.topic==="jobs"&&appName()==="studio"){ firstDone(); paint(); }
     const box=el("div","fiq-hv"); box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-label",W(8));
     box.innerHTML='<div class="fiq-hv-win"><div class="fiq-hv-top"><strong></strong><button type="button" class="fiq-hv-x"></button></div><div class="fiq-hv-steps" hidden></div><div class="fiq-hv-body"></div><button type="button" class="fiq-hv-more"></button></div>';
     const title=box.querySelector("strong"), body=box.querySelector(".fiq-hv-body"), x=box.querySelector(".fiq-hv-x"), more=box.querySelector(".fiq-hv-more");
@@ -310,10 +335,11 @@
     const side=document.querySelector(".app>.sidebar"), icon=side&&side.querySelector('.nav-btn[data-screen="'+v.topic+'"]');
     // Home: in the Start here box instead of under the icon, and at the top of the measurements card (Mads, 31 Dec 2026)
     const home=v.topic==="jobs", start=document.getElementById("newJobBtn"), card=cardOpen(), x=document.getElementById("siteRoomDetailsClose");
-    place("fiqHelpStart","fiq-hv-pill fiq-hv-start",on&&home&&!card&&!startOpen()&&!!start&&!!start.offsetHeight,b=>{ const h=start.parentElement; if(b.parentElement!==h){ h.style.position="relative"; h.appendChild(b); } start.classList.add("fiq-hv-room"); const right=(h.clientWidth-start.offsetLeft-start.offsetWidth+12)+"px", top=(start.offsetTop+start.offsetHeight-46)+"px"; if(b.style.right!==right) b.style.right=right; if(b.style.top!==top) b.style.top=top; },9);
-    if(start) start.classList.toggle("fiq-hv-room",on&&home);   // its own strip at the bottom of the box, so it never covers the picture, the words or the arrow
+    const first=on&&home&&!card&&!startOpen()&&!!start&&!!start.offsetHeight&&isFirstTime(), beside=first&&!!icon&&!!icon.offsetHeight&&side.offsetWidth<innerWidth/3&&side.offsetHeight>side.offsetWidth; paintFirst(first,side,beside);
+    place("fiqHelpStart","fiq-hv-pill fiq-hv-start",on&&home&&!beside&&!card&&!startOpen()&&!!start&&!!start.offsetHeight,b=>{ const h=start.parentElement; if(b.parentElement!==h){ h.style.position="relative"; h.appendChild(b); } start.classList.add("fiq-hv-room"); const right=(h.clientWidth-start.offsetLeft-start.offsetWidth+12)+"px", top=(start.offsetTop+start.offsetHeight-46)+"px"; if(b.style.right!==right) b.style.right=right; if(b.style.top!==top) b.style.top=top; },9);
+    if(start) start.classList.toggle("fiq-hv-room",on&&home&&!beside);   // its own strip at the bottom of the box, so it never covers the picture, the words or the arrow
     place("fiqHelpCard","fiq-hv-card",on&&card&&!!x,b=>{ if(b.nextElementSibling!==x) x.insertAdjacentElement("beforebegin",b); },9);
-    place("fiqHelpSide","fiq-hv-side",on&&!big&&!home&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; });
+    place("fiqHelpSide","fiq-hv-side",on&&!big&&(!home||beside)&&!!icon&&!!icon.offsetHeight,b=>{ if(b.parentElement!==side) side.appendChild(b); const top=(icon.offsetTop+icon.offsetHeight+3)+"px", left=(icon.offsetLeft+icon.offsetWidth/2)+"px"; if(b.style.top!==top) b.style.top=top; if(b.style.left!==left) b.style.left=left; },beside?9:8);
     const nx=nextSheet(); place("fiqHelpNext","fiq-hv-pill fiq-hv-next",on&&v.topic==="next"&&!!nx,b=>{ if(b.parentElement!==nx) nx.appendChild(b); },9);
     place("fiqHelpBig","fiq-hv-pill",on&&big,b=>{ if(!b.isConnected) document.body.appendChild(b); });
   }
@@ -468,6 +494,15 @@
       .fiq-hv-side,.fiq-hv-pill,.fiq-hv-card,.fiq-hv-phone{border:0;border-radius:999px;background:#15803d;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;font-weight:800;cursor:pointer;white-space:nowrap}
       .fiq-hv-side{position:absolute;transform:translateX(-50%);z-index:3;height:22px;min-width:58px;padding:0 8px;font-size:11px;line-height:1}
       .fiq-hv-side:after{content:"";position:absolute;inset:-3px -8px}
+      .fiq-first{position:relative;margin:0 0 14px}
+      .fiq-first-go{display:flex;align-items:center;gap:18px;width:100%;min-height:96px;border:0;border-radius:18px;background:#15803d;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;text-align:left;padding:14px 64px 14px 18px;cursor:pointer}
+      .fiq-first-go b{display:block;font-size:20px;font-weight:700}.fiq-first-go strong{display:block;font-size:36px;line-height:1.12;font-weight:800}
+      .fiq-first-arrow{flex:none;width:84px;height:56px;background:#fff;clip-path:polygon(0 50%,42% 0,42% 30%,100% 30%,100% 70%,42% 70%,42% 100%);animation:fiqFirst 1.1s ease-in-out infinite alternate}
+      .fiq-first-plain .fiq-first-arrow{width:40px;height:48px;clip-path:polygon(0 0,100% 50%,0 100%);animation:none}
+      .fiq-first-x{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+      @keyframes fiqFirst{from{transform:translateX(0)}to{transform:translateX(-10px)}}
+      @media(max-width:700px){.fiq-first-go{gap:12px;min-height:76px}.fiq-first-go strong{font-size:23px}.fiq-first-go b{font-size:16px}}
+      @media(prefers-reduced-motion:reduce){.fiq-first-arrow{animation:none}}
       .fiq-hv-pill{position:fixed;left:6px;bottom:12px;z-index:2147483100;min-height:44px;border:2px solid #fff;font-size:14px;padding:8px 20px;box-shadow:0 6px 18px rgba(11,37,69,.3)}
       .fiq-hv-start{position:absolute;left:auto;bottom:auto;z-index:3;min-height:34px;border:0;box-shadow:none;font-size:13px;padding:0 14px}
       .fiq-hv-next{position:absolute;left:auto;bottom:auto;top:16px;right:18px;z-index:3;min-height:40px;border:0;box-shadow:none;font-size:14px;padding:0 18px}.fiq-nx-sheet{position:relative}.fiq-nx-sheet h2{padding-right:110px}
