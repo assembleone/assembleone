@@ -195,7 +195,7 @@
   function projectById(id) { var st = S(); return st && (st.projects || []).find(function (x) { return String(x.id) === String(id); }); }
   function currentProject() { try { return typeof project === 'function' ? project() : null; } catch (e) { return null; } }
   function screenUnit() { try { return typeof aoCurrentUnit === 'function' ? aoCurrentUnit() : 'mm'; } catch (e) { return 'mm'; } }
-  function inUnit(mm) { var u = screenUnit(); if (u === 'mm') return mm + ' mm'; try { return aoMmToUnit(mm) + ' ' + u; } catch (e) { return mm + ' mm'; } }
+  function inUnit(mm) { var u = screenUnit(); if (u === 'mm') return mm + ' mm'; try { return (u === 'in' && typeof fiqInchText === 'function' ? fiqInchText(aoMmToUnit(mm)) : aoMmToUnit(mm)) + ' ' + u; } catch (e) { return mm + ' mm'; } }
 
   function css() {
     if (document.getElementById('fiq-size-check-css')) return;

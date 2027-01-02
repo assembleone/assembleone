@@ -2408,9 +2408,43 @@ const STORE="buildSOS_v12";
 if(typeof window.aoMmToUnit!=='function'){
  window.AO_UNIT_FACTORS={mm:1,cm:10,in:25.4};
  window.aoCurrentUnit=function(){try{return state.units||'mm'}catch(e){return 'mm'}};
- window.aoMmToUnit=function(mm){if(mm===''||mm==null||isNaN(mm))return mm;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round((Number(mm)/f)*100)/100};
+ window.aoMmToUnit=function(mm){if(mm===''||mm==null||isNaN(mm))return mm;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1,d=f===25.4?10000:100;return Math.round((Number(mm)/f)*d)/d};
  window.aoUnitToMm=function(val){if(val===''||val==null||isNaN(val))return val;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round(Number(val)*f*100)/100};
 }
+// ---- Inches as fractions (2 Jan 2027, Mads) ----
+// fiqInchText: 94.5 -> 94 1/2. A real fraction (down to 1/64) is shown exactly, a size that comes from whole or half mm to the nearest 1/16, and any other
+// decimal as it was typed. fiqInchNumber reads 94 1/2, 94-1/2, 7/8, 94.5, 94,5 and 7' 10 1/2; NaN when it is not a finished size.
+(function(){
+ const frac=(v,D)=>{let n=Math.round(v*D);const w=Math.floor(n/D);n%=D;let d=D;while(n&&n%2===0){n/=2;d/=2}return (w?w+(n?' ':''):'')+(n?n+'/'+d:'')};
+ window.fiqInchText=function(v,always){if(v===''||v==null||isNaN(v))return v;v=Number(v);if(!(v>0))return String(v);
+  if(Math.abs(v*64-Math.round(v*64))<0.02&&Math.round(v*64)>0)return frac(v,64);
+  const h=v*25.4*2;if((always||Math.abs(h-Math.round(h))<0.006)&&Math.round(v*16)>0)return frac(v,16);
+  return String(Math.round(v*1000)/1000)};
+ window.fiqInchNumber=function(t){t=String(t==null?'':t).replace(/[\u2032\u2019\u2018]/g,"'").replace(/[\u2033\u201D\u201C]|''/g,'"').replace(/\u00BD/g,' 1/2').replace(/\u00BC/g,' 1/4').replace(/\u00BE/g,' 3/4').replace(/\u2044/g,'/').trim();
+  let feet=0;const f=t.match(/^(\d+)\s*'\s*-?\s*/);if(f){feet=Number(f[1])*12;t=t.slice(f[0].length);if(!t)return feet}
+  t=t.replace(/\s*("|in|inch|inches)$/i,'').trim();
+  if(/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t))return feet+Number(t.replace(',','.'));
+  const m=t.match(/^(?:(\d+)(?:\s+|\s*-\s*))?(\d+)\s*\/\s*(\d+)$/);if(!m)return NaN;const n=Number(m[2]),d=Number(m[3]);
+  return [2,4,8,16,32,64].includes(d)&&n>0&&n<d?feet+Number(m[1]||0)+n/d:NaN};
+ // The three size boxes in Drawing. In inches they are text boxes that show fractions; .value stays a plain number for the rest of Studio, and a size that is
+ // not touched gives back exactly what was put in, so stored millimetres never move. Half-typed or wrong text counts as empty, so Save & next asks for it.
+ const inches=()=>{try{return state.units==='in'}catch(e){return false}},N=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ const boxes=()=>['fThickness','fLength','fWidth'].map(id=>document.getElementById(id)).filter(Boolean);
+ const mark=(e,bad)=>{const w=e.closest('.measure-wrap');e.toggleAttribute('aria-invalid',bad);if(bad)e.setAttribute('aria-invalid','true');if(w)w.style.outline=bad?'3px solid #dc2626':'';let m=document.getElementById('fiqInchHelp');
+  if(bad){if(!m){m=document.createElement('div');m.id='fiqInchHelp';m.setAttribute('role','alert');m.style.cssText='position:absolute;left:0;top:calc(100% + 4px);z-index:60;background:#dc2626;color:#fff;border-radius:8px;padding:6px 10px;font:700 14px/1.3 Inter,Segoe UI,Arial,sans-serif;white-space:nowrap'}m.textContent='Write it like 23 1/2 or 23.5';const h=e.closest('.measure-field')||w;if(h){if(getComputedStyle(h).position==='static')h.style.position='relative';h.append(m)}m.dataset.f=e.id}
+  else if(m&&m.dataset.f===e.id)m.remove()};
+ const sync=e=>{const ty=inches()?'text':'number';if(e.type!==ty){e.type=ty;e.autocomplete='off';if(ty==='number')mark(e,false)}};
+ window.fiqInchBoxes=()=>boxes().forEach(sync);
+ window.fiqShown=e=>N.get.call(e);
+ boxes().forEach(e=>{let put=null,shown=null;
+  Object.defineProperty(e,'value',{configurable:true,
+   get(){const t=N.get.call(e);if(e.type!=='text')return t;if(put!==null&&t===shown)return put;const n=window.fiqInchNumber(t);return isNaN(n)?'':String(Math.round(n*1e6)/1e6)},
+   set(v){sync(e);if(e.type!=='text'){put=null;N.set.call(e,v);return}
+    const x=v==null?'':String(v);if(x!==''&&document.activeElement===e&&Number(e.value)>0&&Math.abs(Number(e.value)-Number(x))<0.0003)return;
+    put=x;shown=String(window.fiqInchText(x)??'');N.set.call(e,shown);mark(e,false)}});
+  e.addEventListener('input',()=>{if(e.type==='text'&&(N.get.call(e).trim()===''||e.value!==''))mark(e,false)});
+  e.addEventListener('blur',()=>{if(e.type!=='text')return;const t=N.get.call(e).trim();if(t==='')return mark(e,false);if(e.value==='')return mark(e,true);if(t!==shown)e.value=e.value})});
+})();
 // ---- The supplier's own unit (2 Jan 2027, Mads) ----
 // What the supplier reads can be in another unit than the one used in Drawing: the Cutting List on screen, the Supplier PDF and WhatsApp, the stickers,
 // Download Cutting List and the Label File. Sizes are always stored in mm; only what is shown changes. Kept on the job (job.supplierUnits); a job with no
@@ -2423,7 +2457,7 @@ if(typeof window.aoMmToUnit!=='function'){
  window.fiqSup=function(mm,pr){if(mm===''||mm==null||isNaN(mm))return mm;const u=window.fiqSupplierUnit(pr);return u==='mm'?mm:Math.round(Number(mm)/F[u]*100)/100};
  // Inches for people are fractions to the nearest 1/16, as American shops write them (94 1/2"); the exact mm stands beside them. Files for a computer keep decimals (fiqSup).
  window.fiqSupText=function(mm,pr){const v=window.fiqSup(mm,pr);if(window.fiqSupplierUnit(pr)!=='in'||mm===''||mm==null||isNaN(mm))return v;
-  let n=Math.round(Number(mm)/25.4*16);if(!(n>0))return v+'"';const w=Math.floor(n/16);n%=16;let d=16;while(n&&n%2===0){n/=2;d/=2}return (w?w+(n?' ':''):'')+(n?n+'/'+d:'')+'"'};
+  return window.fiqInchText(Number(mm)/25.4,true)+'"'};
  window.fiqSupMm=function(mm,pr){return window.fiqSupplierUnit(pr)==='in'&&mm!==''&&mm!=null&&!isNaN(mm)?Math.round(Number(mm)*100)/100+' mm':''};
  window.fiqSupCell=function(mm,pr){const t=String(window.fiqSupText(mm,pr)).replace(/"/g,'&quot;'),m=window.fiqSupMm(mm,pr);return m?'<span style="white-space:nowrap">'+t+'</span><small class="fiq-sup-mm" style="display:block;font-size:11px;color:#5b6577;white-space:nowrap">'+m+'</small>':t};
  window.fiqSupNote=pr=>window.fiqSupplierUnit(pr)==='in'?', to the nearest 1/16. The exact size in mm is under each one.':'';
@@ -5424,9 +5458,9 @@ $("#phonePartSelect").onchange=e=>{state.currentPart=e.target.value;save();rende
 function edgeTarget(){const p=part();if(p)return p;if(!state.newPanelDraft)state.newPanelDraft={edgeLong:0,edgeShort:0};return state.newPanelDraft}
 function updateEdgePreview(){
  const p=part(),length=$("#fLength").value||p?.length||"2400",width=$("#fWidth").value||p?.width||"600",thick=$("#fThickness").value||p?.thickness||"19";
- if($("#edgeThickness")) $("#edgeThickness").textContent=thick+" "+(typeof aoCurrentUnit==='function'?aoCurrentUnit():"mm");
- if($("#lengthEdgeText")) $("#lengthEdgeText").textContent=length;
- if($("#widthEdgeText")) $("#widthEdgeText").textContent=width;
+ if($("#edgeThickness")) $("#edgeThickness").textContent=(aoCurrentUnit()==="in"?fiqInchText(thick):thick)+" "+(typeof aoCurrentUnit==='function'?aoCurrentUnit():"mm");
+ if($("#lengthEdgeText")) $("#lengthEdgeText").textContent=aoCurrentUnit()==="in"?fiqInchText(length):length;
+ if($("#widthEdgeText")) $("#widthEdgeText").textContent=aoCurrentUnit()==="in"?fiqInchText(width):width;
  const lw=$("#lengthMeasureWrap"),ww=$("#widthMeasureWrap");
  // Toggle only the edge classes, so the box keeps its other classes and never changes shape.
  const src=p||state.newPanelDraft||null;
@@ -9482,12 +9516,13 @@ body.fiq-drawing-locked #screen-mark :is(#fThickness,#fLength,#fWidth,#fQty,#fQt
 (function(){
   window.AO_UNIT_FACTORS={mm:1,cm:10,in:25.4};
   window.aoCurrentUnit=function(){try{return state.units||'mm'}catch(e){return 'mm'}};
-  window.aoMmToUnit=function(mm){if(mm===''||mm==null||isNaN(mm))return mm;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round((Number(mm)/f)*100)/100};
+  window.aoMmToUnit=function(mm){if(mm===''||mm==null||isNaN(mm))return mm;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1,d=f===25.4?10000:100;return Math.round((Number(mm)/f)*d)/d};
   window.aoUnitToMm=function(val){if(val===''||val==null||isNaN(val))return val;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round(Number(val)*f*100)/100};
   window.aoRenderUnitLabels=function(){
     const u=aoCurrentUnit();
     ['thicknessUnitLabel','lengthUnitLabel','widthUnitLabel'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=u});
     document.querySelectorAll('.unit-choice').forEach(b=>b.classList.toggle('active',b.dataset.unit===u));
+    if(typeof fiqInchBoxes==='function')fiqInchBoxes();
   };
   document.addEventListener('click',function(e){
     const btn=e.target.closest('.unit-choice');
@@ -13918,7 +13953,7 @@ document.addEventListener('mousedown',function(e){
   // Room is the value box's own inner width; a long value is first narrowed sideways (scaleX),
   // which keeps its height and centre line exactly the same. Only if it still does not fit is
   // the glyph size reduced, as a last resort.
-  function textWidth(e,size){const cs=getComputedStyle(e);measureCanvas.font=cs.fontWeight+' '+(size||cs.fontSize)+' '+cs.fontFamily;return measureCanvas.measureText(String(e.value||'')).width}
+  function textWidth(e,size){const cs=getComputedStyle(e);measureCanvas.font=cs.fontWeight+' '+(size||cs.fontSize)+' '+cs.fontFamily;return measureCanvas.measureText(String((window.fiqShown?fiqShown(e):e.value)||'')).width}
   function roomFor(e){const w=e.closest('.measure-wrap');if(!w)return e.clientWidth;const ws=getComputedStyle(w);return w.clientWidth-parseFloat(ws.paddingLeft||0)-parseFloat(ws.paddingRight||0)-2}
   function textFits(e){const sc=Number(e.dataset.fitScale||1);return textWidth(e)*sc<=roomFor(e)+0.5}
   function fitNumbers(){
