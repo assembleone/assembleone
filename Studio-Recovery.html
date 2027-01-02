@@ -2411,6 +2411,26 @@ if(typeof window.aoMmToUnit!=='function'){
  window.aoMmToUnit=function(mm){if(mm===''||mm==null||isNaN(mm))return mm;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round((Number(mm)/f)*100)/100};
  window.aoUnitToMm=function(val){if(val===''||val==null||isNaN(val))return val;const f=AO_UNIT_FACTORS[aoCurrentUnit()]||1;return Math.round(Number(val)*f*100)/100};
 }
+// ---- The supplier's own unit (2 Jan 2027, Mads) ----
+// What the supplier reads can be in another unit than the one used in Drawing: the Cutting List on screen, the Supplier PDF and WhatsApp, the stickers,
+// Download Cutting List and the Label File. Sizes are always stored in mm; only what is shown changes. Kept on the job (job.supplierUnits); a job with no
+// choice of its own uses the last one chosen on this computer. The production file for the supplier's saw (ARDIS, Cut Rite, Maestro, Standard CSV) stays in mm.
+(function(){
+ const F={mm:1,cm:10,in:25.4},NAME={mm:'millimetres',cm:'centimetres',in:'inches'},KEY='fiq_supplier_units';
+ const job=()=>{try{return typeof project==='function'?project():null}catch(e){return null}};
+ window.fiqSupplierUnit=function(pr){pr=pr||job();let u=pr&&pr.supplierUnits;if(!F[u])try{u=localStorage.getItem(KEY)}catch(e){}return F[u]?u:'mm'};
+ window.fiqSupplierUnitName=pr=>NAME[window.fiqSupplierUnit(pr)];
+ window.fiqSup=function(mm,pr){if(mm===''||mm==null||isNaN(mm))return mm;const u=window.fiqSupplierUnit(pr);return u==='mm'?mm:Math.round(Number(mm)/F[u]*100)/100};
+ window.fiqSetSupplierUnit=function(u){if(!F[u])return;try{localStorage.setItem(KEY,u)}catch(e){}const pr=job();if(pr&&pr.supplierUnits!==u){pr.supplierUnits=u;pr.updatedAt=Date.now()}if(typeof save==='function')save();if(typeof window.renderCutting==='function')window.renderCutting()};
+ window.fiqSupplierUnitBox=function(){
+  const screen=document.getElementById('screen-cutting');if(!screen)return;let b=document.getElementById('fiqSupUnits');
+  if(!b){b=document.createElement('div');b.id='fiqSupUnits';b.setAttribute('role','radiogroup');b.setAttribute('aria-label','Sizes for the supplier');const hero=screen.querySelector('.supplier-hero');hero?hero.after(b):screen.prepend(b);
+   b.addEventListener('click',e=>{const x=e.target.closest('[data-sup-unit]');if(x)window.fiqSetSupplierUnit(x.dataset.supUnit)})}
+  const u=window.fiqSupplierUnit(),h='<b>Sizes for the supplier:</b>'+['mm','cm','in'].map(k=>'<button type="button" role="radio" aria-checked="'+(k===u)+'" data-sup-unit="'+k+'" class="'+(k===u?'on':'')+'">'+(k==='in'?'inches':k)+'</button>').join('');
+  if(b.innerHTML!==h)b.innerHTML=h;
+  const cut=document.getElementById('fiqJobCut');if(cut&&b.nextElementSibling!==cut)cut.before(b);   // always above the send buttons
+ };
+})();
 const statuses=[["ready","Ready"],["installed","Installed"],["missing","Missing"]];
 let state={projects:[],customers:[],currentProject:null,currentCabinet:null,currentPart:null,currentRoom:null,currentCustomerCard:null,lastChosenPartName:"",numbering:false,screen:"jobs"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -4040,7 +4060,7 @@ function fiqLabelNumberText(p,piece){
 window.fiqLabelNumberText=fiqLabelNumberText;
 function fiqStickerData(p,piece){
  const pr=project(),v=x=>x==null||x===""?"—":String(x);
- return {code:String(p.code??""),name:String(p.name||"Unnamed part").toUpperCase(),length:v(p.length),width:v(p.width),thickness:v(p.thickness),
+ return {code:String(p.code??""),name:String(p.name||"Unnamed part").toUpperCase(),length:v(fiqSup(p.length,pr)),width:v(fiqSup(p.width,pr)),thickness:v(fiqSup(p.thickness,pr)),unit:fiqSupplierUnit(pr),
   material:String(materialForPanel(p)||"Material not set"),customer:pr?.customer?String(pr.customer):"",piece:piece||null,qr:phoneQrText(p,piece),
   mode:fiqLabelMode(pr),labelNumber:fiqLabelNumberText(p,piece)};
 }
@@ -4048,9 +4068,9 @@ function fiqStickerData(p,piece){
 function fiqStickerHtml(p,qrHtml,extra,piece){
  const d=fiqStickerData(p,piece);
  // Panel Number: the reference alone on the top line, the part and size underneath.
- if(d.mode==="number")return `<article class="fiq-sticker fiq-sticker-number fiq-sticker-ref"${extra||""}><div class="fs-ref${d.labelNumber.length>6?" fs-ref-long":""}">${safe(d.labelNumber)}</div><div class="fs-name">${safe(d.name)}</div><div class="fs-dims">${safe(d.length)} × ${safe(d.width)} × ${safe(d.thickness)}&nbsp;mm</div><div class="fs-mat">${safe(d.material)}</div>${d.customer?`<div class="fs-cust">${safe(d.customer)}</div>`:""}</article>`;
+ if(d.mode==="number")return `<article class="fiq-sticker fiq-sticker-number fiq-sticker-ref"${extra||""}><div class="fs-ref${d.labelNumber.length>6?" fs-ref-long":""}">${safe(d.labelNumber)}</div><div class="fs-name">${safe(d.name)}</div><div class="fs-dims">${safe(d.length)} × ${safe(d.width)} × ${safe(d.thickness)}&nbsp;${d.unit}</div><div class="fs-mat">${safe(d.material)}</div>${d.customer?`<div class="fs-cust">${safe(d.customer)}</div>`:""}</article>`;
  const scan=d.mode==="number"?`<div class="fs-num${d.labelNumber.length>4?d.labelNumber.length>6?" fs-num-xl":" fs-num-long":""}">${safe(d.labelNumber)}</div>`:`<div class="fs-qr">${qrHtml||""}</div>`;
- return `<article class="fiq-sticker${d.mode==="number"?" fiq-sticker-number":""}"${extra||""}><div class="fs-left"><div class="fs-name">${safe(d.name)}</div><div class="fs-dims">${safe(d.length)} × ${safe(d.width)} × ${safe(d.thickness)}&nbsp;mm</div><div class="fs-mat">${safe(d.material)}</div>${d.customer?`<div class="fs-cust">${safe(d.customer)}</div>`:""}</div><div class="fs-right"><div class="fs-code">${safe(d.code)}</div>${scan}</div></article>`;
+ return `<article class="fiq-sticker${d.mode==="number"?" fiq-sticker-number":""}"${extra||""}><div class="fs-left"><div class="fs-name">${safe(d.name)}</div><div class="fs-dims">${safe(d.length)} × ${safe(d.width)} × ${safe(d.thickness)}&nbsp;${d.unit}</div><div class="fs-mat">${safe(d.material)}</div>${d.customer?`<div class="fs-cust">${safe(d.customer)}</div>`:""}</div><div class="fs-right"><div class="fs-code">${safe(d.code)}</div>${scan}</div></article>`;
 }
 function edgeText(p){return `${Number(p.edgeLong||0)} long edge(s), ${Number(p.edgeShort||0)} short edge(s)`}
 function isCompleteSupplierPart(p){
@@ -6650,7 +6670,7 @@ if(appLang){appLang.value=(typeof currentLang==='function'?currentLang():null)||
  function mat(p){return String(materialForPanel(p)||'Not set').trim()||'Not set'}
  function rows(){return supplierParts()}
  function edge(n,kind){n=Number(n||0);const k=kind==='long'?{zero:'studio.supplier.noLongEdging',one:'studio.supplier.oneLongEdge',many:'studio.supplier.twoLongEdges'}:{zero:'studio.supplier.noShortEdging',one:'studio.supplier.oneShortEdge',many:'studio.supplier.twoShortEdges'};return n===0?t(k.zero):n===1?t(k.one):t(k.many)}
- function renderSupplierPage(){const all=cabinetParts(),list=rows(),missing=all.length-list.length,b=document.getElementById('supplierReadyBadge');if(b){b.textContent=missing?(missing===1?t("studio.supplier.needsCheckingSingular",[missing]):t("studio.supplier.needsCheckingPlural",[missing])):t("studio.supplier.readyToManufacture");b.className='supplier-ready '+(missing?'warn':'ready')}const mats={};list.forEach(p=>{const m=mat(p);mats[m]=(mats[m]||0)+Number(p.qty||1)});const s=document.getElementById('supplierSummary');if(s)s.innerHTML=`<div class="supplier-stat"><span>${t("studio.supplier.completePanelsStatLabel")}</span><strong>${list.length}</strong></div><div class="supplier-stat"><span>${t("studio.supplier.totalPiecesStatLabel")}</span><strong>${list.reduce((a,p)=>a+Number(p.qty||1),0)}</strong></div><div class="supplier-stat"><span>${t("bom.materials")}</span><strong>${Object.keys(mats).length}</strong></div>`;const ms=document.getElementById('supplierMaterialSummary');if(ms)ms.innerHTML=Object.keys(mats).length?`<div class="material-summary-grid">${Object.entries(mats).map(([m,q])=>`<div class="material-summary-item"><strong>${safe(m)}</strong><span>${q===1?t("studio.supplier.pieceCountSingular",[q]):t("studio.supplier.pieceCountPlural",[q])}</span></div>`).join('')}</div>`:`<div class="muted">${t("studio.supplier.noCompleteMaterialsYet")}</div>`;const supplierRoom=(project()?.rooms||[]).find(r=>r.id===cabinet()?.roomId),supplierRoomTag=supplierRoom?`<div class="supplier-room-tag">${safe(supplierRoom.name)}</div>`:'';const cards=document.getElementById('supplierPanelCards');if(cards){const ids=new Set(list.map(p=>String(p.id))),pr=project(),cu=cabinet();const tbl=(list.length&&pr&&cu&&typeof window.fiqCuttingListRows==='function')?window.fiqCuttingListRows(pr,'unit:'+cu.id).filter(r=>ids.has(r.panelId)):[];cards.innerHTML=tbl.length?supplierRoomTag+'<div class="fiq-sent-scroll"><table class="fiq-sent-table fiq-cutting-table" data-cutting-table><thead><tr><th>Panel No.</th><th>Part name</th><th class="num">Thickness mm</th><th class="num">Length mm</th><th class="num">Width mm</th><th class="num">Long edges</th><th class="num">Short edges</th><th class="num">Quantity</th><th>Material</th><th>Notes</th></tr></thead><tbody>'+tbl.map(r=>'<tr data-cutting-row="'+safe(r.panelNumber)+'"><td>'+safe(r.panelNumber)+(typeof window.fiqLabelRangeFor==='function'?window.fiqLabelRangeFor(r.panelId):'')+'</td><td>'+safe(r.partName)+'</td><td class="num">'+r.thickness+'</td><td class="num">'+r.length+'</td><td class="num">'+r.width+'</td><td class="num">'+r.edgeLong+'</td><td class="num">'+r.edgeShort+'</td><td class="num">'+r.quantity+'</td><td>'+safe(r.material)+'</td><td>'+safe(r.notes)+'</td></tr>').join('')+'</tbody></table></div><div class="est-mat-note">All sizes in mm, as in the supplier spreadsheet.</div>':`<div class="empty">${t("studio.supplier.noCompletePanelsReadyForSupplier")}</div>`}}
+ function renderSupplierPage(){const all=cabinetParts(),list=rows(),missing=all.length-list.length,b=document.getElementById('supplierReadyBadge');if(b){b.textContent=missing?(missing===1?t("studio.supplier.needsCheckingSingular",[missing]):t("studio.supplier.needsCheckingPlural",[missing])):t("studio.supplier.readyToManufacture");b.className='supplier-ready '+(missing?'warn':'ready')}const mats={};list.forEach(p=>{const m=mat(p);mats[m]=(mats[m]||0)+Number(p.qty||1)});const s=document.getElementById('supplierSummary');if(s)s.innerHTML=`<div class="supplier-stat"><span>${t("studio.supplier.completePanelsStatLabel")}</span><strong>${list.length}</strong></div><div class="supplier-stat"><span>${t("studio.supplier.totalPiecesStatLabel")}</span><strong>${list.reduce((a,p)=>a+Number(p.qty||1),0)}</strong></div><div class="supplier-stat"><span>${t("bom.materials")}</span><strong>${Object.keys(mats).length}</strong></div>`;const ms=document.getElementById('supplierMaterialSummary');if(ms)ms.innerHTML=Object.keys(mats).length?`<div class="material-summary-grid">${Object.entries(mats).map(([m,q])=>`<div class="material-summary-item"><strong>${safe(m)}</strong><span>${q===1?t("studio.supplier.pieceCountSingular",[q]):t("studio.supplier.pieceCountPlural",[q])}</span></div>`).join('')}</div>`:`<div class="muted">${t("studio.supplier.noCompleteMaterialsYet")}</div>`;const supplierRoom=(project()?.rooms||[]).find(r=>r.id===cabinet()?.roomId),supplierRoomTag=supplierRoom?`<div class="supplier-room-tag">${safe(supplierRoom.name)}</div>`:'';const cards=document.getElementById('supplierPanelCards');if(cards){const ids=new Set(list.map(p=>String(p.id))),pr=project(),cu=cabinet();const tbl=(list.length&&pr&&cu&&typeof window.fiqCuttingListRows==='function')?window.fiqCuttingListRows(pr,'unit:'+cu.id).filter(r=>ids.has(r.panelId)):[];cards.innerHTML=tbl.length?supplierRoomTag+'<div class="fiq-sent-scroll"><table class="fiq-sent-table fiq-cutting-table" data-cutting-table><thead><tr><th>Panel No.</th><th>Part name</th><th class="num">Thickness '+fiqSupplierUnit()+'</th><th class="num">Length '+fiqSupplierUnit()+'</th><th class="num">Width '+fiqSupplierUnit()+'</th><th class="num">Long edges</th><th class="num">Short edges</th><th class="num">Quantity</th><th>Material</th><th>Notes</th></tr></thead><tbody>'+tbl.map(r=>'<tr data-cutting-row="'+safe(r.panelNumber)+'"><td>'+safe(r.panelNumber)+(typeof window.fiqLabelRangeFor==='function'?window.fiqLabelRangeFor(r.panelId):'')+'</td><td>'+safe(r.partName)+'</td><td class="num">'+fiqSup(r.thickness)+'</td><td class="num">'+fiqSup(r.length)+'</td><td class="num">'+fiqSup(r.width)+'</td><td class="num">'+r.edgeLong+'</td><td class="num">'+r.edgeShort+'</td><td class="num">'+r.quantity+'</td><td>'+safe(r.material)+'</td><td>'+safe(r.notes)+'</td></tr>').join('')+'</tbody></table></div><div class="est-mat-note">All sizes in '+fiqSupplierUnitName()+', as the supplier gets them.</div>':`<div class="empty">${t("studio.supplier.noCompletePanelsReadyForSupplier")}</div>`}}
  const baseRender=window.renderCutting;window.renderCutting=function(){if(typeof baseRender==='function')baseRender();renderSupplierPage()};
  function exportCsv(){const list=rows();if(!list.length){setStatus(t("studio.supplier.csvNoCompletePanelsErr"),'err');return}const btn=document.getElementById('exportSupplierCsvBtn');btn.disabled=true;setStatus(t("studio.supplier.csvCreating"));try{const data=[['Panel No.','Part name','Thickness mm','Length mm','Width mm','Long edges','Short edges','Quantity','Material','Notes'],...list.map(p=>[p.code,p.name||'',p.thickness,p.length,p.width,Number(p.edgeLong||0),Number(p.edgeShort||0),Number(p.qty||1),mat(p),p.notes||''])];const csv='\ufeff'+data.map(r=>r.map(escCsv).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=((project()?.name||'Job')+'_'+(cabinet()?.name||'Unit')+'_cutting_list.csv').replace(/[^a-z0-9_-]+/gi,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus(t("studio.supplier.csvExportedSuccess"))}catch(e){console.error(e);setStatus(t("studio.supplier.csvExportFailed"),'err')}finally{setTimeout(()=>btn.disabled=false,400)}}
  function openPrint(title,html){const w=window.open('','_blank');if(!w){setStatus('Print window was blocked. Allow popups for this file.','err');return false}w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(title)}</title><style>@page{margin:12mm}body{font-family:Arial,sans-serif;color:#061a33}h1{font-family:Inter,sans-serif}.card{border:2px solid #d8d6e1;border-left:8px solid #2563eb;border-radius:14px;padding:14px;margin-bottom:10px;page-break-inside:avoid}.row{display:flex;justify-content:space-between;gap:12px}.code{font-size:22px;font-weight:900}.name{font-size:18px;font-weight:900}.measure{font-size:18px;font-weight:800;margin-top:6px}.small{font-size:13px;color:#061a33;margin-top:5px}.stickers{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm}.sticker{border:2px solid #1f2329;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 90px;gap:10px;page-break-inside:avoid}.sticker img{width:90px;height:90px}.stickers .fiq-sticker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3mm;height:50mm;box-sizing:border-box;border:2px solid #111;border-radius:3mm;padding:3mm;color:#111;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.fs-left{display:flex;flex-direction:column;gap:1.5mm;min-width:0}.fs-name{font:900 17pt Inter,Arial,sans-serif;line-height:1.05;overflow-wrap:anywhere}.fs-dims{font:800 10pt Arial,sans-serif}.fs-mat{font:700 10pt Arial,sans-serif;overflow-wrap:anywhere}.fs-cust{margin-top:auto;font:400 7.5pt Arial,sans-serif;color:#061a33;overflow-wrap:anywhere}.fs-right{display:flex;flex-direction:column;align-items:center;gap:1mm}.fs-code{font:900 13pt Inter,Arial,sans-serif;line-height:1;white-space:nowrap}.fs-qr img{display:block;width:37mm;height:37mm;image-rendering:pixelated}.qty{font-weight:900}</style>
@@ -6973,7 +6993,7 @@ body.guide-only .a131-back-studio{display:block}
    doc.text(pdfText(d.labelNumber),lx,ty+fs*PT*0.75);ty+=fs*PT*0.75+3;
    doc.setTextColor(17,17,17);doc.setFontSize(15);
    const nm=lines(doc,d.name,lw,2);nm.forEach((l,i)=>doc.text(l,lx,ty+15*PT*0.8+i*15*PT*1.05));ty+=15*PT*0.8+(nm.length-1)*15*PT*1.05+1.8;
-   doc.setFontSize(11);doc.text(pdfText(d.length+' × '+d.width+' × '+d.thickness+' mm'),lx,ty+11*PT*0.8);ty+=11*PT*0.8+1.6;
+   doc.setFontSize(11);doc.text(pdfText(d.length+' × '+d.width+' × '+d.thickness+' '+d.unit),lx,ty+11*PT*0.8);ty+=11*PT*0.8+1.6;
    doc.setFont('helvetica','normal');doc.setFontSize(9.5);lines(doc,d.material,lw,1).forEach(l=>doc.text(l,lx,ty+9.5*PT*0.8));
    if(d.customer){doc.setFontSize(7.5);doc.setTextColor(68,68,68);doc.text(lines(doc,d.customer,lw,1)[0],lx,y+ST.h-ST.pad-0.4);doc.setTextColor(17,17,17)}
    return;
@@ -6991,7 +7011,7 @@ body.guide-only .a131-back-studio{display:block}
   doc.setFontSize(17);lines(doc,d.name,lw,3).forEach((l,i)=>{doc.text(l,lx,ty+17*PT*0.8+i*17*PT*1.05)});
   ty+=17*PT*0.8+(Math.min(3,doc.splitTextToSize(pdfText(d.name),lw).length)-1)*17*PT*1.05+1.5;
   doc.setFontSize(10);
-  const dims=wrapTokens(doc,[pdfText(d.length)+' ×',pdfText(d.width)+' ×',pdfText(d.thickness)+'\u00A0mm'],lw).map(l=>l.replace(/\u00A0/g,' '));
+  const dims=wrapTokens(doc,[pdfText(d.length)+' ×',pdfText(d.width)+' ×',pdfText(d.thickness)+'\u00A0'+d.unit],lw).map(l=>l.replace(/\u00A0/g,' '));
   dims.forEach((l,i)=>doc.text(l,lx,ty+10*PT*0.8+i*10*PT*1.15));ty+=10*PT*0.8+(dims.length-1)*10*PT*1.15+1.5;
   lines(doc,d.material,lw,2).forEach((l,i)=>doc.text(l,lx,ty+10*PT*0.8+i*10*PT*1.15));
   if(d.customer){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(68,68,68);doc.text(lines(doc,d.customer,lw,1)[0],lx,y+ST.h-ST.pad-0.4);doc.setTextColor(17,17,17)}
@@ -7029,7 +7049,7 @@ body.guide-only .a131-back-studio{display:block}
    const tx=x0+5,tw=px-tx-4;let ty=y+9;
    doc.setTextColor(200,30,30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('REPLACEMENT PANEL',tx,ty);ty+=8;
    doc.setTextColor(17,17,17);doc.setFontSize(16);lines(doc,it.code+' — '+it.name,tw,2).forEach(l=>{doc.text(l,tx,ty);ty+=6.5});
-   doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(pdfText(it.length+' × '+it.width+' × '+it.thickness+' mm'),tx,ty);ty+=5.6;
+   doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(pdfText(fiqSup(it.length)+' × '+fiqSup(it.width)+' × '+fiqSup(it.thickness)+' '+fiqSupplierUnit()),tx,ty);ty+=5.6;
    doc.setFont('helvetica','normal');
    [it.material,'Edging: '+it.edging,it.job,'Piece '+it.piece+'/'+it.pieces].forEach(v=>{lines(doc,v,tw,2).forEach(l=>{doc.text(l,tx,ty);ty+=5.2})});
    ty+=1.5;doc.setFont('helvetica','bold');doc.text(pdfText('Reason: '+it.reason),tx,ty);ty+=5.2;
@@ -7063,14 +7083,14 @@ body.guide-only .a131-back-studio{display:block}
   const x0=PAGE.margin;let y=18;
   doc.setTextColor(17,17,17);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Supplier Cutting List',x0,y);y+=8;
   doc.setFontSize(10);
-  [['Customer',info.customer],['Job',info.job],['Room / unit',info.unit],['Job ref',info.ref],['Date',info.date],['Panels',info.count+' panel'+(info.count===1?'':'s')+(info.withStickers?' — one '+(fiqLabelMode()==='number'?'panel number':'QR')+' sticker per panel on the sticker pages':'')]].forEach(([k,v])=>{
-   doc.setFont('helvetica','bold');doc.text(k+':',x0,y);doc.setFont('helvetica','normal');doc.text(pdfText(v||'—'),x0+26,y,{maxWidth:PAGE.w-2*PAGE.margin-26});y+=5.2});
+  [['Customer',info.customer],['Job',info.job],['Room / unit',info.unit],['Job ref',info.ref],['Date',info.date],['Sizes','All sizes in '+fiqSupplierUnitName().toUpperCase()+(fiqSupplierUnit()==='in'?' (decimal inches, 1 inch = 25.4 mm)':'')],['Panels',info.count+' panel'+(info.count===1?'':'s')+(info.withStickers?' — one '+(fiqLabelMode()==='number'?'panel number':'QR')+' sticker per panel on the sticker pages':'')]].forEach(([k,v])=>{
+   doc.setFont('helvetica','bold');doc.text(k+':',x0,y);doc.setFont('helvetica',k==='Sizes'?'bold':'normal');doc.text(pdfText(v||'—'),x0+26,y,{maxWidth:PAGE.w-2*PAGE.margin-26});y+=5.2});
   y+=3;
-  const cols=[['Panel',18],['Part name',36],['Length',17],['Width',17],['Thick',13],['Qty',10],['Material',42],['Edging',33]];
+  const cols=[['Panel',18],['Part name',36],['Length '+fiqSupplierUnit(),20],['Width '+fiqSupplierUnit(),19],['Thick '+fiqSupplierUnit(),18],['Qty',9],['Material',34],['Edging',32]];
   const head=()=>{doc.setFillColor(232,236,244);doc.rect(x0,y-4.2,186,6.2,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);let cx=x0+1.2;cols.forEach(([n,w])=>{doc.text(n,cx,y);cx+=w});y+=5};
   head();
   list.forEach(p=>{
-   const cells=[p.code,p.name||'',String(p.length??''),String(p.width??''),String(p.thickness??''),String(Math.max(1,Math.floor(Number(p.qty)||1))),
+   const cells=[p.code,p.name||'',String(fiqSup(p.length)??''),String(fiqSup(p.width)??''),String(fiqSup(p.thickness)??''),String(Math.max(1,Math.floor(Number(p.qty)||1))),
     inUnit(p,()=>typeof materialForPanel==='function'?(materialForPanel(p)||'Not set'):(p.material||'Not set')),Number(p.edgeLong||0)+' long · '+Number(p.edgeShort||0)+' short'];
    doc.setFont('helvetica','normal');doc.setFontSize(9);
    const wrapped=cells.map((c,i)=>doc.splitTextToSize(pdfText(c),cols[i][1]-2.4));
@@ -7119,7 +7139,7 @@ body.guide-only .a131-back-studio{display:block}
   try{
    const r=await window.fiqBuildSupplierPackPdf(list,opts);
    const file=new File([r.doc.output('blob')],r.fileName,{type:'application/pdf'});
-   const text='Cutting list'+(pr&&pr.customer?' for '+pr.customer:'')+(pr&&pr.name&&pr.name!==pr.customer?' - '+pr.name:'')+' ('+r.stickers+' panels). From FittersIQ.';
+   const text='Cutting list'+(pr&&pr.customer?' for '+pr.customer:'')+(pr&&pr.name&&pr.name!==pr.customer?' - '+pr.name:'')+'. All sizes in '+fiqSupplierUnitName()+'. From FittersIQ.';
    if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:r.fileName.replace(/\.pdf$/,''),text});if(window.fiqMarkOrdered)window.fiqMarkOrdered(list);say('Shared '+r.fileName+'. Marked as ordered.')}
     catch(e){if(e&&e.name==='AbortError')say('Not sent.');else throw e}
@@ -7535,10 +7555,11 @@ body.guide-only .a131-back-studio{display:block}
   const total=panels.reduce((x,p)=>x+p.n,0),job=String(pr.name||'');
   const base=panels.map(p=>[p.pt.code,String(p.pt.name||''),p.pt.length,p.pt.width,p.pt.thickness,p.n,labelsOf(p.pt,p.n),p.mat,edging(p.pt),String(p.pt.notes||''),p.room,p.unit]);
   const id=listId([job,base]);
-  const list=base.map(r=>r.concat([job,id,total]));
+  const u=fiqSupplierUnit(pr),inUnit=cols=>cols.map(c=>c.replace('(mm)','('+u+')')),sup=v=>fiqSup(v,pr);
+  const list=base.map(r=>r.map((v,i)=>i>=2&&i<=4?sup(v):v).concat([job,id,total]));
   const labels=[];
-  panels.forEach(p=>{for(let k=1;k<=p.n;k++)labels.push([typeof window.fiqLabelNumberText==='function'?window.fiqLabelNumberText(p.pt,k):p.pt.code,p.pt.code,p.n>1?'Same label on all '+p.n:'1 of 1',String(p.pt.name||''),p.pt.length,p.pt.width,p.pt.thickness,p.mat,edging(p.pt),String(p.pt.notes||''),p.room,p.unit,job,id,total,'Label only: same pieces as Cutting List '+id+', not an extra order'])});
-  return {id,total,left,list:{columns:LIST_COLUMNS,rows:list},labels:{columns:LABEL_COLUMNS,rows:labels}};
+  panels.forEach(p=>{for(let k=1;k<=p.n;k++)labels.push([typeof window.fiqLabelNumberText==='function'?window.fiqLabelNumberText(p.pt,k):p.pt.code,p.pt.code,p.n>1?'Same label on all '+p.n:'1 of 1',String(p.pt.name||''),sup(p.pt.length),sup(p.pt.width),sup(p.pt.thickness),p.mat,edging(p.pt),String(p.pt.notes||''),p.room,p.unit,job,id,total,'Label only: same pieces as Cutting List '+id+', not an extra order'])});
+  return {id,total,left,list:{columns:inUnit(LIST_COLUMNS),rows:list},labels:{columns:inUnit(LABEL_COLUMNS),rows:labels}};
  }
  function jobSheet(pr){const l=jobLists(pr);return l?{columns:l.list.columns,rows:l.list.rows,left:l.left,id:l.id,total:l.total}:{rows:[],left:[]}}
  function labelSheet(pr){const l=jobLists(pr);return l?{columns:l.labels.columns,rows:l.labels.rows,left:l.left,id:l.id,total:l.total}:{rows:[],left:[]}}
@@ -14209,10 +14230,11 @@ document.addEventListener('mousedown',function(e){
 (function(){
  const KEY='fiq_cut_scope_v1';
  const css=document.createElement('style');css.textContent=
+  '#fiqSupUnits{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;color:#061a33}#fiqSupUnits b{font:800 16px Inter,Arial,sans-serif;margin-right:4px}#fiqSupUnits button{min-height:44px;min-width:64px;border:2px solid #cfd6e4;background:#fff;border-radius:12px;padding:8px 16px;font:800 15px Inter,Arial,sans-serif;color:#061a33;cursor:pointer}#fiqSupUnits button.on{border-color:#4da721;background:#eaf7e1;color:#1f5d12}'+
   '#fiqCutScope{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}'+
   '#fiqCutScope button{border:2px solid #cfd6e4;background:#fff;border-radius:12px;padding:10px 16px;font:800 14px Inter,Arial,sans-serif;color:#061a33;cursor:pointer}'+
   '#fiqCutScope button.on{border-color:#4da721;background:#eaf7e1;color:#1f5d12}'+
-  '#screen-cutting.fiq-job-mode>:not(.supplier-hero):not(#fiqCutScope):not(#fiqJobCut):not(#sheetOptimiserToggleBtn):not(#sheetOptimiserCard):not(#cuttingListReturnStrip):not(#supplierSummary):not(.supplier-materials-card):not(.supplier-section-title):not(#supplierPanelCards):not(.supplier-sticker-settings):not(#supplierLabels):not(#fiqOrderedBar){display:none!important}'+
+  '#screen-cutting.fiq-job-mode>:not(.supplier-hero):not(#fiqSupUnits):not(#fiqCutScope):not(#fiqJobCut):not(#sheetOptimiserToggleBtn):not(#sheetOptimiserCard):not(#cuttingListReturnStrip):not(#supplierSummary):not(.supplier-materials-card):not(.supplier-section-title):not(#supplierPanelCards):not(.supplier-sticker-settings):not(#supplierLabels):not(#fiqOrderedBar){display:none!important}'+
   '#fiqJobCut .fjc-card{border:1px solid #e3e9f0;border-radius:14px;background:#fff;padding:14px 16px;margin:0 0 14px}'+
   '#fiqJobCut h3{margin:0 0 8px}#fiqJobCut .fjc-note{font-size:13px;color:#061a33;margin:6px 0 0}'+
   '#fiqJobCut .fjc-warn{background:#E8F0FF;border:1px solid #8FA8DF;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}'+
@@ -14364,16 +14386,16 @@ document.addEventListener('mousedown',function(e){
   const ms=document.getElementById('supplierMaterialSummary');
   if(ms)ms.innerHTML=Object.keys(mats).length?'<div class="material-summary-grid">'+Object.entries(mats).map(([m,q])=>'<div class="material-summary-item"><strong>'+esc(m)+'</strong><span>'+(q===1?t("studio.supplier.pieceCountSingular",[q]):t("studio.supplier.pieceCountPlural",[q]))+'</span></div>').join('')+'</div>':'<div class="muted">'+t("studio.supplier.noCompleteMaterialsYet")+'</div>';
   const cards=document.getElementById('supplierPanelCards');
-  if(cards)cards.innerHTML=rows.length?'<div class="supplier-room-tag">Whole job · every room and wardrobe</div><div class="fiq-sent-scroll"><table class="fiq-sent-table fiq-cutting-table" data-cutting-table data-whole-job-table><thead><tr><th>Panel No.</th><th>Part name</th><th class="num">Thickness mm</th><th class="num">Length mm</th><th class="num">Width mm</th><th class="num">Long edges</th><th class="num">Short edges</th><th class="num">Quantity</th><th>Material</th><th>Notes</th><th>Room · Wardrobe</th></tr></thead><tbody>'+
-   rows.map(({r,where,range})=>'<tr data-cutting-row="'+esc(r.panelNumber)+'"><td>'+esc(r.panelNumber)+range+'</td><td>'+esc(r.partName)+'</td><td class="num">'+r.thickness+'</td><td class="num">'+r.length+'</td><td class="num">'+r.width+'</td><td class="num">'+r.edgeLong+'</td><td class="num">'+r.edgeShort+'</td><td class="num">'+r.quantity+'</td><td>'+esc(r.material)+'</td><td>'+esc(r.notes)+'</td><td><span class="fjc-room">'+esc(where)+'</span></td></tr>').join('')+
-   '</tbody></table></div><div class="est-mat-note">All sizes in mm, as in the supplier spreadsheet.</div>':'<div class="empty">'+t("studio.supplier.noCompletePanelsReadyForSupplier")+'</div>';
+  if(cards)cards.innerHTML=rows.length?'<div class="supplier-room-tag">Whole job · every room and wardrobe</div><div class="fiq-sent-scroll"><table class="fiq-sent-table fiq-cutting-table" data-cutting-table data-whole-job-table><thead><tr><th>Panel No.</th><th>Part name</th><th class="num">Thickness '+fiqSupplierUnit()+'</th><th class="num">Length '+fiqSupplierUnit()+'</th><th class="num">Width '+fiqSupplierUnit()+'</th><th class="num">Long edges</th><th class="num">Short edges</th><th class="num">Quantity</th><th>Material</th><th>Notes</th><th>Room · Wardrobe</th></tr></thead><tbody>'+
+   rows.map(({r,where,range})=>'<tr data-cutting-row="'+esc(r.panelNumber)+'"><td>'+esc(r.panelNumber)+range+'</td><td>'+esc(r.partName)+'</td><td class="num">'+fiqSup(r.thickness)+'</td><td class="num">'+fiqSup(r.length)+'</td><td class="num">'+fiqSup(r.width)+'</td><td class="num">'+r.edgeLong+'</td><td class="num">'+r.edgeShort+'</td><td class="num">'+r.quantity+'</td><td>'+esc(r.material)+'</td><td>'+esc(r.notes)+'</td><td><span class="fjc-room">'+esc(where)+'</span></td></tr>').join('')+
+   '</tbody></table></div><div class="est-mat-note">All sizes in '+fiqSupplierUnitName()+', as the supplier gets them.</div>':'<div class="empty">'+t("studio.supplier.noCompletePanelsReadyForSupplier")+'</div>';
   const labels=document.getElementById('supplierLabels');
   if(labels){labels.innerHTML=stickers.length?stickers.map(x=>x.html).join(''):'<div class="empty">'+t("studio.supplier.noStickersToPrintEmpty")+'</div>';
    setTimeout(()=>stickers.forEach(x=>{const el=document.getElementById(x.id);if(el&&!el.childNodes.length&&typeof makeQr==='function')makeQr(el,x.qr,150)}),0)}
  }
  window.fiqRenderWholeJobCutting=render;
  const base=window.renderCutting;
- window.renderCutting=function(){const r=typeof base==='function'?base.apply(this,arguments):undefined;try{render()}catch(e){console.error('Whole job cutting list',e)}return r};
+ window.renderCutting=function(){const r=typeof base==='function'?base.apply(this,arguments):undefined;try{render();fiqSupplierUnitBox()}catch(e){console.error('Whole job cutting list',e)}return r};
  try{renderCutting=window.renderCutting}catch(e){}
 })();
 </script>
