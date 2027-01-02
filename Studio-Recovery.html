@@ -2774,7 +2774,7 @@ function createPartAt(x,y){
   save();renderAll();return;
  }
  if(typeof window.fiqLogActivity==='function')window.fiqLogActivity('panel_created');
- const rememberedThickness=Number(c.lastThickness ?? 19) || 19;
+ const rememberedThickness=fiqBlankThickness(c);
  const inheritedMaterial=(project()?.defaultMaterial||c.lastMaterial||"").trim();
  const p={id:uid(),code:nextCode(c),scanRefFixed:true,name:state.lastChosenPartName||"",length:"",width:"",thickness:rememberedThickness,qty:"",material:inheritedMaterial,edgeLong:0,edgeShort:0,notes:"",status:"ready",x,y,copies:[]};
  // Placing another dot while a panel is selected repeats that panel exactly: the same name,
@@ -2799,6 +2799,7 @@ function createPartAt(x,y){
   if(draft){p.edgeLong=Number(draft.edgeLong||0);p.edgeShort=Number(draft.edgeShort||0)}
  }
  state.newPanelDraft=null;
+ fiqThkTyped=(!source&&fiqThkTyped&&fiqThkTyped.key===fiqThkKey(null,c))?{key:fiqThkKey(p),mm:p.thickness}:null;fiqThkName[p.id]=String(p.name||'').trim();
  c.parts.push(p);state.currentPart=p.id;
  if(typeof renderForm==='function')renderForm();
  save();renderAll();$("#fLength").focus()
@@ -3334,8 +3335,33 @@ function renderNotesPicker(){
    grid.querySelectorAll("[data-note-name]").forEach(b=>b.onclick=()=>choosePanelNote(b.dataset.noteName));
  }
 }
+// ---- Thickness in Drawing (2 Jan 2027, Mads) ----
+// Typed by hand: it stays, also when it is typed before the dot is placed or before the part name is chosen.
+// Not typed: choosing the part name fills in what Panel Plan says, or what that kind of panel had last time on this drawing.
+let fiqThkTyped=null,fiqThkName={};
+function fiqThkKey(p,c){return p?'p:'+p.id:'blank:'+((c&&c.id)||'')}
+function fiqThkSuggest(c,name){const pr=project();return c&&pr&&name&&window.fiqThickness?Number(window.fiqThickness.suggest(pr,c.id,name))||0:0}
+function fiqThkPlanned(c,name){const pr=project();return !!(c&&pr&&window.fiqThickness&&window.fiqThickness.plan(pr,c.id,name)>0)}
+function fiqBlankThickness(c){if(!c)return '';if(fiqThkTyped&&fiqThkTyped.key===fiqThkKey(null,c)&&fiqThkTyped.mm>0)return fiqThkTyped.mm;return fiqThkSuggest(c,state.lastChosenPartName)||Number(c.lastThickness??19)||19}
+function fiqShowThickness(mm){const el=$("#fThickness");if(el)el.value=typeof aoMmToUnit==='function'?aoMmToUnit(mm):mm}
+function fiqNameThickness(p){
+ const c=cabinet();if(!p||!c)return;
+ const name=String(p.name||'').trim(),had=fiqThkName[p.id];fiqThkName[p.id]=name;
+ if(had===undefined||had===name||!name)return;                                  // only when the name has just been chosen or changed
+ if(fiqThkTyped&&fiqThkTyped.key===fiqThkKey(p))return;                         // typed by hand for this panel
+ if(had&&Number(p.length)>0&&Number(p.width)>0)return;                          // a panel that already has its sizes is not changed by a new name
+ const mm=fiqThkSuggest(c,name);if(!(mm>0)||mm===Number(p.thickness))return;
+ p.thickness=mm;fiqShowThickness(mm);setTimeout(()=>save(),0);
+}
+// At Save & next: what was typed is remembered for this kind of panel. The thickness of a planned kind does not become the working thickness of the other panels.
+function fiqThicknessSaved(c,p){
+ const mm=Number(p.thickness)||19;
+ if(window.fiqThickness&&project()&&fiqThkTyped&&fiqThkTyped.key===fiqThkKey(p))window.fiqThickness.typed(project(),c.id,p.name,mm);
+ if(!fiqThkPlanned(c,p.name))c.lastThickness=mm;
+ fiqThkTyped=null;
+}
 function renderForm(){
- const p=part();const banner=$("#selectedPartBanner");banner.textContent=p?`${p.code} — ${p.name||t("studio.drawing.partSelectedFallback")}`:t("studio.drawing.noPanelSelected");banner.classList.toggle("has-panel",!!p);banner.classList.toggle("no-panel",!p);
+ const p=part();if(p)fiqNameThickness(p);const banner=$("#selectedPartBanner");banner.textContent=p?`${p.code} — ${p.name||t("studio.drawing.partSelectedFallback")}`:t("studio.drawing.noPanelSelected");banner.classList.toggle("has-panel",!!p);banner.classList.toggle("no-panel",!p);
  if(p&&(p.qty===""||p.qty==null))p.qty=1;
  const map={fLength:"length",fWidth:"width",fThickness:"thickness",fQty:"qty",fMaterial:"material",fNotes:"notes"};
  // While the same blank new-panel entry stays on screen, a redraw (for example choosing a part
@@ -3347,7 +3373,7 @@ function renderForm(){
  // No panel selected (for example right after Save & next): a clean new-panel entry still
  // shows the job's working thickness and quantity 1. Length, width, edging and name stay empty.
  if(!p){
-  const c=cabinet(),th=c?(Number(c.lastThickness??19)||19):"";
+  const c=cabinet(),th=c?fiqBlankThickness(c):"";
   $("#fThickness").value=th===""?"":(typeof aoMmToUnit==='function'?aoMmToUnit(th):th);
   $("#fQty").value="1";
  }
@@ -4279,7 +4305,7 @@ function clampPanelQty(raw){
  if(!Number.isFinite(n))return "";
  return Math.min(500,Math.max(1,n));
 }
-function bindField(id,key){$("#"+id).oninput=()=>{const p=part();if(!p)return;const raw=$("#"+id).value;const isMeasure=["length","width","thickness"].includes(key);
+function bindField(id,key){$("#"+id).oninput=()=>{const p=part();if(key==='thickness'){const r0=Number($("#"+id).value),mm0=r0>0?(typeof aoUnitToMm==='function'?aoUnitToMm(r0):r0):0;fiqThkTyped=mm0>0?{key:fiqThkKey(p,cabinet()),mm:mm0}:null}if(!p)return;const raw=$("#"+id).value;const isMeasure=["length","width","thickness"].includes(key);
   // A typo or stray paste in Quantity (an extra digit, e.g. 2275 instead of 22) used to go
   // straight through with no limit -- every downstream count (Estimated Sheets, Fitted,
   // Panel Check) would then try to work with thousands of a single panel. One real panel
@@ -4290,7 +4316,7 @@ function bindField(id,key){$("#"+id).oninput=()=>{const p=part();if(!p)return;co
     if(n>500){alert(t("studio.drawing.quantityCappedAlert",[raw]));$("#"+id).value=500}
     else if(n<1){alert(t("studio.drawing.quantityMinAlert",[raw]));$("#"+id).value=1}
   }
-  p[key]=isMeasure?(raw===""?"":(typeof aoUnitToMm==='function'?aoUnitToMm(+raw):+raw)):(key==="qty"?clampPanelQty(raw):raw);if(key==="thickness"&&p[key]!==""){const c=cabinet();if(c)c.lastThickness=p[key]}save();renderPartList();renderCutting();renderPhone()}}
+  p[key]=isMeasure?(raw===""?"":(typeof aoUnitToMm==='function'?aoUnitToMm(+raw):+raw)):(key==="qty"?clampPanelQty(raw):raw);if(key==="thickness"&&p[key]!==""){const c=cabinet();if(c&&!fiqThkPlanned(c,p.name))c.lastThickness=p[key]}save();renderPartList();renderCutting();renderPhone()}}
 // Placeholders for fThickness/fLength/fWidth/fQty now come from the static
 // data-i18n-placeholder attributes above (applyI18n() keeps them correct on
 // every language switch, not just once at load like this used to).
@@ -5027,6 +5053,7 @@ if(partNamePicker){
   partNamePicker.addEventListener("input",storeTypedPartName);
   partNamePicker.addEventListener("change",()=>{
     storeTypedPartName();
+    if(part())fiqNameThickness(part());else if(cabinet())fiqShowThickness(fiqBlankThickness(cabinet()));
     const d=partNamePicker.closest("details");
     if(d)d.open=false;
     renderAll();
@@ -5351,7 +5378,7 @@ $("#saveNextBtn").onclick=()=>{
  // Always keep the active project material on the saved panel.
  const activeMaterial=String(p.material||pr?.defaultMaterial||c?.lastMaterial||"").trim();
  if(activeMaterial){p.material=activeMaterial;if(c)c.lastMaterial=activeMaterial;if(pr)pr.defaultMaterial=activeMaterial;storeMaterialName(activeMaterial)}
- if(c){c.viewState=c.viewState||{};c.viewState.zoom=Number(state.drawingZoom||1);c.viewState.scrollLeft=stage?.scrollLeft||0;c.viewState.scrollTop=stage?.scrollTop||0;if(p.thickness!==""&&p.thickness!=null)c.lastThickness=Number(p.thickness)||19}
+ if(c){c.viewState=c.viewState||{};c.viewState.zoom=Number(state.drawingZoom||1);c.viewState.scrollLeft=stage?.scrollLeft||0;c.viewState.scrollTop=stage?.scrollTop||0;if(p.thickness!==""&&p.thickness!=null)fiqThicknessSaved(c,p)}
  closeMaterialPicker();closeNotesPicker();
  const keepCabinet=state.currentCabinet;
  state.currentPart=null;
@@ -8190,7 +8217,7 @@ body.fiq-drawing-locked #screen-mark :is(#fThickness,#fLength,#fWidth,#fQty,#fQt
     const pr=typeof project==='function'?project():null;
     // No panel yet (nothing placed): still give a clean entry - no prepared edging, size or name.
     if(!p){
-      state.newPanelDraft=null;state.lastChosenPartName='';
+      state.newPanelDraft=null;state.lastChosenPartName='';fiqThkTyped=null;
       const l=field('fLength'),w=field('fWidth');if(l)l.value='';if(w)w.value='';
       if(typeof renderForm==='function')renderForm();
       if(typeof updateEdgePreview==='function')updateEdgePreview();
@@ -8237,7 +8264,7 @@ body.fiq-drawing-locked #screen-mark :is(#fThickness,#fLength,#fWidth,#fQty,#fQt
     }
     if(c){
       // The panel's own exact thickness (not the rounded cm/inch display) is the working default.
-      c.lastThickness=Number(p.thickness)||19;
+      fiqThicknessSaved(c,p);
       const stage=field('drawingStage');
       c.viewState=c.viewState||{};
       c.viewState.zoom=Number(state.drawingZoom||1);
@@ -8261,7 +8288,7 @@ body.fiq-drawing-locked #screen-mark :is(#fThickness,#fLength,#fWidth,#fQty,#fQt
 
     requestAnimationFrame(function(){
       const t=field('fThickness'),l=field('fLength'),w=field('fWidth'),q=field('fQty');
-      if(t)t.value=String(Number(thickness)||19);
+      if(t&&typeof cabinet==='function'&&cabinet())fiqShowThickness(fiqBlankThickness(cabinet()));
       if(l){l.value='';l.placeholder='Type length';}
       if(w){w.value='';w.placeholder='Type width';}
       if(q){q.value='1';q.disabled=true;q.placeholder='Type quantity';}

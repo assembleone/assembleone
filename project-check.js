@@ -165,6 +165,7 @@
   function newUnit(p, roomId, cabinetId, kind) {
     var u = { id: nid('unit'), roomId: roomId || null, cabinetId: cabinetId || null, kind: 'wardrobe', name: '', carcasses: [] };
     var d = data(p), n = d.units.filter(function (x) { return x.roomId === u.roomId; }).length + 1;
+    var before = d.units[d.units.length - 1]; if (before && before.thk) u.thk = Object.assign({}, before.thk);   // the next furniture starts with the same thicknesses
     u.name = 'Furniture ' + n; d.units.push(u); return u;
   }
   function unitsOfRoom(p, roomId) { var d = peek(p); return d ? d.units.filter(function (u) { return (u.roomId || null) === (roomId || null); }) : []; }
@@ -186,6 +187,40 @@
     var r = roomId || null, own = cabs(p).filter(function (c) { return (c.roomId || null) === r; });
     if (own.length || !r) return own;
     return cabs(p).filter(function (c) { return !c.roomId; });
+  }
+  // ---------- Thickness (2 Jan 2027, Mads) ----------
+  // Optional: a part in Panel Plan can have a thickness (unit.thk[kind], mm). Choosing that part name in Drawing fills it in.
+  // Drawing always decides: a thickness typed there is kept for that kind on that drawing (cabinet.thkTyped[kind]) until the plan is changed again.
+  function thkKey(name) { return classify(name) || String(name || '').trim().toLowerCase(); }
+  function planThickness(p, cabId, name) {
+    var d = peek(p), k = classify(name), seen = []; if (!d || !k) return 0;
+    (d.units || []).forEach(function (u) { var v = num(u.thk && u.thk[k]); if (v > 0 && seen.indexOf(v) < 0 && scopeCabs(p, u).some(function (c) { return c.id === cabId; })) seen.push(v); });
+    return seen.length === 1 ? seen[0] : 0;   // two pieces of furniture on one drawing that disagree: nothing is filled in
+  }
+  // typed in Drawing for this kind, else the plan, else the last panel of this kind on this drawing; 0 = nothing known
+  function thicknessFor(p, cabId, name) {
+    var key = thkKey(name); if (!p || !key) return 0;
+    var cs = sidesOf(p, cabId), v = 0;
+    cs.forEach(function (c) { v = num(c.thkTyped && c.thkTyped[key]) || v; }); if (v > 0) return v;
+    v = planThickness(p, cabId, name); if (v > 0) return v;
+    cs.forEach(function (c) { (c.parts || []).forEach(function (x) { if (num(x.thickness) > 0 && num(x.length) > 0 && num(x.width) > 0 && thkKey(x.name) === key) v = num(x.thickness); }); });
+    return v;
+  }
+  function typedThickness(p, cabId, name, mm) { var key = thkKey(name), c = cabs(p).find(function (x) { return x.id === cabId; }); if (!c || !key || !(num(mm) > 0)) return; sidesOf(p, cabId).forEach(function (x) { if (x.thkTyped) delete x.thkTyped[key]; }); (c.thkTyped = c.thkTyped || {})[key] = num(mm); }
+  function setPlanThickness(p, u, k, mm) {
+    u.thk = u.thk || {}; if (num(mm) > 0) u.thk[k] = num(mm); else delete u.thk[k];
+    scopeCabs(p, u).forEach(function (c) { if (c.thkTyped) delete c.thkTyped[k]; });   // the plan was changed last, so the plan counts
+  }
+  // accessories (infill, cover, filler) belong to the whole room, so their thickness does too
+  function setThk(p, u, k, mm) { (EXTRA[k] ? unitsOfRoom(p, u.roomId) : [u]).forEach(function (x) { setPlanThickness(p, x, k, mm); }); }
+  window.fiqThickness = { suggest: thicknessFor, plan: planThickness, typed: typedThickness };
+  var THK = [10, 19, 30];
+  function thkHtml(u, k, dis) {
+    var v = num(u && u.thk && u.thk[k]), on = ui.thk === k, l = (COMP[k] || EXTRA[k]).l;   // on every panel (Mads, 2 Jan 2027)
+    var out = '<button type="button" class="fiqpc-thkb' + (v ? ' set' : '') + '" data-a="thk" data-k="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="Thickness of ' + esc(l) + '" title="Thickness (optional)">' + (v ? v + ' mm' : '+ mm') + '</button>';
+    if (!on || dis) return out;
+    var all = THK.slice(); if (v && all.indexOf(v) < 0) all.push(v);
+    return out + '<div class="fiqpc-thkp" data-a="thkstay"><b>' + esc(l) + ': thickness</b><div class="ch">' + all.map(function (n) { return '<button type="button" data-a="thkset" data-k="' + k + '" data-d="' + n + '" class="' + (n === v ? 'on' : '') + '">' + n + '</button>'; }).join('') + '</div><label><input type="number" min="1" max="200" step="0.1" inputmode="decimal" data-a="thkin" data-k="' + k + '" placeholder="Other"> mm</label><div class="en">' + (v ? '<button type="button" data-a="thkset" data-k="' + k + '" data-d="0">Remove</button>' : '') + '<button type="button" data-a="thk" data-k="' + k + '">Close</button></div></div>';
   }
   function foundCounts(cabList) {
     var out = {}, other = {};
@@ -543,7 +578,7 @@
       '.fiqpc-pic{display:block;margin:0 auto;max-width:none}',
       '.fiqpc-ico{display:block;margin:0 auto;object-fit:contain}',
       '.fiqpc-tile .fiqpc-ico{width:100%;height:170px}',
-      '.fiqpc-ex .fiqpc-ico{width:100%;height:120px}',
+      '.fiqpc-ex .fiqpc-ico{width:100%;height:120px}','.fiqpc-ex{position:relative;min-height:236px}','.fiqpc-ql-i .mm{font-weight:800;color:#475569;white-space:nowrap}',
       '.fiqpc-cat .fiqpc-ico{width:128px;height:96px}.fiqpc-cat.on .fiqpc-ico{background:#fff;border-radius:12px}',
       '.fiqpc-side .sr .fiqpc-ico{width:52px;height:39px}',
       '.fiqpc-modal{position:fixed;inset:0;z-index:5;background:rgba(6,26,51,.62);display:grid;place-items:center;padding:24px}',
@@ -600,6 +635,8 @@
       '.fiqpc-tile{cursor:pointer;position:relative;border:4px solid #d5dbe6;background:#fff}.fiqpc-tile.has{border-color:#15803d;border-width:6px;background:#fff}.fiqpc-tile.sel{border-color:#e0a63a;box-shadow:0 6px 18px rgba(224,166,58,.25);background:#fff8e8}.fiqpc-tile.sel.has{background:#fff8e8}',
       '.fiqpc-tile .bd{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 10px;z-index:2}.fiqpc-tile .bd.sel{background:#8a6a2a;color:#fff}.fiqpc-tile .bd.ok{background:#15803d;color:#fff;font-size:14px;padding:6px 14px;box-shadow:0 2px 6px rgba(21,128,61,.4)}.fiqpc-tile .bd.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}',
       '.fiqpc-tile output{font-size:26px!important}',
+      '#fiqpc .fiqpc-thkb{position:absolute;top:8px;left:8px;z-index:2;min-height:36px;min-width:58px;border:1.5px dashed #94a3b8;border-radius:10px;background:#fff;color:#475569;font-size:14px;font-weight:800;padding:4px 10px}#fiqpc .fiqpc-thkb.set{border:2px solid ' + C_NAVY + ';color:' + C_NAVY + '}',
+      '#fiqpc .fiqpc-thkp{position:absolute;inset:0;z-index:4;background:#fff;border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:default}#fiqpc .fiqpc-thkp b{font-size:16px}#fiqpc .fiqpc-thkp .ch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#fiqpc .fiqpc-thkp .ch button{min-width:58px;min-height:52px;border:2px solid ' + C_NAVY + ';border-radius:12px;background:#fff;color:' + C_NAVY + ';font-size:20px;font-weight:900}#fiqpc .fiqpc-thkp .ch button.on{background:#15803d;border-color:#15803d;color:#fff}#fiqpc .fiqpc-thkp label{font-size:15px;font-weight:800}#fiqpc .fiqpc-thkp input{width:92px;font:inherit;font-weight:800;font-size:16px;border:2px solid #b9c9e8;border-radius:10px;padding:8px 10px;color:' + C_NAVY + '}#fiqpc .fiqpc-thkp .en{display:flex;gap:18px}#fiqpc .fiqpc-thkp .en button{border:0;background:none;color:#475569;font-size:14px;font-weight:800;text-decoration:underline;min-height:36px}',
       '.fiqpc-rm .fiqpc-add{position:absolute;right:22px;bottom:30px;z-index:3;border:2px dashed #174E98;background:rgba(255,255,255,.9);color:#174E98;font-weight:800;font-size:16px;border-radius:14px;padding:14px 22px}',
       '.fiqpc-stage .fiqpc-scene{background:none;min-height:0;padding:0 4px;align-items:flex-end}',
       '.fiqpc-stage .fiqpc-car{cursor:default;margin:0}',
@@ -686,17 +723,18 @@
     if (ns > 0 && (num(c.tracktop) < 1 || num(c.trackbottom) < 1 || num(c.softclose) < 1 || num(c.topwheels) < ns || num(c.bottomwheels) < ns)) out += '<div class="fiqpc-rem"><span><b>Sliding doors: remember the top track, bottom track, top and bottom wheels and soft-close.</b> They go to the Quote Builder hardware.</span>' + (dis ? '' : '<button type="button" class="fiqpc-btn sm" data-a="addslideparts">Add them for me</button>') + '</div>';
     return out;
   }
-  function tileHtml(k, n, dis) {
+  function tileHtml(k, n, dis, u) {
     var c = COMP[k], has = n > 0, lim = c.max || 6;
-    var focus = ui.comp === k, badge = has ? '<span class="bd ok">✓ Included</span>' : (focus ? '<span class="bd warn">Not added yet</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
+    var focus = ui.comp === k, badge = has ? '<span class="bd ok">✓ Included</span>' : (focus ? '<span class="bd warn">Not added yet</span>' : ''); return '<div class="fiqpc-tile' + (has ? ' has' : '') + (focus ? ' sel' : '') + '" data-a="pickcomp" data-k="' + k + '">' + badge + (c.kind === 'panel' ? thkHtml(u, k, dis) : '') + iconSvg(k) + '<b>' + esc(c.l) + '</b><div class="fiqpc-step"><button type="button" data-a="comp" data-k="' + k + '" data-d="-1"' + (dis || n <= 0 ? ' disabled' : '') + ' aria-label="One less ' + esc(c.l) + '">−</button><output>' + n + '</output><button type="button" class="p" data-a="comp" data-k="' + k + '" data-d="1"' + (dis || n >= lim ? ' disabled' : '') + ' aria-label="One more ' + esc(c.l) + '">+</button></div></div>';
   }
   function extraTilesHtml(p, dis) {
+    var tu0 = unitsOfRoom(p, ui.roomId).find(function (x) { return x.id === ui.unitId; });
     return EXTRAS.map(function (e) {
       var x = extraOf(p, ui.roomId, e.k), cls = !x ? (e.ask ? ' open' : '') : (x.state === 'yes' ? ' yes' : ' no'), body;
       if (x && x.state === 'yes') body = '<div class="fiqpc-step"><button type="button" data-a="exq" data-k="' + e.k + '" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + Math.max(1, num(x.qty, 1)) + '</output><button type="button" class="p" data-a="exq" data-k="' + e.k + '" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div>' + (e.kind === 'note' ? '<input class="note" data-a="exnote" data-k="' + e.k + '" value="' + esc(x.note || '') + '" placeholder="Note, e.g. 12 m of 2.5 mm cable"' + (dis ? ' disabled' : '') + '>' : '') + '<div class="ans"><button type="button" class="fiqpc-btn sm" data-a="exno" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Not required</button><button type="button" class="fiqpc-btn sm" data-a="exclear" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Undo</button></div>';
       else if (x && x.state === 'no') body = '<div class="ans"><span style="font-weight:800;color:#475f86">✓ Not required</span><button type="button" class="fiqpc-btn sm" data-a="exclear" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Change</button></div>';
       else body = '<div class="ans"><button type="button" class="fiqpc-btn sm pri" data-a="exyes" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Needed</button><button type="button" class="fiqpc-btn sm" data-a="exno" data-k="' + e.k + '"' + (dis ? ' disabled' : '') + '>Not required</button></div>';
-      return '<div class="fiqpc-ex' + cls + '">' + iconSvg(e.k) + '<b>' + esc(e.l) + '</b>' + body + '</div>';
+      return '<div class="fiqpc-ex' + cls + '">' + (tu0 ? thkHtml(tu0, e.k, dis) : '') + iconSvg(e.k) + '<b>' + esc(e.l) + '</b>' + body + '</div>';
     }).join('');
   }
   function shapePickerHtml(u) {
@@ -738,7 +776,7 @@
       detail = '<div style="margin-top:26px"><div class="fiqpc-unithead"><b style="font-size:22px">Carcass ' + idx + '</b>' + (dis ? '' : '<span class="fiqpc-size">Width <input type="number" min="10" max="400" step="0.1" data-a="csw" data-u="' + u.id + '" value="' + carSize(car).w + '"> Height <input type="number" min="10" max="400" step="0.1" data-a="csh" data-u="' + u.id + '" value="' + carSize(car).h + '"> cm</span>' + '<button type="button" class="fiqpc-btn sm" data-a="copycar">Copy this carcass</button><button type="button" class="fiqpc-btn sm" data-a="applyall">Same for all carcasses in this unit</button>' + (u.carcasses.length > 1 ? '<button type="button" class="fiqpc-btn sm danger" data-a="delcar">Remove carcass</button>' : '')) + '</div>' +
         '<div class="fiqpc-cats">' + CATS.map(function (c) { return '<button type="button" class="fiqpc-cat' + (c.k === cat ? ' on' : '') + '" data-a="cat" data-c="' + c.k + '">' + catIcon(c.k) + '<b>' + c.l + '</b></button>'; }).join('') + '</div>' +
         '<div class="fiqpc-sub">' + esc(ci.t) + (cat === 'accessories' ? ' · for the whole room' : '') + '</div>' + (function () { var parts = COMPS.filter(function (c) { return Math.floor(num(car.comps[c.k])) > 0; }).map(function (c) { return Math.floor(num(car.comps[c.k])) + ' ' + c.l.toLowerCase(); }); return (parts.length ? '<div class="fiqpc-in">✓ In this carcass: ' + esc(parts.join(', ')) + '</div>' : '') + remindersHtml(car, dis) + ((num(car.comps.door) > 0 || num(car.comps.slidedoor) > 0) ? '<div class="fiqpc-tip">Tip: click the doors in the picture to open or close them' + (num(car.comps.slidedoor) > 0 ? ' (sliding doors slide)' : '') + '.</div>' : ''); })() +
-        (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat || (c.also && c.also.indexOf(cat) >= 0); }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis); }).join('') + '</div>' + (cat === 'doors' && num(car.comps.door) > 0 ? '<div class="fiqpc-hpd"><b>Hinges per door</b><div class="fiqpc-step"><button type="button" data-a="hpd" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + hpdOf(car) + '</output><button type="button" class="p" data-a="hpd" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div><span>' + Math.floor(num(car.comps.door)) + ' door' + (num(car.comps.door) > 1 ? 's' : '') + ' × ' + hpdOf(car) + ' = <b>' + Math.floor(num(car.comps.hinge)) + ' hinges</b>, sent to the Quote Builder</span></div>' : '')) + '</div>';
+        (cat === 'accessories' ? '<div class="fiqpc-ask" style="margin-top:14px">' + extraTilesHtml(p, dis) + '</div>' : '<div class="fiqpc-pick">' + COMPS.filter(function (c) { return c.cat === cat || (c.also && c.also.indexOf(cat) >= 0); }).map(function (c) { return tileHtml(c.k, Math.floor(num(car.comps[c.k])), dis, u); }).join('') + '</div>' + (cat === 'doors' && num(car.comps.door) > 0 ? '<div class="fiqpc-hpd"><b>Hinges per door</b><div class="fiqpc-step"><button type="button" data-a="hpd" data-d="-1"' + (dis ? ' disabled' : '') + '>−</button><output>' + hpdOf(car) + '</output><button type="button" class="p" data-a="hpd" data-d="1"' + (dis ? ' disabled' : '') + '>+</button></div><span>' + Math.floor(num(car.comps.door)) + ' door' + (num(car.comps.door) > 1 ? 's' : '') + ' × ' + hpdOf(car) + ' = <b>' + Math.floor(num(car.comps.hinge)) + ' hinges</b>, sent to the Quote Builder</span></div>' : '')) + '</div>';
     }
     return '<section class="fiqpc-sec">' + head + scene + picker + detail + '</section>';
   }
@@ -799,10 +837,14 @@
       ui.unitId = uu; ui.carId = cc; ui.pickShape = null; renderPC(); return;
     }
     if (a === 'pickcomp') {
+      ui.thk = null;
       ui.comp = t.getAttribute('data-k'); if (COMP[ui.comp]) ui.cat = COMP[ui.comp].cat;
       if (t.classList.contains('fiqpc-tile') && !ro()) { var cu = data(p).units.find(function (x) { return x.id === ui.unitId; }), cc3 = cu && cu.carcasses.find(function (x) { return x.id === ui.carId; }); if (cc3 && num(cc3.comps[ui.comp]) <= 0 && COMP[ui.comp]) { cc3.comps[ui.comp] = (ui.comp === 'side' || ui.comp === 'topbottom') ? 2 : (ui.comp === 'endpanel' ? 2 : 1); if (ui.comp === 'door') syncHinges(cc3); p.updatedAt = Date.now(); queueSave(); } }
       renderPC(); return;
     }
+    if (a === 'thkstay' || a === 'thkin') return;
+    if (a === 'thk') { var tk = t.getAttribute('data-k'); ui.thk = ui.thk === tk ? null : tk; renderPC(); return; }
+    if (a !== 'thkset') ui.thk = null;
     if (a === 'help') { ui.help = !ui.help; renderPC(); return; }
     if (a === 'closepick') { if (e.target.closest('[data-nobubble]') && !t.matches('button')) return; ui.pickShape = null; renderPC(); return; }
     if (a === 'cat') { ui.cat = t.getAttribute('data-c'); var f0 = COMPS.find(function (c) { return c.cat === ui.cat; }); if (f0) ui.comp = f0.k; renderPC(); return; }
@@ -828,6 +870,7 @@
     else if (a === 'liftfloor' && u && car) { delete car.lift; }
     else if (a === 'stack' && u && car) { if (u.carcasses.indexOf(car) > 0) car.on = !car.on; if (car.on) delete car.under; }
     else if (a === 'under' && u && car) { if (u.carcasses.indexOf(car) > 0) { if (car.under) delete car.under; else { car.under = true; delete car.on; delete car.lift; } } }  // under the lifted box(es) to its left (15 Dec 2026, Jo)  // stacked: sits on top of the carcass to its left in the room picture (15 Dec 2026, Jo)
+    else if (a === 'thkset' && u && (COMP[k] || EXTRA[k])) { setThk(p, u, k, t.getAttribute('data-d')); ui.thk = null; }
     else if (a === 'copycar' && u && car) { var cp = newCarcass(u, car); u.carcasses.splice(u.carcasses.indexOf(car) + 1, 0, cp); ui.carId = cp.id; }
     else if (a === 'delcar' && u && car && u.carcasses.length > 1) { var ix = u.carcasses.indexOf(car); u.carcasses.splice(ix, 1); ui.carId = u.carcasses[Math.max(0, ix - 1)].id; }
     else if (a === 'applyall' && u && car) { u.carcasses.forEach(function (c) { if (c !== car) { c.comps = JSON.parse(JSON.stringify(car.comps)); } }); }
@@ -844,6 +887,7 @@
     var u = d.units.find(function (x) { return x.id === t.getAttribute('data-u'); }), k = t.getAttribute('data-k');
     if (a === 'uname' && u) u.name = t.value.trim() || u.name;
     else if (a === 'ucab' && u) u.cabinetId = t.value || null;
+    else if (a === 'thkin' && (COMP[k] || EXTRA[k])) { var tu = d.units.find(function (x) { return x.id === ui.unitId; }), tv = Math.round(num(String(t.value).replace(',', '.')) * 10) / 10; if (!tu || !(tv > 0) || tv > 200) return; setThk(p, tu, k, tv); ui.thk = null; }
     else if ((a === 'csw' || a === 'csh') && u) { var sc = u.carcasses.find(function (x) { return x.id === ui.carId; }) || u.carcasses[0], cs0 = carSize(sc), v0 = Math.max(10, Math.min(400, Math.round(num(t.value) * 10) / 10)); if (!sc || !v0) return; setCarSize(u, sc, a === 'csw' ? v0 : cs0.w, a === 'csh' ? v0 : cs0.h); }
     else if (a === 'exnote') { var rk = ui.roomId || '_'; if (d.extras[rk] && d.extras[rk][k]) d.extras[rk][k].note = t.value.trim(); }
     else return;
@@ -1118,7 +1162,8 @@
     if (!rows) return '<div class="fiqpc-ql-t">Panel Plan</div><div class="fiqpc-ql-empty">No furniture for this drawing yet. Press Panel Plan (next to Delete drawing) and add the furniture while this drawing is open: it is tied to this drawing and the list shows here.</div>';
     if (!rows.length) return '<div class="fiqpc-ql-t">Panel Plan</div><div class="fiqpc-ql-empty">Panel Plan has no panels for this drawing yet.</div>';
     var todo = rows.filter(function (r) { return r.status !== 'ok'; }), done = rows.filter(function (r) { return r.status === 'ok'; });
-    function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '" data-k="' + esc(r.k) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b><span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
+    var s1 = st(), p1 = s1 && jobById(s1.currentProject);
+    function li(r) { var nm = DRAW_NAME[r.k], f = r.found === null ? 0 : r.found, mm = p1 && s1.currentCabinet ? thicknessFor(p1, s1.currentCabinet, nm) : 0; return '<button type="button" class="fiqpc-ql-i ' + r.status + '" data-pcname="' + esc(nm) + '" data-k="' + esc(r.k) + '"><span class="ic">' + statIcon(r.status) + '</span><b>' + esc(nm) + '</b>' + (mm ? '<span class="mm">' + mm + ' mm</span>' : '') + '<span class="n">' + f + ' / ' + r.exp + '</span></button>'; }
     return '<div class="fiqpc-ql-t">' + (todo.length ? 'Still to draw: tap one, then place the dot' : 'Everything is drawn ✓') + '</div>' + todo.map(li).join('') +
       (done.length ? '<div class="fiqpc-ql-h">Done</div>' + done.map(li).join('') : '');
   }
