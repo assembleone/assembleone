@@ -333,9 +333,9 @@
       return;
     }
     const side=document.querySelector(".app>.sidebar"), icon=side&&side.querySelector('.nav-btn[data-screen="'+v.topic+'"]');
-    // Home: in the Start here box instead of under the icon, and at the top of the measurements card (Mads, 31 Dec 2026)
+    // Home: under the house icon like every other page (Mads, 2 Jan 2027), in the Start here box only where there is no icon bar; also at the top of the measurements card
     const home=v.topic==="jobs", start=document.getElementById("newJobBtn"), card=cardOpen(), x=document.getElementById("siteRoomDetailsClose");
-    const first=on&&home&&!card&&!startOpen()&&!!start&&!!start.offsetHeight&&isFirstTime(), beside=first&&!!icon&&!!icon.offsetHeight&&side.offsetWidth<innerWidth/3&&side.offsetHeight>side.offsetWidth; paintFirst(first,side,beside);
+    const atHome=on&&home&&!card&&!startOpen()&&!!start&&!!start.offsetHeight, first=atHome&&isFirstTime(), beside=atHome&&!!icon&&!!icon.offsetHeight&&side.offsetWidth<innerWidth/3&&side.offsetHeight>side.offsetWidth; paintFirst(first,side,beside);
     place("fiqHelpStart","fiq-hv-pill fiq-hv-start",on&&home&&!beside&&!card&&!startOpen()&&!!start&&!!start.offsetHeight,b=>{ const h=start.parentElement; if(b.parentElement!==h){ h.style.position="relative"; h.appendChild(b); } start.classList.add("fiq-hv-room"); const right=(h.clientWidth-start.offsetLeft-start.offsetWidth+12)+"px", top=(start.offsetTop+start.offsetHeight-46)+"px"; if(b.style.right!==right) b.style.right=right; if(b.style.top!==top) b.style.top=top; },9);
     if(start) start.classList.toggle("fiq-hv-room",on&&home&&!beside);   // its own strip at the bottom of the box, so it never covers the picture, the words or the arrow
     place("fiqHelpCard","fiq-hv-card",on&&card&&!!x,b=>{ if(b.nextElementSibling!==x) x.insertAdjacentElement("beforebegin",b); },9);
